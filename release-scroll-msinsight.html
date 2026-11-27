@@ -179,6 +179,38 @@ body:has(> #insight-scroll:only-of-type){margin:0}
 #insight-scroll .index .section-link:not(:first-child) { margin-top: 12px; }
 #insight-scroll .index .section-link[aria-current=true] { color: var(--text-accent); }
 
+html[data-embedded], html[data-embedded] body { margin: 0; }
+html[data-embedded] #insight-scroll {
+  --edge-space: clamp(10px, 3vw, 24px);
+  --dialog-gutter: clamp(28px, 6vmin, 56px);
+  display: flex;
+  align-items: center;
+  height: 100dvh;
+  min-height: 0;
+  padding: var(--dialog-gutter);
+  background: transparent;
+}
+html[data-embedded][data-theme="light"] #insight-scroll { color-scheme: light; }
+html[data-embedded][data-theme="dark"] #insight-scroll { color-scheme: dark; }
+html[data-embedded] #insight-scroll .figure-dialog::backdrop {
+  clip-path: inset(0 round var(--insight-window-radius, 0px));
+}
+html[data-embedded] #insight-scroll .window {
+  width: min(100%, 1000px);
+  min-height: 0;
+  height: min(100%, 800px);
+  box-shadow: inset 0 0 0 1px light-dark(#ffffffa8,#dbeaff26),
+    0 8px 20px light-dark(rgb(22 59 109 / 22%), rgb(0 0 0 / 38%)),
+    0 2px 6px light-dark(rgb(22 59 109 / 12%), rgb(0 0 0 / 24%));
+}
+@media (max-width: 620px) {
+  html[data-embedded] #insight-scroll .reading-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 12px;
+  }
+  html[data-embedded] #insight-scroll .directory { max-height: min(24dvh, 140px); }
+}
 </style>
 <div id="insight-scroll" class="viz-dotted-background">
  <article class="window" aria-labelledby="insight-scroll-title">
@@ -486,6 +518,13 @@ body:has(> #insight-scroll:only-of-type){margin:0}
 </script>
 <script>
 (() => {
+ const params = new URLSearchParams(location.hash.slice(1));
+ const embedded = window.parent !== window && params.get('embedded') === '1';
+ if (embedded) {
+   document.documentElement.dataset.embedded = '';
+   document.documentElement.dataset.theme = params.get('theme') === 'dark' ? 'dark' : 'light';
+   document.documentElement.style.setProperty('--insight-window-radius', params.get('windowRadius') || '0px');
+ }
  const root = document.getElementById('insight-scroll');
  const data = JSON.parse(document.getElementById('insight-scroll-data').textContent);
  const reader = root.querySelector('.reader');
@@ -641,8 +680,22 @@ body:has(> #insight-scroll:only-of-type){margin:0}
    reopen.hidden = open;
    (open ? reader : reopen.querySelector('button')).focus();
  }
- root.querySelectorAll('[data-close]').forEach(button => button.onclick = () => toggle(false));
- reopen.querySelector('button').onclick = () => toggle(true);
+ const closeButton = root.querySelector('[data-close]');
+ if (embedded) {
+   const closeRelease = () => window.parent.postMessage('msi:close-release-dialog', '*');
+   closeButton.onclick = closeRelease;
+   root.addEventListener('click', event => {
+     if (event.target === root) closeRelease();
+   });
+   document.addEventListener('keydown', event => {
+     if (event.key !== 'Escape' || dialog.open) return;
+     event.preventDefault();
+     closeRelease();
+   });
+ } else {
+   closeButton.onclick = () => toggle(false);
+   reopen.querySelector('button').onclick = () => toggle(true);
+ }
  highlight();
 })();
 </script>
