@@ -783,9 +783,8 @@
     const frame = document.querySelector('.pto-ide-frame');
     const sidebar = document.getElementById('msiSidebar');
     const menu = document.getElementById('msiSidebarMenu');
-    const fold = document.getElementById('msiSidebarFold');
     const content = document.getElementById('contentCard');
-    if (!frame || !sidebar || !menu || !fold || !content) return;
+    if (!frame || !sidebar || !menu || !content) return;
     const AUTO_COLLAPSE_WIDTH = 800;
     let closeTimer;
     let autoCollapsed = false;
@@ -793,13 +792,16 @@
     let manualExpandedWidth = null;
     const isCollapsed = () => frame.classList.contains('is-sidebar-collapsed');
     const clearCloseTimer = () => { window.clearTimeout(closeTimer); };
+    const syncMenu = (expanded, label) => {
+      menu.setAttribute('aria-expanded', String(expanded));
+      menu.setAttribute('aria-label', label);
+      menu.title = label;
+    };
     const setDrawerOpen = (open) => {
       if (!isCollapsed()) return;
       clearCloseTimer();
       frame.classList.toggle('is-sidebar-drawer-open', open);
-      menu.setAttribute('aria-expanded', String(open));
-      menu.setAttribute('aria-label', open ? '固定工程树侧栏' : '展开工程树侧栏');
-      menu.title = menu.getAttribute('aria-label');
+      syncMenu(open, open ? '固定工程树侧栏' : '展开工程树侧栏');
       sidebar.setAttribute('aria-hidden', String(!open));
     };
     const scheduleClose = () => {
@@ -810,46 +812,25 @@
         setDrawerOpen(false);
       }, 160);
     };
-    const restore = (focus = true) => {
+    const restore = (pinned = false) => {
       clearCloseTimer();
       frame.classList.remove('is-sidebar-collapsed', 'is-sidebar-drawer-open');
       autoCollapsed = false;
       sidebar.removeAttribute('aria-hidden');
-      menu.setAttribute('aria-expanded', 'false');
-      menu.hidden = true;
-      fold.title = '收起侧栏';
-      fold.setAttribute('aria-label', fold.title);
-      if (focus) {
-        manualExpandedWidth = content.getBoundingClientRect().width;
-        const focusTarget = fold.hidden ? sidebar.querySelector('button:not([hidden])') : fold;
-        requestAnimationFrame(() => focusTarget?.focus({ preventScroll: true }));
-      }
+      syncMenu(true, '收起工程树侧栏');
+      if (pinned) manualExpandedWidth = content.getBoundingClientRect().width;
     };
     const collapse = (automatic = false) => {
       const expandedWidth = content.getBoundingClientRect().width;
       frame.classList.add('is-sidebar-collapsed');
       autoCollapsed = automatic;
       manualExpandedWidth = null;
-      menu.hidden = false;
-      fold.title = '固定工程树侧栏';
-      fold.setAttribute('aria-label', fold.title);
       setDrawerOpen(false);
       // Compare future widths against the space the content would have with the tree visible.
       collapseGain = content.getBoundingClientRect().width - expandedWidth;
       if (!automatic || sidebar.contains(document.activeElement)) menu.focus({ preventScroll: true });
     };
-    document.addEventListener('msi:sidebar-expand', () => {
-      restore(false);
-      // Pin the prepared layout until the user changes its available width.
-      manualExpandedWidth = content.getBoundingClientRect().width;
-    });
-    fold.addEventListener('click', () => {
-      if (isCollapsed()) {
-        restore();
-        return;
-      }
-      collapse();
-    });
+    document.addEventListener('msi:sidebar-expand', () => restore(true));
     menu.addEventListener('pointerenter', () => setDrawerOpen(true));
     menu.addEventListener('pointerleave', scheduleClose);
     sidebar.addEventListener('pointerenter', clearCloseTimer);
@@ -860,7 +841,10 @@
           !sidebar.matches(':hover')) setDrawerOpen(false);
       }, 0);
     });
-    menu.addEventListener('click', () => restore());
+    menu.addEventListener('click', () => {
+      if (isCollapsed()) restore(true);
+      else collapse();
+    });
     menu.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowDown' || !isCollapsed()) return;
       event.preventDefault();
@@ -877,7 +861,7 @@
       const width = content.getBoundingClientRect().width;
       if (!width) return;
       if (isCollapsed()) {
-        if (autoCollapsed && width - collapseGain >= AUTO_COLLAPSE_WIDTH) restore(false);
+        if (autoCollapsed && width - collapseGain >= AUTO_COLLAPSE_WIDTH) restore();
         return;
       }
       if (manualExpandedWidth !== null) {

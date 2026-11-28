@@ -34,7 +34,7 @@
   /* 卡片的中性底色(不跟品牌走,只随浅/深切换)。做成 token 而不是写
      :root[data-theme='dark'] .wzh-chat-guide-card 那样的覆盖规则,是因为带主题前缀的
      选择器特异度比 .wzh-chat-guide-card:hover 高一档,会把悬浮态整个压住。
-     欢迎屏引导卡片和收起态的排队卡片共用这一组。 */
+     欢迎屏引导卡片和排队卡片共用中性底色。 */
   --card-neutral-bg: rgba(0, 0, 0, .03);
   --card-neutral-border: rgba(0, 0, 0, .04);
   --card-neutral-press: rgba(0, 0, 0, .05);
@@ -5262,11 +5262,11 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
       .wzh-chat-input-bar.is-flowing .wzh-chat-input-glow rect { animation: none; }
     }
     /* 输入区高度由内容撑,到 6 行(14px × 1.5 = 21px/行)封顶后内部滚动,见 autoResizeInput */
-    .wzh-chat-input-wrap { position: relative; width: calc(100% - 4px); margin: 0; }
+    .wzh-chat-input-wrap { display: flow-root; position: relative; width: calc(100% - 4px); margin: 0; }
     .wzh-chat-input {
       display: block; width: calc(100% - 8px); box-sizing: border-box;
       background: transparent; border: none; border-radius: 0;
-      margin: 0 0 0 8px; padding: 0;
+      margin: 4px 0 0 8px; padding: 0;
       color: transparent; caret-color: var(--foreground);
       font-size: 14px; font-family: var(--font-sans); resize: none;
       min-height: 44px; max-height: 126px; overflow-y: auto; line-height: 1.5;
@@ -5278,10 +5278,10 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
     .wzh-chat-input::-webkit-scrollbar { width: 0; height: 0; }
     /* 高亮层:与 textarea 同样的字体度量、同样的换行规则,逐字对齐地盖在上面。
        只画字,不接事件——点击、选中、光标全部还是 textarea 在处理。 */
-    /* 高亮层左侧跟随 textarea 的 8px 外边距；inset 的 right:-4px 表示向右外扩 4px，
+    /* 高亮层跟随 textarea 的顶部 4px 和左侧 8px 外边距；右侧向外扩 4px，
        避免行尾的 .wzh-chat-input-chip 负 margin 被 overflow:hidden 削掉一条。 */
     .wzh-chat-input-hl {
-      position: absolute; inset: 0 -4px 0 4px; overflow: hidden; pointer-events: none;
+      position: absolute; inset: 4px -4px 0 4px; overflow: hidden; pointer-events: none;
       padding: 0 4px; margin: 0; border: none;
       font-size: 14px; font-family: var(--font-sans); line-height: 1.5;
       color: var(--foreground);
@@ -5409,27 +5409,26 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
 
     .wzh-chat-attachments {
       display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin;
-      margin: 0 0 6px; padding: 8px 8px 4px; list-style: none;
+      /* 给悬在卡片右上角的按钮留出滚动区，卡片顶部位置保持对齐。 */
+      margin: -8px 0 6px; padding: 12px 12px 4px 4px; list-style: none;
     }
     .wzh-chat-attachments[hidden],
     .wzh-chat-attachment-tooltip[hidden],
     .wzh-chat-upload-status[hidden] { display: none; }
     .wzh-chat-attachment {
       position: relative; flex: none; box-sizing: border-box;
-      width: max-content; min-width: 76px; max-width: 100%; min-height: 76px;
+      width: 80px; height: 80px;
       border-radius: var(--radius-lg);
       background: var(--card-neutral-bg); color: var(--foreground);
     }
     .wzh-chat-attachment-content {
       display: flex; flex-direction: column; justify-content: center; gap: 4px;
       width: 100%; height: 100%; box-sizing: border-box; overflow: hidden;
-      padding: 8px 4px; border-radius: inherit; font: 12px/1.25 var(--font-sans);
+      padding: 4px; border-radius: inherit; font: 12px/1.25 var(--font-sans);
     }
     .wzh-chat-attachment-content svg { width: 24px; height: 24px; color: var(--accent); }
     .wzh-chat-attachment-name { display: grid; }
     .wzh-chat-attachment-stem {
-      /* 卡片按后缀撑宽，文件主名在可用宽度内截断。 */
-      contain: inline-size;
       min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .wzh-chat-attachment-extension { max-width: 100%; overflow-wrap: anywhere; }
@@ -5443,19 +5442,19 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
     }
     .wzh-chat-attachment:is(:hover, :focus-within)::after { background: rgb(0 0 0 / 30%); }
     .wzh-chat-attachment-remove {
-      position: absolute; top: 4px; right: 4px; z-index: 1;
+      position: absolute; top: 4px; right: 4px; z-index: 1; transform: translate(50%, -50%);
       display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0;
-      border-radius: 50%; background: transparent; color: var(--foreground);
-      cursor: pointer; opacity: 0;
+      border-radius: 50%; background: transparent; color: #fff;
+      cursor: pointer; opacity: 0; pointer-events: none;
     }
     .wzh-chat-attachment-remove::before {
-      content: ''; position: absolute; inset: 2px; border-radius: inherit;
-      background: var(--surface-1); box-shadow: var(--wzh-chat-shadow);
+      content: ''; position: absolute; inset: 2px;
+      border: 1px solid var(--divider-weak); border-radius: inherit;
+      background: rgb(0 0 0 / 80%); box-shadow: var(--wzh-chat-shadow);
     }
     .wzh-chat-attachment-remove svg { position: relative; width: 12px; height: 12px; }
-    .wzh-chat-attachment:hover .wzh-chat-attachment-remove,
-    .wzh-chat-attachment:focus-within .wzh-chat-attachment-remove { opacity: 1; }
-    @media (hover: none) { .wzh-chat-attachment-remove { opacity: 1; } }
+    .wzh-chat-attachment:is(:hover, :focus-within) .wzh-chat-attachment-remove { opacity: 1; pointer-events: auto; }
+    @media (hover: none) { .wzh-chat-attachment-remove { opacity: 1; pointer-events: auto; } }
     .wzh-chat-attachment-tooltip {
       position: absolute; z-index: 9; max-width: calc(100% - 16px); box-sizing: border-box;
       padding: 6px 8px; border-radius: var(--radius-md); pointer-events: none;
@@ -5595,7 +5594,10 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
     }
     .wzh-chat-context-chips:has(> .wzh-chat-anchor-chip:not([hidden])) {
       margin: 0 12px 12px; padding: 0 4px 4px;
-      border-radius: 28px; background: var(--card-neutral-bg);
+      border-radius: 28px;
+      background: linear-gradient(to bottom,
+        color-mix(in srgb, var(--card-neutral-bg) 60%, rgb(255 255 255 / 8%)),
+        var(--card-neutral-bg) 24px);
     }
     .wzh-chat-context-chips:has(> .wzh-chat-input-bar:is(.is-pop-open, .has-operator-tooltip), .wzh-chat-upload-pop:not([hidden])) {
       z-index: 6;
@@ -5607,8 +5609,8 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
     .wzh-chat-anchor-close[hidden] { display: none; }
     .wzh-chat-anchor-chip {
       position: relative; min-width: 0; flex: none; align-self: flex-start;
-      display: inline-flex; align-items: stretch;
-      max-width: calc(100% - 26px); margin: 8px 16px 8px 10px; overflow: hidden;
+      display: inline-flex; align-items: stretch; column-gap: 4px;
+      max-width: calc(100% - 26px); margin: 0 16px 0 10px; padding: 6px 0; overflow: hidden;
       color: var(--foreground); font-size: 12px; font-weight: 400;
     }
     .wzh-chat-context-item {
@@ -5618,10 +5620,10 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
     }
     .wzh-chat-code-context { max-width: 300px; }
     .wzh-chat-code-context.is-bound { flex: 0 1 auto; }
-    #trainChatAnchorChip:not([hidden]) + #trainChatCodeContext:not([hidden]) { padding-left: 13px; }
-    #trainChatAnchorChip:not([hidden]) + #trainChatCodeContext.is-bound { padding-left: 8px; }
+    #trainChatAnchorChip:not([hidden]) + #trainChatCodeContext:not([hidden]) { padding-left: 17px; }
+    #trainChatAnchorChip:not([hidden]) + #trainChatCodeContext.is-bound { padding-left: 12px; }
     #trainChatAnchorChip:not([hidden]) + #trainChatCodeContext:not([hidden])::before {
-      content: ''; position: absolute; left: 0; top: 4px; bottom: 4px;
+      content: ''; position: absolute; left: 0; top: 50%; height: 12px; transform: translateY(-50%);
       border-left: 1px solid var(--divider-strong);
     }
     .wzh-chat-local-code-add {
@@ -5640,6 +5642,8 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
       width: 14px; height: 14px; flex-shrink: 0;
       display: block;
     }
+    /* 蓝色文件夹的 SVG 留有透明边，放大后与黄色文件夹的可见宽度对齐。 */
+    html[data-entry-view="overview"] #trainChatAnchorChip > img { width: 16px; height: 16px; }
     html[data-entry-view="overview"] .wzh-chat-local-code-add-icon {
       background: currentColor;
       mask: url('../src/pic/icon/addfile.svg') center / contain no-repeat;
@@ -5725,28 +5729,16 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
     .wzh-chat-queue-card {
       box-sizing: border-box; margin: 0; padding: 10px 12px;
       display: flex; flex-direction: column; gap: 8px;
-      border: 1px solid var(--card-neutral-border); border-radius: 14px;
-      background: #fafafa;
+      border-radius: 14px;
+      background: var(--card-neutral-bg);
       transform-origin: 50% 100%;
       transition: margin var(--duration-slow) var(--easing-default),
                   padding var(--duration-slow) var(--easing-default),
-                  gap var(--duration-slow) var(--easing-default),
-                  background var(--duration-slow) var(--easing-default),
-                  border-color var(--duration-slow) var(--easing-default);
+                  gap var(--duration-slow) var(--easing-default);
     }
-    :root[data-theme='dark'] .wzh-chat-queue-card { background: var(--surface-1); }
     /* 折叠时卡片左右内收，只显示标题行。 */
     .wzh-chat-queue.is-collapsed .wzh-chat-queue-card {
       margin: 0 16px; padding: 10px 16px; gap: 0;
-      background: #fafafa;
-    }
-    /* 深色主题用等透明度的白色渐变，保持相同层次而不压黑背景。 */
-    :root[data-theme='dark'] .wzh-chat-queue.is-collapsed .wzh-chat-queue-card {
-      background: linear-gradient(
-        to bottom,
-        rgba(255, 255, 255, .03),
-        rgba(255, 255, 255, .08)
-      );
     }
     /* 每次展开/收起都放一次 z 轴位移:先退到后面、往下坠一点,再回到本位。
        终态是 identity,所以头部文字最后仍是正常大小,不会停在缩小状态。 */
@@ -6472,9 +6464,14 @@ body.is-pane-resizing[data-pane-resize-axis="x"] * { cursor: col-resize !importa
 .msi-sidebar-menu[hidden] { display: none; }
 .msi-sidebar-menu:hover, .msi-sidebar-menu:focus-visible { background: var(--state-hover); }
 .msi-sidebar-menu svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.msi-sidebar-menu-restore { display: none; }
-.pto-ide-frame.is-sidebar-drawer-open .msi-sidebar-menu-bars { display: none; }
-.pto-ide-frame.is-sidebar-drawer-open .msi-sidebar-menu-restore { display: block; }
+#msiSidebarMenu .msi-sidebar-direction {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity var(--duration-fast, 120ms) ease;
+}
+.pto-ide-frame.is-sidebar-collapsed #msiSidebarMenu .msi-sidebar-direction { transform: scaleX(-1); }
+#msiSidebarMenu:is(:hover, :focus-visible) .msi-sidebar-direction { opacity: 1; }
 .msi-brand { display: inline-flex; align-items: center; gap: 8px; min-width: 0; text-decoration: none; }
 .msi-brand-logo { width: 28px; height: 28px; display: block; flex-shrink: 0; border-radius: 4px; }
 .msi-brand-name {
@@ -6526,7 +6523,6 @@ body.is-pane-resizing[data-pane-resize-axis="x"] * { cursor: col-resize !importa
   --msi-drawer-pink-alpha: .08;
   --msi-drawer-purple-alpha: .03;
 }
-.pto-ide-frame.is-sidebar-collapsed #msiSidebarFold { display: none; }
 .pto-ide-frame.is-sidebar-drawer-open .msi-sidebar {
   opacity: 1;
   visibility: visible;
@@ -6627,14 +6623,6 @@ html[data-entry-view="overview"] .msi-compare-icon {
 .msi-side-icon:hover { background: var(--state-hover); }
 .msi-tree-expand-all { margin-left: auto; }
 .msi-tree-expand-all svg[hidden] { display: none; }
-#msiSidebarFold svg { width: 18px; height: 18px; }
-#msiSidebarFold .msi-sidebar-direction,
-.msi-sidebar-menu-restore .msi-sidebar-direction {
-  opacity: 0;
-  transition: opacity var(--duration-fast, 120ms) ease;
-}
-#msiSidebarFold:is(:hover, :focus-visible) .msi-sidebar-direction,
-.msi-sidebar-menu:is(:hover, :focus-visible) .msi-sidebar-direction { opacity: 1; }
 
 .msi-tree {
   flex: 1 1 auto;

@@ -587,7 +587,6 @@
   const QCARD_MAX_LINES = 3; // 锚点行之外，正文默认展示的行数
 
   let draftAttachments = [];
-  let draftAttachmentRevision = 0;
   const draftPreviewUrls = [];
   const sentAttachmentUrls = [];
 
@@ -682,7 +681,6 @@
   }
 
   function loadDraftAttachments(files = []) {
-    draftAttachmentRevision++;
     draftAttachments = files;
     setUploadStatus('');
     renderDraftAttachments();
@@ -3652,56 +3650,17 @@
       $('trainChatAttachmentTooltip').hidden = true;
     }, { passive: true });
 
-    capture.addEventListener('click', async () => {
+    capture.addEventListener('click', () => {
       closeOtherComposerSelect();
-      upload.focus();
-      if (!navigator.mediaDevices?.getDisplayMedia) {
-        setUploadStatus('此页面无法调用屏幕截图。请在支持屏幕共享的浏览器中使用 HTTPS 或 localhost 打开页面。');
+      const png = window.MSI_DEMO_SCREENSHOT_PNG;
+      if (!png) {
+        setUploadStatus('?????????');
+        upload.focus();
         return;
       }
-      const revision = draftAttachmentRevision;
-      capture.disabled = true;
-      setUploadStatus('请在浏览器中选择截图来源。');
-      try {
-        const options = { video: true, audio: false };
-        if (window.CaptureController?.prototype.setFocusBehavior) {
-          options.controller = new window.CaptureController();
-          options.controller.setFocusBehavior('focus-capturing-application');
-        }
-        const stream = await navigator.mediaDevices.getDisplayMedia(options);
-        const video = document.createElement('video');
-        const canvas = document.createElement('canvas');
-        let frameTimeout;
-        try {
-          if (revision !== draftAttachmentRevision) return;
-          video.muted = true;
-          video.playsInline = true;
-          video.srcObject = stream;
-          await Promise.race([
-            video.play(),
-            new Promise((_, reject) => { frameTimeout = setTimeout(() => reject(new Error('未收到截图画面')), 5000); }),
-          ]);
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
-          canvas.getContext('2d').drawImage(video, 0, 0);
-        } finally {
-          clearTimeout(frameTimeout);
-          stream.getTracks().forEach((track) => track.stop());
-          video.srcObject = null;
-        }
-        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-        if (!blob) throw new Error('截图编码失败');
-        if (revision !== draftAttachmentRevision) return;
-        const stamp = new Date().toLocaleString('sv-SE').replace(/[ :]/g, '-');
-        addFiles([new File([blob], '截图-' + stamp + '.png', { type: blob.type })]);
-      } catch (error) {
-        if (revision !== draftAttachmentRevision) return;
-        setUploadStatus(error.name === 'NotAllowedError' || error.name === 'AbortError'
-          ? '截图已取消或屏幕共享权限未授予。'
-          : '截图失败，请重新选择屏幕、窗口或标签页。');
-      } finally {
-        capture.disabled = false;
-      }
+      const bytes = Uint8Array.from(atob(png), (character) => character.charCodeAt(0));
+      addFiles([new File([bytes], 'screenimage.png', { type: 'image/png' })]);
+      focusChatInput();
     });
   }
 
@@ -4436,7 +4395,7 @@
   }
 
   function boot() {
-    // Esc 先处理上传菜单，再处理中止回答，避免同一次按键同时关闭对话面板。
+    // Esc 先取消框选或关闭上传菜单，再处理中止回答。
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       const uploadOpen = $('trainChatUploadPop')?.hidden === false;
