@@ -5199,9 +5199,8 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
     /* 渐变描边:border 本身透明,两层背景一层铺 padding-box(面板底色)、一层铺 border-box(渐变),
        只有 border 那一圈会露出渐变。比 ::before + mask 那套省一个伪元素,圆角也天然跟着 border-radius。 */
     .wzh-chat-input-bar {
-      /* 排队卡片收起时要沉到输入框背后,这里必须压在它上面且底不透明(见 .wzh-chat-queue) */
-      position: relative; z-index: 2; flex-shrink: 0;
-      margin: 0 16px 16px; padding: 8px; box-sizing: border-box;
+      position: relative; flex-shrink: 0;
+      padding: 8px; box-sizing: border-box;
       /* 描边粗细只在这里改一处:跑马光的外撑量也是按它算的(见 .wzh-chat-input-glow) */
       --wzh-input-border-w: 1.5px;
       border: var(--wzh-input-border-w) solid transparent; border-radius: 24px;
@@ -5210,8 +5209,7 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
         linear-gradient(90deg, var(--mi-brand-blue) 0%, var(--brand-purple) 100%) border-box;
       transition: box-shadow var(--duration-fast) var(--easing-default);
     }
-    /* 深色底上这条满色渐变描边太扎眼,压到 60%。用 color-mix 往面板底色里兑而不是直接调 alpha:
-       描边所在的 border-box 层背后就是排队卡片(它会沉到输入框背后),透明会把卡片边缘透出来 */
+    /* 深色主题把渐变描边与面板底色混合，减弱描边亮度。 */
     :root[data-theme='dark'] .wzh-chat-input-bar {
       background:
         linear-gradient(var(--surface-1), var(--surface-1)) padding-box,
@@ -5263,10 +5261,6 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
       .wzh-chat-input-bar.is-flowing .wzh-chat-input-glow { opacity: 0; }
       .wzh-chat-input-bar.is-flowing .wzh-chat-input-glow rect { animation: none; }
     }
-    /* 输入栏自身是个层叠上下文(z-index:2),里面弹层的 z-index 再大也只在这一层内部排序,
-       出了这层还是被 .wzh-chat-jump-wrap(z-index:4)的「回到底部」盖住。所以弹层打开时
-       把整条输入栏抬到 4 以上,关掉再落回来——常态下仍让「回到底部」浮在输入栏上方。 */
-    .wzh-chat-input-bar.is-pop-open { z-index: 6; }
     /* 输入区高度由内容撑,到 6 行(14px × 1.5 = 21px/行)封顶后内部滚动,见 autoResizeInput */
     .wzh-chat-input-wrap { position: relative; width: calc(100% - 4px); margin: 0; }
     .wzh-chat-input {
@@ -5304,7 +5298,6 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
       background: color-mix(in srgb, var(--mi-brand-blue) var(--brand-tint-strong), transparent);
       color: var(--mi-brand-blue);
     }
-    .wzh-chat-input-bar.has-operator-tooltip { z-index: 6; }
     .wzh-chat-operator-tooltip {
       position: absolute; z-index: 7; bottom: calc(100% + 8px);
       box-sizing: border-box; max-width: min(360px, 100%);
@@ -5372,8 +5365,9 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
 
     /* 工具栏:Agent / 模型 在左,语音 + 发送在右 */
     .wzh-chat-composer-toolbar { display: flex; align-items: center; gap: 0; }
+    .wzh-chat-composer-toolbar > .wzh-chat-model-wrap { min-width: 0; }
     .wzh-chat-tool {
-      box-sizing: border-box; height: 32px;
+      box-sizing: border-box; height: 32px; min-width: 0;
       display: inline-flex; align-items: center; gap: 6px; padding: 0 10px;
       border: none; border-radius: 999px; background: transparent; cursor: pointer;
       font: 12px/1.4 var(--font-sans); color: var(--foreground);
@@ -5385,7 +5379,8 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
       outline: none;
       background: var(--state-hover);
     }
-    .wzh-chat-tool img { width: 16px; height: 16px; display: block; }
+    .wzh-chat-tool img { width: 16px; height: 16px; display: block; flex: none; }
+    .wzh-chat-tool > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     /* ── 切换模型弹层(见 initModelSwitch) ──────────────────────────────
        跟切换 Agent 那个弹层长一样,只是从按钮往上开(输入框贴着面板底,往下没地方),
@@ -5402,6 +5397,81 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
     .wzh-chat-model-pop[hidden] { display: none; }
     /* 弹层里的型号条没有图标,名字直接顶格起(.wzh-chat-agent-item 的 gap 只作用在名字与对勾之间) */
     .wzh-chat-model-pop .wzh-chat-agent-item { font-size: 13px; }
+    .wzh-chat-upload-pop { left: auto; right: -8px; min-width: 148px; }
+    .wzh-chat-upload-pop .wzh-chat-agent-item { justify-content: flex-start; gap: 8px; }
+    .wzh-chat-upload-pop .wzh-chat-agent-item:disabled { opacity: .5; cursor: default; }
+    .wzh-chat-upload-pop svg,
+    .wzh-chat-icon-btn svg,
+    .wzh-chat-attachment svg {
+      width: 16px; height: 16px; flex: none;
+      fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+    }
+
+    .wzh-chat-attachments {
+      display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin;
+      margin: 0 0 6px; padding: 8px 8px 4px; list-style: none;
+    }
+    .wzh-chat-attachments[hidden],
+    .wzh-chat-attachment-tooltip[hidden],
+    .wzh-chat-upload-status[hidden] { display: none; }
+    .wzh-chat-attachment {
+      position: relative; flex: none; box-sizing: border-box;
+      width: max-content; min-width: 76px; max-width: 100%; min-height: 76px;
+      border-radius: var(--radius-lg);
+      background: var(--card-neutral-bg); color: var(--foreground);
+    }
+    .wzh-chat-attachment-content {
+      display: flex; flex-direction: column; justify-content: center; gap: 4px;
+      width: 100%; height: 100%; box-sizing: border-box; overflow: hidden;
+      padding: 8px 4px; border-radius: inherit; font: 12px/1.25 var(--font-sans);
+    }
+    .wzh-chat-attachment-content svg { width: 24px; height: 24px; color: var(--accent); }
+    .wzh-chat-attachment-name { display: grid; }
+    .wzh-chat-attachment-stem {
+      /* 卡片按后缀撑宽，文件主名在可用宽度内截断。 */
+      contain: inline-size;
+      min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .wzh-chat-attachment-extension { max-width: 100%; overflow-wrap: anywhere; }
+    .wzh-chat-attachment-image {
+      position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit;
+      object-fit: cover;
+    }
+    .wzh-chat-attachment::after {
+      content: ''; position: absolute; inset: 0; border-radius: inherit;
+      box-shadow: inset 0 0 0 1px rgb(0 0 0 / 4%); pointer-events: none;
+    }
+    .wzh-chat-attachment:is(:hover, :focus-within)::after { background: rgb(0 0 0 / 30%); }
+    .wzh-chat-attachment-remove {
+      position: absolute; top: 4px; right: 4px; z-index: 1;
+      display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0;
+      border-radius: 50%; background: transparent; color: var(--foreground);
+      cursor: pointer; opacity: 0;
+    }
+    .wzh-chat-attachment-remove::before {
+      content: ''; position: absolute; inset: 2px; border-radius: inherit;
+      background: var(--surface-1); box-shadow: var(--wzh-chat-shadow);
+    }
+    .wzh-chat-attachment-remove svg { position: relative; width: 12px; height: 12px; }
+    .wzh-chat-attachment:hover .wzh-chat-attachment-remove,
+    .wzh-chat-attachment:focus-within .wzh-chat-attachment-remove { opacity: 1; }
+    @media (hover: none) { .wzh-chat-attachment-remove { opacity: 1; } }
+    .wzh-chat-attachment-tooltip {
+      position: absolute; z-index: 9; max-width: calc(100% - 16px); box-sizing: border-box;
+      padding: 6px 8px; border-radius: var(--radius-md); pointer-events: none;
+      background: var(--foreground); color: var(--surface-1);
+      font: 12px/1.5 var(--font-sans); overflow-wrap: anywhere;
+    }
+    .wzh-chat-upload-status { margin: 0 8px 6px; color: var(--foreground-secondary); font: 14px/1.5 var(--font-sans); }
+    .wzh-chat-sent-attachments {
+      display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none;
+    }
+    .wzh-chat-sent-attachments li { min-width: 0; }
+    .wzh-chat-sent-attachments + .wzh-chat-qcard-text:not(:empty) { margin-top: 6px; }
+    .wzh-chat-sent-attachments a {
+      display: inline-block; padding: 3px 8px; border-radius: var(--radius-md);
+      background: var(--state-hover); color: var(--foreground); overflow-wrap: anywhere;
+    }
 
     /* ── 「已切换模型」波浪线标记(还原稿 src/pic/思考完成-过程收起.png 下方那道) ──
        切完模型立刻插到当前对话末尾,把"这条线以上是旧模型答的、以下是新模型"划开;
@@ -5421,7 +5491,7 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
       -webkit-mask-position: center; mask-position: center;
       --wzh-wave: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8' viewBox='0 0 16 8'><path d='M0 4 Q 4 0.9 8 4 T 16 4' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round'/></svg>");
     }
-    .wzh-chat-composer-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+    .wzh-chat-composer-actions { display: flex; flex: none; align-items: center; gap: 4px; margin-left: auto; }
     .wzh-chat-clean-btn {
       width: 24px; height: 24px; margin-right: 4px; padding: 0;
       display: inline-flex; align-items: center; justify-content: center;
@@ -5439,14 +5509,15 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
       width: 1px; height: 16px; flex: 0 0 1px;
       background: var(--divider-strong);
     }
-    .wzh-chat-mic-btn {
+    .wzh-chat-icon-btn {
       width: 32px; height: 32px; padding: 0;
       display: inline-flex; align-items: center; justify-content: center;
-      border: none; border-radius: 999px; background: transparent; cursor: pointer;
+      border: none; border-radius: 999px; background: transparent; color: var(--foreground); cursor: pointer;
       transition: background var(--duration-fast) var(--easing-default);
     }
-    .wzh-chat-mic-btn:hover,
-    .wzh-chat-mic-btn:focus-visible {
+    .wzh-chat-icon-btn:hover,
+    .wzh-chat-icon-btn:focus-visible,
+    .wzh-chat-icon-btn[aria-expanded='true'] {
       outline: none;
       background: var(--state-hover);
     }
@@ -5516,24 +5587,28 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
       40% { opacity: .9; transform: scale(1); }
     }
 
-    /* 输入区上方的任务和代码目录上下文。 */
+    /* 灰底把上下文和输入区包在一起，有弹层时整块盖住「回到底部」。 */
     .wzh-chat-context-chips {
-      display: flex; align-items: center; gap: 6px;
-      max-width: calc(100% - 4px);
-      margin: 4px 0 8px 4px;
+      position: relative; z-index: 2; flex: none; min-width: 0;
+      display: flex; flex-direction: column;
+      margin: 0 16px 16px;
     }
-    .wzh-chat-context-chips[hidden] { display: none; }
+    .wzh-chat-context-chips:has(> .wzh-chat-anchor-chip:not([hidden])) {
+      margin: 0 12px 12px; padding: 0 4px 4px;
+      border-radius: 28px; background: var(--card-neutral-bg);
+    }
+    .wzh-chat-context-chips:has(> .wzh-chat-input-bar:is(.is-pop-open, .has-operator-tooltip), .wzh-chat-upload-pop:not([hidden])) {
+      z-index: 6;
+    }
     .wzh-chat-anchor-chip[hidden],
     .wzh-chat-context-item[hidden],
     .wzh-chat-code-chip[hidden],
     .wzh-chat-local-code-add[hidden],
     .wzh-chat-anchor-close[hidden] { display: none; }
     .wzh-chat-anchor-chip {
-      position: relative; min-width: 0; flex: 0 1 auto;
+      position: relative; min-width: 0; flex: none; align-self: flex-start;
       display: inline-flex; align-items: stretch;
-      max-width: 100%; overflow: hidden;
-      border: 1px dashed var(--border-line); border-radius: 8px;
-      background: transparent;
+      max-width: calc(100% - 26px); margin: 8px 16px 8px 10px; overflow: hidden;
       color: var(--foreground); font-size: 12px; font-weight: 400;
     }
     .wzh-chat-context-item {
@@ -5642,21 +5717,11 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
        回答期间不再拦截输入:继续敲的问题排进这里,当前这条答完自动接上一条
        (见 enqueueChatMessage / flushChatQueue)。左上角箭头收起后只留标题那一行,
        箭头方向与思考过程的折叠条同一套写法(展开朝下、收起朝右)。 */
-    /* 收起动效分三层做:
-         .wzh-chat-queue      —— 外层槽位,只负责占位;收起时把下外边距压成负值,
-                                 输入框(z-index 更高、底不透明)就会往上盖住卡片下半截;
-         .wzh-chat-queue-card —— 卡片本体。收起时左右各内收 16px(比输入框窄一圈)、底色转灰、
-                                 描边保持一致、底部内边距加厚,加上沿 z 轴后退一档的位移,
-                                 读起来就是整块垫到输入框背后、只在上方露出一截;
-         .wzh-chat-queue-listwrap —— 列表的可伸缩容器,高度用 grid-template-rows 1fr→0fr 收掉,
-                                 列表本身同时向下位移并淡出。 */
+    /* 展开和折叠的终态均与输入区相隔 8px。 */
     .wzh-chat-queue[hidden] { display: none; }
     .wzh-chat-queue {
       flex: none; margin: 0 16px 8px; position: relative; z-index: 1;
-      transition: margin-bottom var(--duration-slow) var(--easing-default);
     }
-    /* 负的下外边距 = 输入框往上压 22px,正好吃掉卡片下半截(8px 原间距 + 14px 重叠) */
-    .wzh-chat-queue.is-collapsed { margin-bottom: -14px; }
     .wzh-chat-queue-card {
       box-sizing: border-box; margin: 0; padding: 10px 12px;
       display: flex; flex-direction: column; gap: 8px;
@@ -5670,11 +5735,9 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
                   border-color var(--duration-slow) var(--easing-default);
     }
     :root[data-theme='dark'] .wzh-chat-queue-card { background: var(--surface-1); }
-    /* 收起终态:比输入框窄一圈的灰色卡片,下半截垫在输入框背后。
-       底部内边距特意加厚——被盖掉的那一截要够厚,露出来的才是"一截卡片"而不是"一条边"。
-       文字颜色不变,收起前后读起来是同一块内容。 */
+    /* 折叠时卡片左右内收，只显示标题行。 */
     .wzh-chat-queue.is-collapsed .wzh-chat-queue-card {
-      margin: 0 16px; padding: 13px 16px 24px; gap: 0;
+      margin: 0 16px; padding: 10px 16px; gap: 0;
       background: #fafafa;
     }
     /* 深色主题用等透明度的白色渐变，保持相同层次而不压黑背景。 */
@@ -5695,7 +5758,7 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
     }
     @media (prefers-reduced-motion: reduce) {
       .wzh-chat-queue.is-zshift .wzh-chat-queue-card { animation: none; }
-      .wzh-chat-queue, .wzh-chat-queue-listwrap,
+      .wzh-chat-queue-listwrap,
       .wzh-chat-queue-list, .wzh-chat-queue-card { transition: none; }
     }
     .wzh-chat-queue-listwrap {
@@ -5887,11 +5950,14 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
     .wzh-chat-qcard-code { flex: 1 1 auto; }
     .wzh-chat-qcard-divider { height: 14px; margin: 0 8px; border-left: 1px solid var(--divider-strong); flex-shrink: 0; }
     /* 提问正文:默认最多 3 行(锚点行不算),超出的部分折叠 */
-    .wzh-chat-qcard-text {
+    .wzh-chat-qcard-content {
       grid-column: 2; grid-row: 2;
+      min-width: 0;
+    }
+    .wzh-chat-qcard:not(.has-context) .wzh-chat-qcard-content { grid-row: 1; }
+    .wzh-chat-qcard-text {
       font-size: 14px; line-height: 1.6; color: var(--foreground);
     }
-    .wzh-chat-qcard:not(.has-context) .wzh-chat-qcard-text { grid-row: 1; }
     .wzh-chat-qcard.is-collapsed .wzh-chat-qcard-text {
       display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
       overflow: hidden;
@@ -6304,7 +6370,7 @@ body.chat-shell-page {
    flex/grid;上限统一卡在容器的 50%。拖动逻辑见页尾 initPaneResizers。
    把手常驻显示:静态取强分割线色,悬浮/聚焦/拖动时换成主色,
    让「能拖」这件事一眼看得出来。
-   主题表里的中性灰 --card-neutral-* 只有 4~5%,压在这么细的一根条上等于没有,所以没用它。 */
+   卡片中性灰 --card-neutral-* 的透明度适合卡片底色；细拖动条使用强分割线提升可见度。 */
 .msi-resizer {
   position: relative;
   flex: 0 0 auto;

@@ -730,84 +730,105 @@
               </div>
             </div>
           </div>
-          <div class="wzh-chat-input-bar">
-            <!-- 描边流光,回答期间由 .is-flowing 点亮,见 syncInputFlow。
-                 rx=23.5 = 输入栏的 24px 圆角减去描边中心线那 0.5px 内移。 -->
-            <svg class="wzh-chat-input-glow" aria-hidden="true" focusable="false">
-              <rect class="wzh-chat-input-glow-halo" width="100%" height="100%" rx="23.5" pathLength="100"></rect>
-              <rect class="wzh-chat-input-glow-core" width="100%" height="100%" rx="23.5" pathLength="100"></rect>
-            </svg>
-            <div class="wzh-chat-context-chips" id="trainChatContextChips">
-              <div class="wzh-chat-anchor-chip" id="trainChatContextGroup">
-                <div class="wzh-chat-context-item" id="trainChatAnchorChip" title="当前对话已锚定到该任务，提问无需再报任务名">
-                  <img src="../../src/pic/icon/folder.svg" alt="">
-                  <span id="trainChatAnchorName"></span>
-                  <button class="wzh-chat-anchor-close" id="trainChatAnchorCloseBtn" type="button" title="取消锚定" aria-label="取消锚定">
+          <div class="wzh-chat-context-chips" id="trainChatContextChips">
+            <div class="wzh-chat-anchor-chip" id="trainChatContextGroup">
+              <div class="wzh-chat-context-item" id="trainChatAnchorChip" title="当前对话已锚定到该任务，提问无需再报任务名">
+                <img src="../../src/pic/icon/folder.svg" alt="">
+                <span id="trainChatAnchorName"></span>
+                <button class="wzh-chat-anchor-close" id="trainChatAnchorCloseBtn" type="button" title="取消锚定" aria-label="取消锚定">
+                  <img src="../../src/pic/icon/close.svg" alt="">
+                </button>
+              </div>
+              <div class="wzh-chat-context-item wzh-chat-code-context" id="trainChatCodeContext">
+                <button class="wzh-chat-local-code-add" id="trainChatCodeAddBtn" type="button" title="绑定当前工程的项目目录"><span class="wzh-chat-local-code-add-icon" aria-hidden="true"></span>项目目录</button>
+                <div class="wzh-chat-code-chip" id="trainChatCodeChip" hidden>
+                  <img class="wzh-chat-code-icon" src="../../src/pic/icon/localfile.svg" alt="">
+                  <span class="wzh-chat-code-path" id="trainChatCodePath" data-full-path="D:\Projects\training\openPangu-3.0"></span>
+                  <button class="wzh-chat-anchor-close" id="trainChatCodeCloseBtn" type="button" title="移除项目目录" aria-label="移除项目目录">
                     <img src="../../src/pic/icon/close.svg" alt="">
                   </button>
                 </div>
-                <div class="wzh-chat-context-item wzh-chat-code-context" id="trainChatCodeContext">
-                  <button class="wzh-chat-local-code-add" id="trainChatCodeAddBtn" type="button" title="绑定当前工程的项目目录"><span class="wzh-chat-local-code-add-icon" aria-hidden="true"></span>项目目录</button>
-                  <div class="wzh-chat-code-chip" id="trainChatCodeChip" hidden>
-                    <img class="wzh-chat-code-icon" src="../../src/pic/icon/localfile.svg" alt="">
-                    <span class="wzh-chat-code-path" id="trainChatCodePath" data-full-path="D:\Projects\training\openPangu-3.0"></span>
-                    <button class="wzh-chat-anchor-close" id="trainChatCodeCloseBtn" type="button" title="移除项目目录" aria-label="移除项目目录">
-                      <img src="../../src/pic/icon/close.svg" alt="">
-                    </button>
+              </div>
+            </div>
+            <input id="trainChatLocalCodePath" type="hidden" value="">
+            <div class="wzh-chat-input-bar">
+              <!-- 描边流光,回答期间由 .is-flowing 点亮,见 syncInputFlow。
+                   rx=23.5 = 输入栏的 24px 圆角减去描边中心线那 0.5px 内移。 -->
+              <svg class="wzh-chat-input-glow" aria-hidden="true" focusable="false">
+                <rect class="wzh-chat-input-glow-halo" width="100%" height="100%" rx="23.5" pathLength="100"></rect>
+                <rect class="wzh-chat-input-glow-core" width="100%" height="100%" rx="23.5" pathLength="100"></rect>
+              </svg>
+              <ul class="wzh-chat-attachments" id="trainChatAttachments" aria-label="待发送附件" hidden></ul>
+              <div class="wzh-chat-attachment-tooltip" id="trainChatAttachmentTooltip" role="tooltip" hidden></div>
+              <p class="wzh-chat-upload-status" id="trainChatUploadStatus" role="status" hidden></p>
+              <!-- 高亮层浮在 textarea 之上(见 .wzh-chat-input-hl):textarea 自己的文字设为透明,
+                   真正看到的字由高亮层画,# 上下文、@ 项目文件和 / 指令会显示成蓝色标签。两层字体度量必须完全一致。 -->
+              <div class="wzh-chat-input-wrap">
+                <!-- autocomplete=off:刷新时别让浏览器把上一次的草稿恢复回来。textarea 的字是透明的
+                     (真正看到的字由高亮层画),恢复进来的内容看不见,却会把输入框撑高 -->
+                <textarea class="wzh-chat-input" id="trainChatInput" placeholder="输入 # 添加上下文，输入 / 使用指令" rows="2" autocomplete="off"></textarea>
+                <div class="wzh-chat-input-hl" id="trainChatInputHl" aria-hidden="true"></div>
+              </div>
+              <!-- 输入 # 弹出的性能文件与算子选择框 -->
+              <div class="wzh-chat-ctx-pop" id="trainChatCtxPop" role="listbox" aria-label="选择性能文件对象"></div>
+              <!-- 绑定项目目录后输入 @ 弹出的代码文件选择框 -->
+              <div class="wzh-chat-ctx-pop wzh-chat-code-file-pop" id="trainChatCodeFilePop" role="listbox" aria-label="选择项目目录文件"></div>
+              <!-- 输入 / 弹出的指令选择框,交互与 # 上下文选择框一致 -->
+              <div class="wzh-chat-ctx-pop" id="trainChatCommandPop" role="listbox" aria-label="选择指令"></div>
+              <div class="wzh-chat-composer-toolbar">
+                <!-- 模式选择:交互与模型选择一致,默认 Build,可切换为 Plan -->
+                <div class="wzh-chat-model-wrap">
+                  <button class="wzh-chat-tool" id="trainChatModeBtn" type="button" title="切换模式（当前 Build）"
+                          aria-haspopup="listbox" aria-expanded="false">
+                    <img src="../../src/pic/icon/Agent.svg" alt=""><span id="trainChatModeName">Build</span>
+                  </button>
+                  <div class="wzh-chat-model-pop" id="trainChatModePop" hidden>
+                    <p class="wzh-chat-agent-pop-title">切换模式</p>
+                    <div class="wzh-chat-agent-list" id="trainChatModeList" role="listbox" aria-label="切换模式"></div>
                   </div>
                 </div>
-              </div>
-              <input id="trainChatLocalCodePath" type="hidden" value="">
-            </div>
-            <!-- 高亮层浮在 textarea 之上(见 .wzh-chat-input-hl):textarea 自己的文字设为透明,
-                 真正看到的字由高亮层画,# 上下文、@ 项目文件和 / 指令会显示成蓝色标签。两层字体度量必须完全一致。 -->
-            <div class="wzh-chat-input-wrap">
-              <!-- autocomplete=off:刷新时别让浏览器把上一次的草稿恢复回来。textarea 的字是透明的
-                   (真正看到的字由高亮层画),恢复进来的内容看不见,却会把输入框撑高 -->
-              <textarea class="wzh-chat-input" id="trainChatInput" placeholder="输入 # 添加上下文，输入 / 使用指令" rows="2" autocomplete="off"></textarea>
-              <div class="wzh-chat-input-hl" id="trainChatInputHl" aria-hidden="true"></div>
-            </div>
-            <!-- 输入 # 弹出的性能文件与算子选择框 -->
-            <div class="wzh-chat-ctx-pop" id="trainChatCtxPop" role="listbox" aria-label="选择性能文件对象"></div>
-            <!-- 绑定项目目录后输入 @ 弹出的代码文件选择框 -->
-            <div class="wzh-chat-ctx-pop wzh-chat-code-file-pop" id="trainChatCodeFilePop" role="listbox" aria-label="选择项目目录文件"></div>
-            <!-- 输入 / 弹出的指令选择框,交互与 # 上下文选择框一致 -->
-            <div class="wzh-chat-ctx-pop" id="trainChatCommandPop" role="listbox" aria-label="选择指令"></div>
-            <div class="wzh-chat-composer-toolbar">
-              <!-- 模式选择:交互与模型选择一致,默认 Build,可切换为 Plan -->
-              <div class="wzh-chat-model-wrap">
-                <button class="wzh-chat-tool" id="trainChatModeBtn" type="button" title="切换模式（当前 Build）"
-                        aria-haspopup="listbox" aria-expanded="false">
-                  <img src="../../src/pic/icon/Agent.svg" alt=""><span id="trainChatModeName">Build</span>
-                </button>
-                <div class="wzh-chat-model-pop" id="trainChatModePop" hidden>
-                  <p class="wzh-chat-agent-pop-title">切换模式</p>
-                  <div class="wzh-chat-agent-list" id="trainChatModeList" role="listbox" aria-label="切换模式"></div>
+                <!-- 模型选择:弹层往上开(输入框已经贴着面板底了),内容由 initModelSwitch
+                     按当前 Agent 的 models 渲染,所以每次打开都是这个 Agent 自己的型号 -->
+                <div class="wzh-chat-model-wrap">
+                  <button class="wzh-chat-tool" id="trainChatModelBtn" type="button" title="切换模型"
+                          aria-haspopup="listbox" aria-expanded="false">
+                    <img src="../../src/pic/icon/model.svg" alt=""><span id="trainChatModelName">MS Insight Native-v4</span>
+                  </button>
+                  <div class="wzh-chat-model-pop" id="trainChatModelPop" hidden>
+                    <p class="wzh-chat-agent-pop-title">切换模型</p>
+                    <div class="wzh-chat-agent-list" id="trainChatModelList" role="listbox" aria-label="切换模型"></div>
+                  </div>
                 </div>
-              </div>
-              <!-- 模型选择:弹层往上开(输入框已经贴着面板底了),内容由 initModelSwitch
-                   按当前 Agent 的 models 渲染,所以每次打开都是这个 Agent 自己的型号 -->
-              <div class="wzh-chat-model-wrap">
-                <button class="wzh-chat-tool" id="trainChatModelBtn" type="button" title="切换模型"
-                        aria-haspopup="listbox" aria-expanded="false">
-                  <img src="../../src/pic/icon/model.svg" alt="">MS Insight Native-v4
-                </button>
-                <div class="wzh-chat-model-pop" id="trainChatModelPop" hidden>
-                  <p class="wzh-chat-agent-pop-title">切换模型</p>
-                  <div class="wzh-chat-agent-list" id="trainChatModelList" role="listbox" aria-label="切换模型"></div>
+                <div class="wzh-chat-composer-actions">
+                  <button class="wzh-chat-clean-btn" id="trainChatCleanBtn" type="button" title="清空输入" aria-label="清空输入" hidden>
+                    <span class="wzh-chat-clean-icon" aria-hidden="true"></span>
+                  </button>
+                  <span class="wzh-chat-clean-divider" id="trainChatCleanDivider" aria-hidden="true" hidden></span>
+                  <div class="wzh-chat-model-wrap">
+                    <button class="wzh-chat-icon-btn" id="trainChatUploadBtn" type="button" title="上传" aria-label="上传附件"
+                            aria-expanded="false" aria-controls="trainChatUploadPop">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"></path></svg>
+                    </button>
+                    <div class="wzh-chat-model-pop wzh-chat-upload-pop" id="trainChatUploadPop" role="group" aria-labelledby="trainChatUploadTitle" hidden>
+                      <p class="wzh-chat-agent-pop-title" id="trainChatUploadTitle">上传</p>
+                      <button class="wzh-chat-agent-item" id="trainChatChooseFiles" type="button">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 6v11a4 4 0 0 1-8 0V6a2.5 2.5 0 0 1 5 0v10a1 1 0 0 1-2 0V7"></path></svg>
+                        <span>图片或文件</span>
+                      </button>
+                      <button class="wzh-chat-agent-item" id="trainChatCaptureScreen" type="button">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2v17h17M2 5h17v17"></path></svg>
+                        <span>截图</span>
+                      </button>
+                    </div>
+                    <input id="trainChatFileInput" type="file" multiple hidden>
+                  </div>
+                  <button class="wzh-chat-icon-btn wzh-chat-mic-btn" type="button" title="语音输入" aria-label="语音输入">
+                    <img src="../../src/pic/icon/voice.svg" alt="">
+                  </button>
+                  <button class="wzh-chat-send-btn" id="trainChatSendBtn" type="button" title="发送" aria-label="发送">
+                    <img src="../../src/pic/icon/sent.svg" alt="">
+                  </button>
                 </div>
-              </div>
-              <div class="wzh-chat-composer-actions">
-                <button class="wzh-chat-clean-btn" id="trainChatCleanBtn" type="button" title="清空输入" aria-label="清空输入" hidden>
-                  <span class="wzh-chat-clean-icon" aria-hidden="true"></span>
-                </button>
-                <span class="wzh-chat-clean-divider" id="trainChatCleanDivider" aria-hidden="true" hidden></span>
-                <button class="wzh-chat-mic-btn" type="button" title="语音输入" aria-label="语音输入">
-                  <img src="../../src/pic/icon/voice.svg" alt="">
-                </button>
-                <button class="wzh-chat-send-btn" id="trainChatSendBtn" type="button" title="发送" aria-label="发送">
-                  <img src="../../src/pic/icon/sent.svg" alt="">
-                </button>
               </div>
             </div>
           </div>

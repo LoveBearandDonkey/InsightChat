@@ -586,6 +586,127 @@
 
   const QCARD_MAX_LINES = 3; // 锚点行之外，正文默认展示的行数
 
+  let draftAttachments = [];
+  let draftAttachmentRevision = 0;
+  const draftPreviewUrls = [];
+  const sentAttachmentUrls = [];
+
+  function releaseAttachmentUrls(urls) {
+    urls.forEach((url) => URL.revokeObjectURL(url));
+    urls.length = 0;
+  }
+
+  function setUploadStatus(message) {
+    const status = $('trainChatUploadStatus');
+    if (!status) return;
+    status.textContent = message;
+    status.hidden = !message;
+  }
+
+  function renderDraftAttachments() {
+    const list = $('trainChatAttachments');
+    const tooltip = $('trainChatAttachmentTooltip');
+    if (!list || !tooltip) return;
+    const bar = list.closest('.wzh-chat-input-bar');
+    const scrollLeft = list.scrollLeft;
+    tooltip.hidden = true;
+    releaseAttachmentUrls(draftPreviewUrls);
+    list.replaceChildren();
+    list.hidden = !draftAttachments.length;
+    draftAttachments.forEach((file, index) => {
+      const tile = document.createElement('li');
+      tile.className = 'wzh-chat-attachment';
+      const content = document.createElement('div');
+      content.className = 'wzh-chat-attachment-content';
+      content.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Zm0 0v7h7M8 13h8m-8 4h8"></path></svg>';
+      const name = document.createElement('span');
+      name.className = 'wzh-chat-attachment-name';
+      const dot = file.name.lastIndexOf('.');
+      const hasExtension = dot > 0 && dot < file.name.length - 1;
+      const stem = document.createElement('span');
+      stem.className = 'wzh-chat-attachment-stem';
+      stem.textContent = hasExtension ? file.name.slice(0, dot) : file.name;
+      name.appendChild(stem);
+      if (hasExtension) {
+        const extension = document.createElement('span');
+        extension.className = 'wzh-chat-attachment-extension';
+        extension.textContent = file.name.slice(dot);
+        name.appendChild(extension);
+      }
+      content.appendChild(name);
+      tile.appendChild(content);
+
+      if (file.type.startsWith('image/')) {
+        const url = URL.createObjectURL(file);
+        draftPreviewUrls.push(url);
+        const image = document.createElement('img');
+        image.className = 'wzh-chat-attachment-image';
+        image.alt = '';
+        image.addEventListener('error', () => image.remove(), { once: true });
+        image.src = url;
+        tile.appendChild(image);
+      }
+
+      const remove = document.createElement('button');
+      remove.className = 'wzh-chat-attachment-remove';
+      remove.type = 'button';
+      remove.setAttribute('aria-label', '移除 ' + file.name);
+      remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>';
+      remove.addEventListener('click', (event) => {
+        draftAttachments.splice(index, 1);
+        renderDraftAttachments();
+        const next = list.children[Math.min(index, list.children.length - 1)]?.querySelector('button');
+        (event.detail === 0 && next ? next : $('trainChatInput'))?.focus();
+      });
+      tile.appendChild(remove);
+      list.appendChild(tile);
+
+      const showName = () => {
+        const tileRect = tile.getBoundingClientRect();
+        const barRect = bar.getBoundingClientRect();
+        tooltip.textContent = file.name;
+        tooltip.hidden = false;
+        const center = tileRect.left - barRect.left + tileRect.width / 2;
+        const left = Math.min(barRect.width - tooltip.offsetWidth - 8, center - tooltip.offsetWidth / 2);
+        tooltip.style.left = Math.max(8, left) + 'px';
+        tooltip.style.top = tileRect.bottom - barRect.top + 4 + 'px';
+      };
+      tile.addEventListener('pointerenter', showName);
+      tile.addEventListener('pointerleave', () => { if (document.activeElement !== remove) tooltip.hidden = true; });
+      remove.addEventListener('focus', showName);
+      remove.addEventListener('blur', () => { tooltip.hidden = true; });
+    });
+    list.scrollLeft = scrollLeft;
+    syncSendState();
+    scrollChatToBottom($('trainChatMessages'), { onlyIfNearBottom: true });
+  }
+
+  function loadDraftAttachments(files = []) {
+    draftAttachmentRevision++;
+    draftAttachments = files;
+    setUploadStatus('');
+    renderDraftAttachments();
+  }
+
+  function appendSentAttachments(parent, files) {
+    if (!files?.length) return;
+    const list = document.createElement('ul');
+    list.className = 'wzh-chat-sent-attachments';
+    list.setAttribute('aria-label', '已发送附件');
+    files.forEach((file) => {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(file);
+      sentAttachmentUrls.push(url);
+      link.href = url;
+      link.download = file.name;
+      link.textContent = file.name;
+      item.appendChild(link);
+      list.appendChild(item);
+    });
+    parent.prepend(list);
+  }
+
   function captureComposerContext() {
     const group = $('trainChatContextGroup');
     if (!group || group.hidden) return { directory: '', codePath: '' };
@@ -618,7 +739,7 @@
       '<span class="wzh-chat-qcard-context-item wzh-chat-qcard-code">' +
         '<img src="../../src/pic/icon/localfile.svg" alt=""><span>' + escHtml(context.codePath) + '</span>' +
       '</span>');
-    ensureSessionTitle(text, o.sessionTitle); // 第一问落地时,顶上那行会话主题才出现
+    ensureSessionTitle(text || o.attachments?.[0]?.name, o.sessionTitle); // 第一问落地时,顶上那行会话主题才出现
     flushPendingModelNote();                  // 欢迎屏上切过模型的话,标记补在这一问前面
     stickToBottom = true; // 新一轮提问:重新跟随最新内容
     const card = document.createElement('div');
@@ -630,13 +751,14 @@
       (contextItems.length ? '<span class="wzh-chat-qcard-anchor">' +
         contextItems.join('<span class="wzh-chat-qcard-divider" aria-hidden="true"></span>') +
       '</span>' : '') +
-      '<div class="wzh-chat-qcard-text">' + renderQuestionText(text) + '</div>';
+      '<div class="wzh-chat-qcard-content"><div class="wzh-chat-qcard-text">' + renderQuestionText(text) + '</div></div>';
     const directoryItem = card.querySelector('.wzh-chat-qcard-directory');
     if (directoryItem) directoryItem.title = context.directory;
     const codeItem = card.querySelector('.wzh-chat-qcard-code');
     if (codeItem) codeItem.title = context.codePath;
 
     const textEl = card.querySelector('.wzh-chat-qcard-text');
+    appendSentAttachments(textEl.parentElement, o.attachments);
     const toggle = card.querySelector('.wzh-chat-qcard-toggle');
     function setCollapsed(collapsed) {
       card.classList.toggle('is-collapsed', collapsed);
@@ -1620,8 +1742,8 @@
     const sendBtn = $('trainChatSendBtn');
     const input = $('trainChatInput');
     if (!sendBtn) return;
-    const hasInput = !!(input && input.value);
-    const hasText = !!(input && input.value.trim());
+    const hasInput = !!input?.value || draftAttachments.length > 0;
+    const canSend = !!input?.value.trim() || draftAttachments.length > 0;
     const cleanBtn = $('trainChatCleanBtn');
     const cleanDivider = $('trainChatCleanDivider');
     if (cleanBtn) cleanBtn.hidden = !hasInput;
@@ -1630,7 +1752,7 @@
     const resumeMode = !chatStreaming && !!stoppedRound && !hasInput;
     sendBtn.classList.toggle('is-stop', stopMode);
     sendBtn.classList.toggle('is-resume', resumeMode);
-    sendBtn.disabled = !stopMode && !resumeMode && !hasText;
+    sendBtn.disabled = !stopMode && !resumeMode && !canSend;
     const icon = sendBtn.querySelector('img');
     if (icon) {
       const src = stopMode ? '../../src/pic/icon/stop.svg'
@@ -1761,7 +1883,7 @@
   // ── 排队消息 ───────────────────────────────────────────────────────────
   // 回答期间发出的问题不打断当前这轮,先排进队列显示在输入框上方,当前这条答完自动接上。
   // 队列面板左上角箭头可收起,收起后只留"N 条排队消息"那一行。
-  const chatQueue = [];   // [{ id, text, scenario, context }]
+  const chatQueue = [];   // [{ id, text, scenario, context, attachments }]
   let chatQueueSeq = 0;
   let chatQueueCollapsed = false;
   let chatQueueFlushTimer = 0;
@@ -1790,12 +1912,15 @@
     box.classList.toggle('has-multiple', chatQueue.length > 1);
     box.hidden = chatQueue.length === 0; // 队列空了整块撤掉,输入框自然回到贴底
     titleEl.textContent = chatQueue.length + ' 条排队消息';
-    listEl.innerHTML = chatQueue.map((item) =>
-      '<li class="wzh-chat-queue-item" data-id="' + item.id + '">' +
+    listEl.innerHTML = chatQueue.map((item) => {
+      const attachmentNames = item.attachments?.map((file) => file.name).join('、');
+      const label = [item.text, attachmentNames].filter(Boolean).join(' · ');
+      return '<li class="wzh-chat-queue-item" data-id="' + item.id + '">' +
         '<button class="wzh-chat-queue-dot" type="button" aria-label="拖拽排序" title="拖拽排序"' + (chatQueue.length > 1 ? '' : ' disabled') + '>' +
           '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5" cy="3" r="1.2"></circle><circle cx="11" cy="3" r="1.2"></circle><circle cx="5" cy="8" r="1.2"></circle><circle cx="11" cy="8" r="1.2"></circle><circle cx="5" cy="13" r="1.2"></circle><circle cx="11" cy="13" r="1.2"></circle></svg>' +
         '</button>' +
-        '<span class="wzh-chat-queue-text" title="' + escHtml(item.text).replace(/"/g, '&quot;') + '">' + renderQueueText(item.text) + '</span>' +
+        '<span class="wzh-chat-queue-text" title="' + escHtml(label).replace(/"/g, '&quot;') + '">' +
+          renderQueueText(item.text) + (item.text && attachmentNames ? ' · ' : '') + escHtml(attachmentNames || '') + '</span>' +
         '<button class="wzh-chat-queue-send" type="button" title="立即发送" aria-label="立即发送这条排队消息">' +
           '<img src="../../src/pic/icon/sent.svg" alt="">' +
         '</button>' +
@@ -1805,12 +1930,13 @@
         '<button class="wzh-chat-queue-del" type="button" title="删除这条" aria-label="删除这条排队消息">' +
           '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 3h4l1 4H9l1-4ZM6 7l1 14h10l1-14M10 11v6M14 11v6"></path></svg>' +
         '</button>' +
-      '</li>').join('');
+      '</li>';
+    }).join('');
     scheduleFadeUpdate();
   }
 
-  function enqueueChatMessage(text, scenario, context) {
-    chatQueue.push({ id: ++chatQueueSeq, text, scenario, context });
+  function enqueueChatMessage(text, scenario, { context, attachments }) {
+    chatQueue.push({ id: ++chatQueueSeq, text, scenario, context, attachments });
     renderChatQueue();
   }
 
@@ -1833,6 +1959,7 @@
     chatInputTyped = true;
     ctxPicker?.close();
     commandPicker?.close();
+    loadDraftAttachments(item.attachments);
     autoResizeInput();
     syncSendState();
     focusChatInput();
@@ -1872,6 +1999,7 @@
     const bubble = document.createElement('div');
     bubble.className = 'wzh-chat-message user wzh-chat-queued-sent';
     bubble.innerHTML = renderQueueText(item.text);
+    appendSentAttachments(bubble, item.attachments);
     if (chatStreaming) {
       const parent = activeRoundBody?.isConnected ? activeRoundBody : msgEl;
       interruptRoundForQueuedMessage();
@@ -1879,7 +2007,7 @@
     } else msgEl.appendChild(bubble);
     clearTimeout(chatQueueFlushTimer);
     chatQueueFlushTimer = 0;
-    sendMessage(item.text, item.scenario, { alreadyDisplayed: true, context: item.context });
+    sendMessage(item.text, item.scenario, { ...item, alreadyDisplayed: true });
     scrollChatToBottom(msgEl);
   }
 
@@ -1894,7 +2022,7 @@
       const next = chatQueue.shift();
       if (!next) return;
       renderChatQueue();
-      sendMessage(next.text, next.scenario, { context: next.context });
+      sendMessage(next.text, next.scenario, next);
     }, 320);
   }
 
@@ -1902,9 +2030,7 @@
     const box = $('trainChatQueue');
     const toggle = $('trainChatQueueToggle');
     if (!box || !toggle) return;
-    // 收起/展开都放一次 z 轴位移(见 @keyframes wzh-queue-zshift):卡片先往后退、
-    // 往下坠一点,底边被输入框盖住,再回到本位——收起后留在版面上的就只有头部那一行。
-    // 动画结束把 is-zshift 摘掉,下一次点击才能重新触发。
+    // 展开和收起时卡片略向后下方移动，再回到本位。动画结束后清掉类名，以便下次重播。
     let zshiftTimer = 0;
     toggle.addEventListener('click', () => {
       chatQueueCollapsed = !chatQueueCollapsed;
@@ -2055,6 +2181,7 @@
     chatHistory = [];
     thinkingActive = false;
     msgEl.innerHTML = WELCOME_HTML;
+    releaseAttachmentUrls(sentAttachmentUrls);
     applyAgentIdentity(); // 欢迎屏刚重建出来,头像还是模板里的默认值
     hideSessionTitle(); // 回到欢迎屏就没有「这次会话」了,主题行一并收掉
     pendingGuideScenario = '';
@@ -2073,6 +2200,7 @@
       input.scrollTop = 0;
     }
     chatInputTyped = false;
+    loadDraftAttachments();
     autoResizeInput();
     syncSendState();  // 发送键从「停止回答」形态回到常态
     syncInputFlow();  // 描边上的流光跟着停
@@ -2840,14 +2968,24 @@
   }
 
   function sendMessage(text, scenario, opts) {
-    if (!text) return;
+    if (!text && !opts?.attachments?.length) return;
     const sendOpts = { ...opts, context: opts?.context || captureComposerContext() };
     // 回答期间不打断当前这轮:新问题排进队列,等这轮答完自动接上(见 flushChatQueue)
-    if (chatStreaming) { enqueueChatMessage(text, scenario, sendOpts.context); return; }
+    if (chatStreaming) { enqueueChatMessage(text, scenario, sendOpts); return; }
     const msgEl = $('trainChatMessages');
     if (!msgEl) return;
     stoppedRound = null; // 发起新一轮后，之前被停止的回答不再可续
     syncSendState();
+
+    if (sendOpts.attachments?.length && !sendOpts.alreadyDisplayed) {
+      appendQuestionCard(text, sendOpts);
+      sendOpts.alreadyDisplayed = true;
+    }
+    if (!text) {
+      focusChatInput();
+      flushChatQueue();
+      return;
+    }
 
     if (document.documentElement.dataset.entryView === 'overview' && text.includes('代码')) {
       runCodeChangeScenario(text, sendOpts);
@@ -2875,7 +3013,10 @@
 
     function setOpen(open) {
       if (open && !panel.classList.contains('is-open')) window.MSI_GENERAL_SETTINGS?.applyOnAssistantStart();
-      if (!open) closeChatVisualization({ restoreFocus: false });
+      if (!open) {
+        closeChatVisualization({ restoreFocus: false });
+        if ($('trainChatUploadPop')?.hidden === false) closeOtherComposerSelect();
+      }
       panel.classList.toggle('is-open', open);
       panel.setAttribute('aria-hidden', String(!open));
       toggle.classList.toggle('is-active', open);
@@ -3469,6 +3610,101 @@
     }
   }
 
+  function initUpload() {
+    const upload = $('trainChatUploadBtn');
+    const pop = $('trainChatUploadPop');
+    const picker = $('trainChatFileInput');
+    const chooseFiles = $('trainChatChooseFiles');
+    const capture = $('trainChatCaptureScreen');
+    if (!upload || !pop || !picker || !chooseFiles || !capture) return;
+
+    function addFiles(files) {
+      if (!files.length) return;
+      draftAttachments.push(...files);
+      chatInputTyped = true;
+      setUploadStatus('');
+      renderDraftAttachments();
+    }
+
+    upload.addEventListener('click', () => {
+      if (!pop.hidden) { closeOtherComposerSelect(); return; }
+      closeOtherComposerSelect(pop.id);
+      ctxPicker?.close();
+      codeFilePicker?.close();
+      commandPicker?.close();
+      pop.hidden = false;
+      upload.setAttribute('aria-expanded', 'true');
+      chooseFiles.focus();
+    });
+    document.addEventListener('click', (event) => {
+      if (!pop.hidden && !upload.contains(event.target) && !pop.contains(event.target)) closeOtherComposerSelect();
+    });
+    chooseFiles.addEventListener('click', () => {
+      closeOtherComposerSelect();
+      upload.focus();
+      picker.click();
+    });
+    picker.addEventListener('change', () => {
+      addFiles(Array.from(picker.files));
+      picker.value = '';
+    });
+    $('trainChatAttachments')?.addEventListener('scroll', () => {
+      $('trainChatAttachmentTooltip').hidden = true;
+    }, { passive: true });
+
+    capture.addEventListener('click', async () => {
+      closeOtherComposerSelect();
+      upload.focus();
+      if (!navigator.mediaDevices?.getDisplayMedia) {
+        setUploadStatus('此页面无法调用屏幕截图。请在支持屏幕共享的浏览器中使用 HTTPS 或 localhost 打开页面。');
+        return;
+      }
+      const revision = draftAttachmentRevision;
+      capture.disabled = true;
+      setUploadStatus('请在浏览器中选择截图来源。');
+      try {
+        const options = { video: true, audio: false };
+        if (window.CaptureController?.prototype.setFocusBehavior) {
+          options.controller = new window.CaptureController();
+          options.controller.setFocusBehavior('focus-capturing-application');
+        }
+        const stream = await navigator.mediaDevices.getDisplayMedia(options);
+        const video = document.createElement('video');
+        const canvas = document.createElement('canvas');
+        let frameTimeout;
+        try {
+          if (revision !== draftAttachmentRevision) return;
+          video.muted = true;
+          video.playsInline = true;
+          video.srcObject = stream;
+          await Promise.race([
+            video.play(),
+            new Promise((_, reject) => { frameTimeout = setTimeout(() => reject(new Error('未收到截图画面')), 5000); }),
+          ]);
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          canvas.getContext('2d').drawImage(video, 0, 0);
+        } finally {
+          clearTimeout(frameTimeout);
+          stream.getTracks().forEach((track) => track.stop());
+          video.srcObject = null;
+        }
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error('截图编码失败');
+        if (revision !== draftAttachmentRevision) return;
+        const stamp = new Date().toLocaleString('sv-SE').replace(/[ :]/g, '-');
+        addFiles([new File([blob], '截图-' + stamp + '.png', { type: blob.type })]);
+      } catch (error) {
+        if (revision !== draftAttachmentRevision) return;
+        setUploadStatus(error.name === 'NotAllowedError' || error.name === 'AbortError'
+          ? '截图已取消或屏幕共享权限未授予。'
+          : '截图失败，请重新选择屏幕、窗口或标签页。');
+      } finally {
+        capture.disabled = false;
+      }
+    });
+  }
+
   function initInput() {
     const input = $('trainChatInput');
     const sendBtn = $('trainChatSendBtn');
@@ -3522,13 +3758,15 @@
       input.value = '';
       input.style.height = '';
       input.scrollTop = 0;
+      loadDraftAttachments();
       autoResizeInput();
       syncSendState();
       input.focus();
     });
     function doSend() {
       const text = input.value.trim();
-      if (!text) return;
+      const attachments = draftAttachments;
+      if (!text && !attachments.length) return;
       const scenario = pendingGuideScenario;
       const context = queuedEditContext || captureComposerContext();
       pendingGuideScenario = '';
@@ -3538,9 +3776,10 @@
       commandPicker?.close();
       input.value = '';
       input.style.height = '';
+      loadDraftAttachments();
       autoResizeInput();
       syncSendState();
-      sendMessage(text, scenario, { context });
+      sendMessage(text, scenario, { context, attachments });
     }
     sendBtn.addEventListener('click', () => {
       if (performance.now() - lastPointerPressFxAt > 800) playSendPressFx();
@@ -3754,8 +3993,8 @@
   function applyModelName() {
     const modelBtn = $('trainChatModelBtn');
     if (!modelBtn) return;
-    const textNode = [...modelBtn.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
-    if (textNode) textNode.textContent = currentModel;
+    const name = $('trainChatModelName');
+    if (name) name.textContent = currentModel;
     modelBtn.title = '切换模型（当前 ' + currentModel + '）';
   }
 
@@ -3836,16 +4075,20 @@
     appendModelSwitchNote(model);
   }
 
-  // 模式与模型共用输入栏上方的空间,任何时刻只保留一个浮窗。
+  // 模式、模型和上传共用输入栏上方的空间。
   function closeOtherComposerSelect(activePopId) {
     [
       ['trainChatModePop', 'trainChatModeBtn'],
       ['trainChatModelPop', 'trainChatModelBtn'],
+      ['trainChatUploadPop', 'trainChatUploadBtn'],
     ].forEach(([popId, btnId]) => {
       if (popId === activePopId) return;
       const otherPop = $(popId);
       const otherBtn = $(btnId);
-      if (otherPop) otherPop.hidden = true;
+      if (otherPop && !otherPop.hidden) {
+        otherPop.hidden = true;
+        otherPop.closest('.wzh-chat-input-bar')?.classList.remove('is-pop-open');
+      }
       otherBtn?.setAttribute('aria-expanded', 'false');
     });
   }
@@ -4073,7 +4316,6 @@
 
   function initAnchorChip() {
     const nameEl = $('trainChatAnchorName');
-    const contextChips = $('trainChatContextChips');
     const contextGroup = $('trainChatContextGroup');
     const anchorChip = $('trainChatAnchorChip');
     const codeContext = $('trainChatCodeContext');
@@ -4087,7 +4329,6 @@
     const syncContextChips = () => {
       const empty = !!anchorChip?.hidden && !!codeContext?.hidden;
       if (contextGroup) contextGroup.hidden = empty;
-      if (contextChips) contextChips.hidden = empty;
     };
     const codePopover = document.createElement('div');
     codePopover.className = 'wzh-chat-code-popover';
@@ -4195,17 +4436,23 @@
   }
 
   function boot() {
-    // 回答进行中时 Esc 优先用于中止回答，避免同一次按键继续冒泡后又关闭面板或弹窗。
+    // Esc 先处理上传菜单，再处理中止回答，避免同一次按键同时关闭对话面板。
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || !chatStreaming || chatStopped) return;
+      if (e.key !== 'Escape') return;
+      const uploadOpen = $('trainChatUploadPop')?.hidden === false;
+      if (!uploadOpen && (!chatStreaming || chatStopped)) return;
       e.preventDefault();
       e.stopPropagation();
-      stopAnswering();
+      if (uploadOpen) {
+        closeOtherComposerSelect();
+        $('trainChatUploadBtn')?.focus();
+      } else stopAnswering();
     }, { capture: true });
     initPanelToggle();
     initFloatMode();
     initHistoryMenu();
     initInput();
+    initUpload();
     initChatQueue();
     initAnchorChip();
     initAgentSwitch();
