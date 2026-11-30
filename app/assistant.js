@@ -585,10 +585,13 @@
   }
 
   const QCARD_MAX_LINES = 3; // 锚点行之外，正文默认展示的行数
+  const MAX_DRAFT_ATTACHMENTS = 8;
+  const DRAFT_ATTACHMENT_LIMIT_MESSAGE = '最多支持上传' + MAX_DRAFT_ATTACHMENTS + '个文件';
 
   let draftAttachments = [];
   const draftPreviewUrls = [];
   const sentAttachmentUrls = [];
+  let openAttachmentImagePreview;
 
   function releaseAttachmentUrls(urls) {
     urls.forEach((url) => URL.revokeObjectURL(url));
@@ -602,7 +605,44 @@
     status.hidden = !message;
   }
 
-  function renderDraftAttachments() {
+  function syncAttachmentOverflow(list) {
+    const maxScroll = list.scrollWidth - list.clientWidth;
+    list.classList.toggle('has-overflow-left', list.scrollLeft > 1);
+    list.classList.toggle('has-overflow-right', maxScroll - list.scrollLeft > 1);
+  }
+
+  function fitAttachmentName(name, filename) {
+    const dot = filename.lastIndexOf('.');
+    if (dot <= 0 || dot === filename.length - 1) return;
+
+    // 暂时展开文本，按实际换行结果为省略号和后缀留出空间。
+    const maxHeight = Math.ceil(3 * parseFloat(getComputedStyle(name).lineHeight));
+    name.style.webkitLineClamp = 'none';
+    name.style.setProperty('line-clamp', 'none');
+    if (name.offsetHeight > maxHeight) {
+      const prefix = document.createTextNode('');
+      const tail = document.createElement('span');
+      tail.className = 'wzh-chat-attachment-name-tail';
+      tail.textContent = '…' + filename.slice(dot);
+      name.replaceChildren(prefix, tail);
+
+      const segments = new Intl.Segmenter().segment(filename.slice(0, dot));
+      const stem = Array.from(segments, ({ segment }) => segment);
+      let low = 0;
+      let high = stem.length;
+      while (low < high) {
+        const length = Math.ceil((low + high) / 2);
+        prefix.data = stem.slice(0, length).join('');
+        if (name.offsetHeight <= maxHeight) low = length;
+        else high = length - 1;
+      }
+      prefix.data = stem.slice(0, low).join('');
+    }
+    name.style.removeProperty('-webkit-line-clamp');
+    name.style.removeProperty('line-clamp');
+  }
+
+  function renderDraftAttachments({ scrollToEnd = false } = {}) {
     const list = $('trainChatAttachments');
     const tooltip = $('trainChatAttachmentTooltip');
     if (!list || !tooltip) return;
@@ -613,37 +653,35 @@
     list.replaceChildren();
     list.hidden = !draftAttachments.length;
     draftAttachments.forEach((file, index) => {
+      const isImage = file.type.startsWith('image/');
       const tile = document.createElement('li');
       tile.className = 'wzh-chat-attachment';
+      tile.classList.toggle('is-file', !isImage);
       const content = document.createElement('div');
       content.className = 'wzh-chat-attachment-content';
       content.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Zm0 0v7h7M8 13h8m-8 4h8"></path></svg>';
       const name = document.createElement('span');
       name.className = 'wzh-chat-attachment-name';
-      const dot = file.name.lastIndexOf('.');
-      const hasExtension = dot > 0 && dot < file.name.length - 1;
-      const stem = document.createElement('span');
-      stem.className = 'wzh-chat-attachment-stem';
-      stem.textContent = hasExtension ? file.name.slice(0, dot) : file.name;
-      name.appendChild(stem);
-      if (hasExtension) {
-        const extension = document.createElement('span');
-        extension.className = 'wzh-chat-attachment-extension';
-        extension.textContent = file.name.slice(dot);
-        name.appendChild(extension);
-      }
+      name.textContent = file.name;
       content.appendChild(name);
       tile.appendChild(content);
 
-      if (file.type.startsWith('image/')) {
+      if (isImage) {
         const url = URL.createObjectURL(file);
         draftPreviewUrls.push(url);
+        const preview = document.createElement('button');
+        preview.className = 'wzh-chat-attachment-preview';
+        preview.type = 'button';
+        preview.setAttribute('aria-label', '预览 ' + file.name);
+        preview.setAttribute('aria-haspopup', 'dialog');
+        preview.addEventListener('click', () => openAttachmentImagePreview?.(file, preview));
         const image = document.createElement('img');
         image.className = 'wzh-chat-attachment-image';
         image.alt = '';
-        image.addEventListener('error', () => image.remove(), { once: true });
+        image.addEventListener('error', () => preview.remove(), { once: true });
         image.src = url;
-        tile.appendChild(image);
+        preview.appendChild(image);
+        tile.appendChild(preview);
       }
 
       const remove = document.createElement('button');
@@ -653,29 +691,38 @@
       remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>';
       remove.addEventListener('click', (event) => {
         draftAttachments.splice(index, 1);
+        setUploadStatus('');
         renderDraftAttachments();
-        const next = list.children[Math.min(index, list.children.length - 1)]?.querySelector('button');
+        const next = list.children[Math.min(index, list.children.length - 1)]?.querySelector('.wzh-chat-attachment-remove');
         (event.detail === 0 && next ? next : $('trainChatInput'))?.focus();
       });
       tile.appendChild(remove);
       list.appendChild(tile);
+      if (!isImage) fitAttachmentName(name, file.name);
 
       const showName = () => {
         const tileRect = tile.getBoundingClientRect();
         const barRect = bar.getBoundingClientRect();
         tooltip.textContent = file.name;
         tooltip.hidden = false;
-        const center = tileRect.left - barRect.left + tileRect.width / 2;
-        const left = Math.min(barRect.width - tooltip.offsetWidth - 8, center - tooltip.offsetWidth / 2);
+        const center = tileRect.left - barRect.left - bar.clientLeft + tileRect.width / 2;
+        const left = Math.min(bar.clientWidth - tooltip.offsetWidth - 8, center - tooltip.offsetWidth / 2);
         tooltip.style.left = Math.max(8, left) + 'px';
-        tooltip.style.top = tileRect.bottom - barRect.top + 4 + 'px';
+        tooltip.style.top = tileRect.top - barRect.top - bar.clientTop - 8 + 'px';
       };
       tile.addEventListener('pointerenter', showName);
       tile.addEventListener('pointerleave', () => { if (document.activeElement !== remove) tooltip.hidden = true; });
       remove.addEventListener('focus', showName);
       remove.addEventListener('blur', () => { tooltip.hidden = true; });
     });
-    list.scrollLeft = scrollLeft;
+    list.scrollLeft = scrollToEnd ? list.scrollWidth : scrollLeft;
+    syncAttachmentOverflow(list);
+    const uploadFull = draftAttachments.length >= MAX_DRAFT_ATTACHMENTS;
+    [$('trainChatChooseFiles'), $('trainChatCaptureScreen')].forEach((button) => {
+      if (button) button.disabled = uploadFull;
+    });
+    const uploadLimitTooltip = $('trainChatUploadLimitTooltip');
+    if (uploadLimitTooltip) uploadLimitTooltip.textContent = uploadFull ? DRAFT_ATTACHMENT_LIMIT_MESSAGE : '';
     syncSendState();
     scrollChatToBottom($('trainChatMessages'), { onlyIfNearBottom: true });
   }
@@ -683,7 +730,89 @@
   function loadDraftAttachments(files = []) {
     draftAttachments = files;
     setUploadStatus('');
-    renderDraftAttachments();
+    renderDraftAttachments({ scrollToEnd: true });
+  }
+
+  function initAttachmentImagePreview() {
+    const dialog = $('trainChatImagePreview');
+    if (!dialog) return null;
+    const image = $('trainChatImagePreviewImage');
+    const name = $('trainChatImagePreviewName');
+    const viewport = image.parentElement;
+    const zoomOut = $('trainChatImagePreviewZoomOut');
+    const zoomIn = $('trainChatImagePreviewZoomIn');
+    const zoomStep = .25;
+    const maxZoom = 4;
+    let zoom = 1;
+    let owner;
+    let previewUrl;
+
+    function syncImageSize() {
+      const ready = dialog.open && image.naturalWidth > 0 && image.naturalHeight > 0;
+      zoomOut.disabled = !ready || zoom <= zoomStep;
+      zoomIn.disabled = !ready || zoom >= maxZoom;
+      if (!ready) return;
+
+      const fit = Math.min(1, viewport.offsetWidth / image.naturalWidth, viewport.offsetHeight / image.naturalHeight);
+      image.style.width = image.naturalWidth * fit * zoom + 'px';
+      image.style.height = image.naturalHeight * fit * zoom + 'px';
+      viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+      viewport.scrollTop = (viewport.scrollHeight - viewport.clientHeight) / 2;
+    }
+
+    function changeZoom(steps) {
+      const nextZoom = Math.min(maxZoom, Math.max(zoomStep, zoom + steps * zoomStep));
+      if (nextZoom === zoom) return;
+      zoom = nextZoom;
+      syncImageSize();
+    }
+
+    function syncPreviewBounds() {
+      if (!owner) return;
+      const { left, top, width, height } = owner.getBoundingClientRect();
+      Object.assign(dialog.style, {
+        left: left + 'px', top: top + 'px', width: width + 'px', height: height + 'px',
+        borderRadius: getComputedStyle(owner).borderRadius,
+      });
+      syncImageSize();
+    }
+
+    const observer = new ResizeObserver(syncPreviewBounds);
+    window.addEventListener('resize', syncPreviewBounds);
+    image.addEventListener('load', syncImageSize);
+    image.addEventListener('wheel', (event) => {
+      if (!event.deltaY) return;
+      event.preventDefault();
+      changeZoom(-Math.sign(event.deltaY));
+    }, { passive: false });
+    $('trainChatImagePreviewClose').addEventListener('click', () => dialog.close());
+    zoomOut.addEventListener('click', () => changeZoom(-1));
+    zoomIn.addEventListener('click', () => changeZoom(1));
+    dialog.addEventListener('close', () => {
+      if (dialog.open) return;
+      observer.disconnect();
+      owner = null;
+      image.removeAttribute('src');
+      image.removeAttribute('style');
+      URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+    });
+
+    return (file, trigger) => {
+      if (dialog.open) return;
+      owner = trigger.closest('.pto-ide-frame') || trigger.closest('.wzh-chat-panel');
+      if (!owner) return;
+      zoom = 1;
+      name.textContent = file.name;
+      name.title = file.name;
+      image.alt = file.name;
+      syncPreviewBounds();
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(file);
+      image.src = previewUrl;
+      dialog.showModal();
+      observer.observe(owner);
+    };
   }
 
   function appendSentAttachments(parent, files) {
@@ -1520,7 +1649,7 @@
   }
 
   function focusChatInput() {
-    if (!isChatPanelOpen()) return;
+    if (!isChatPanelOpen() || $('trainChatImagePreview')?.open) return;
     const input = $('trainChatInput');
     if (!input || input.disabled) return;
     try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
@@ -1763,9 +1892,7 @@
     syncInputFlow();
   }
 
-  // 回答期间输入框描边上跑一道流光,提示"它还在写"。一旦用户在框里动了字就撤掉——
-  // 这时人已经在组织下一问,描边再动就是在跟输入抢注意力。停掉之后这一轮不再恢复,
-  // 下一轮开始时(setChatBusy(true))才重新置位。
+  // 回答期间，CSS 在输入框失焦时显示流光。用户开始编辑后，这一轮余下时间都关闭流光。
   let chatInputTyped = false;
   function syncInputFlow() {
     const bar = document.querySelector('.wzh-chat-input-bar');
@@ -1860,7 +1987,7 @@
 
   function setChatBusy(busy) {
     if (busy) {
-      chatInputTyped = false; // 新一轮开始:流光重新跑起来
+      chatInputTyped = false; // 新一轮开始，允许在输入框失焦时显示流光
       // 回答期间光标继续留在输入框里闪:一来"随时能接着问"这件事得看得见,二来鼠标点
       // 发送键会把焦点带到按钮上,不抢回来就得再点一下输入框才能打字。
       // 只在开跑这一下抢,之后不再干预——用户中途点空白处失焦是他自己的选择。
@@ -3618,10 +3745,14 @@
 
     function addFiles(files) {
       if (!files.length) return;
-      draftAttachments.push(...files);
-      chatInputTyped = true;
-      setUploadStatus('');
-      renderDraftAttachments();
+      const available = Math.max(0, MAX_DRAFT_ATTACHMENTS - draftAttachments.length);
+      const accepted = files.slice(0, available);
+      setUploadStatus(accepted.length < files.length ? DRAFT_ATTACHMENT_LIMIT_MESSAGE : '');
+      if (accepted.length) {
+        draftAttachments.push(...accepted);
+        chatInputTyped = true;
+        renderDraftAttachments({ scrollToEnd: true });
+      }
     }
 
     upload.addEventListener('click', () => {
@@ -3632,7 +3763,7 @@
       commandPicker?.close();
       pop.hidden = false;
       upload.setAttribute('aria-expanded', 'true');
-      chooseFiles.focus();
+      (chooseFiles.disabled ? pop : chooseFiles).focus();
     });
     document.addEventListener('click', (event) => {
       if (!pop.hidden && !upload.contains(event.target) && !pop.contains(event.target)) closeOtherComposerSelect();
@@ -3643,12 +3774,21 @@
       picker.click();
     });
     picker.addEventListener('change', () => {
-      addFiles(Array.from(picker.files));
+      const files = Array.from(picker.files);
       picker.value = '';
+      addFiles(files);
     });
-    $('trainChatAttachments')?.addEventListener('scroll', () => {
-      $('trainChatAttachmentTooltip').hidden = true;
-    }, { passive: true });
+    const list = $('trainChatAttachments');
+    if (list) {
+      list.addEventListener('scroll', () => {
+        $('trainChatAttachmentTooltip').hidden = true;
+        syncAttachmentOverflow(list);
+      }, { passive: true });
+      new ResizeObserver(() => {
+        if (!list.classList.contains('has-overflow-right')) list.scrollLeft = list.scrollWidth;
+        syncAttachmentOverflow(list);
+      }).observe(list);
+    }
 
     capture.addEventListener('click', () => {
       closeOtherComposerSelect();
@@ -4395,9 +4535,13 @@
   }
 
   function boot() {
-    // Esc 先取消框选或关闭上传菜单，再处理中止回答。
+    // Esc 由打开的图片预览优先处理，其次关闭上传菜单或停止回答。
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
+      if ($('trainChatImagePreview')?.open) {
+        e.stopPropagation();
+        return;
+      }
       const uploadOpen = $('trainChatUploadPop')?.hidden === false;
       if (!uploadOpen && (!chatStreaming || chatStopped)) return;
       e.preventDefault();
@@ -4411,6 +4555,7 @@
     initFloatMode();
     initHistoryMenu();
     initInput();
+    openAttachmentImagePreview = initAttachmentImagePreview();
     initUpload();
     initChatQueue();
     initAnchorChip();
