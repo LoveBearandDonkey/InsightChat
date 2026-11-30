@@ -77,11 +77,11 @@ body.is-desktop-dragging .msi-desktop > .pto-ide-frame { pointer-events: none; }
   width: min(240px, calc(100vw - 16px));
   margin: 0;
   padding: 5px;
-  border: 1px solid var(--divider-strong);
+  border: 1px solid #dfe5ef;
   border-radius: 8px;
   overflow: visible;
-  background: color-mix(in srgb, var(--background) 94%, var(--brand-blue));
-  color: var(--foreground);
+  background: #fff;
+  color: #17243a;
   box-shadow: 0 8px 22px rgb(0 0 0 / 20%);
 }
 .msi-help-menu::before {
@@ -114,14 +114,14 @@ body.is-desktop-dragging .msi-desktop > .pto-ide-frame { pointer-events: none; }
   text-decoration: none;
   cursor: pointer;
 }
-.msi-help-menu :is(button:enabled, a):hover { background: var(--state-hover); }
+.msi-help-menu :is(button:enabled, a):hover { background: #f2f5fa; }
 .msi-help-menu :focus-visible { outline: 2px solid var(--brand-blue); outline-offset: -2px; }
-.msi-help-menu button:disabled { color: var(--foreground-secondary); opacity: .65; cursor: default; }
+.msi-help-menu button:disabled { color: #4e5865; opacity: .65; cursor: default; }
 .msi-help-menu svg {
   flex: none;
   width: 17px;
   height: 17px;
-  color: var(--foreground-secondary);
+  color: #4e5865;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
