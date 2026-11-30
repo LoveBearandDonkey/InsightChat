@@ -1,0 +1,9 @@
+/* MS Tools Design System v0.1.2 (37e4723), components/scrollbars/styles.css 的原生滚动条。 */
+.msds-scrollbar { overflow: auto; scrollbar-width: thin; scrollbar-color: var(--divider-strong) transparent; }
+@supports selector(::-webkit-scrollbar) {
+  .msds-scrollbar { scrollbar-width: auto; scrollbar-color: auto; }
+  .msds-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
+  .msds-scrollbar::-webkit-scrollbar-track, .msds-scrollbar::-webkit-scrollbar-corner { background: transparent; }
+  .msds-scrollbar::-webkit-scrollbar-thumb { background: var(--divider-strong); border-radius: 6px; }
+  .msds-scrollbar::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+}

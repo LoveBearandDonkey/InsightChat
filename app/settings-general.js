@@ -7,7 +7,7 @@
     const list = document.getElementById('trainChatGeneralPrompts');
     if (!section || !list) return;
 
-    // 固定使用主题表「图表色」的 18、11、15、17、10 号色。
+    // 固定使用 MS Tools Design System 内存图色板的 18、11、15、17、10 号色。
     const iconColors = {
       light: ['#5CA2E9', '#BF68FA', '#87C859', '#F69E39', '#2CB8C9'],
       dark: ['#55C6F4', '#CE80D3', '#00AD9F', '#F5A15E', '#4FBEC2'],

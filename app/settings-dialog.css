@@ -58,7 +58,7 @@
   position: absolute;
   inset: 0;
   z-index: 2000;
-  background: rgb(0 0 0 / 36%);
+  background-color: var(--modal-backdrop);
 }
 .wzh-settings-overlay[hidden] { display: none; }
 .wzh-settings-dialog {
@@ -236,7 +236,7 @@
 .wzh-settings-save:hover:not(:disabled) { filter: brightness(.92); }
 .wzh-settings-foot button:disabled { opacity: var(--button-disabled-opacity, .5); cursor: not-allowed; pointer-events: none; }
 .wzh-settings-foot .wzh-settings-cancel { min-height: 32px; }
-.wzh-settings-warning { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 32%); }
+.wzh-settings-warning { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background-color: var(--modal-backdrop); }
 .wzh-settings-warning[hidden] { display: none; }
 .wzh-settings-warning-card { box-sizing: border-box; width: min(360px, 100%); padding: 22px 24px; border: 1px solid var(--border-line); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--shadow-lg, 0 12px 32px rgb(0 0 0 / 20%)); }
 .wzh-settings-warning-card h3 { margin: 0 0 8px; font: 600 16px/1.4 var(--font-sans); }

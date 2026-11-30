@@ -71,6 +71,11 @@ function buildAll() {
     `/*! Generated from canvas-confetti ${confettiPackage.version}.\n${confettiLicense}\n*/\n${confetti}`);
   buildVisualIcon();
   buildMemoryViz();
+  // Use a script so the preset PNG bytes are available when opening the pages via file://.
+  const screenshot = fs.readFileSync(path.join(root, 'src/pic/screenimage.png')).toString('base64');
+  fs.writeFileSync(path.join(app, 'demo-screenshot.js'),
+    '/* Generated from src/pic/screenimage.png by npm run build:chat. */\n' +
+    'window.MSI_DEMO_SCREENSHOT_PNG = ' + JSON.stringify(screenshot) + ';\n');
   for (const [file, view] of Object.entries(entries)) {
     fs.writeFileSync(path.join(pages, file), renderPage(view));
   }

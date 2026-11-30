@@ -585,6 +585,254 @@
   }
 
   const QCARD_MAX_LINES = 3; // 锚点行之外，正文默认展示的行数
+  const MAX_DRAFT_ATTACHMENTS = 8;
+  const DRAFT_ATTACHMENT_LIMIT_MESSAGE = '最多支持上传' + MAX_DRAFT_ATTACHMENTS + '个文件';
+
+  let draftAttachments = [];
+  const draftPreviewUrls = [];
+  const sentAttachmentUrls = [];
+  let openAttachmentImagePreview;
+
+  function releaseAttachmentUrls(urls) {
+    urls.forEach((url) => URL.revokeObjectURL(url));
+    urls.length = 0;
+  }
+
+  function setUploadStatus(message) {
+    const status = $('trainChatUploadStatus');
+    if (!status) return;
+    status.textContent = message;
+    status.hidden = !message;
+  }
+
+  function syncAttachmentOverflow(list) {
+    const maxScroll = list.scrollWidth - list.clientWidth;
+    list.classList.toggle('has-overflow-left', list.scrollLeft > 1);
+    list.classList.toggle('has-overflow-right', maxScroll - list.scrollLeft > 1);
+  }
+
+  function fitAttachmentName(name, filename) {
+    const dot = filename.lastIndexOf('.');
+    if (dot <= 0 || dot === filename.length - 1) return;
+
+    // 暂时展开文本，按实际换行结果为省略号和后缀留出空间。
+    const maxHeight = Math.ceil(3 * parseFloat(getComputedStyle(name).lineHeight));
+    name.style.webkitLineClamp = 'none';
+    name.style.setProperty('line-clamp', 'none');
+    if (name.offsetHeight > maxHeight) {
+      const prefix = document.createTextNode('');
+      const tail = document.createElement('span');
+      tail.className = 'wzh-chat-attachment-name-tail';
+      tail.textContent = '…' + filename.slice(dot);
+      name.replaceChildren(prefix, tail);
+
+      const segments = new Intl.Segmenter().segment(filename.slice(0, dot));
+      const stem = Array.from(segments, ({ segment }) => segment);
+      let low = 0;
+      let high = stem.length;
+      while (low < high) {
+        const length = Math.ceil((low + high) / 2);
+        prefix.data = stem.slice(0, length).join('');
+        if (name.offsetHeight <= maxHeight) low = length;
+        else high = length - 1;
+      }
+      prefix.data = stem.slice(0, low).join('');
+    }
+    name.style.removeProperty('-webkit-line-clamp');
+    name.style.removeProperty('line-clamp');
+  }
+
+  function renderDraftAttachments({ scrollToEnd = false } = {}) {
+    const list = $('trainChatAttachments');
+    const tooltip = $('trainChatAttachmentTooltip');
+    if (!list || !tooltip) return;
+    const bar = list.closest('.wzh-chat-input-bar');
+    const scrollLeft = list.scrollLeft;
+    tooltip.hidden = true;
+    releaseAttachmentUrls(draftPreviewUrls);
+    list.replaceChildren();
+    list.hidden = !draftAttachments.length;
+    draftAttachments.forEach((file, index) => {
+      const isImage = file.type.startsWith('image/');
+      const tile = document.createElement('li');
+      tile.className = 'wzh-chat-attachment';
+      tile.classList.toggle('is-file', !isImage);
+      const content = document.createElement('div');
+      content.className = 'wzh-chat-attachment-content';
+      content.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Zm0 0v7h7M8 13h8m-8 4h8"></path></svg>';
+      const name = document.createElement('span');
+      name.className = 'wzh-chat-attachment-name';
+      name.textContent = file.name;
+      content.appendChild(name);
+      tile.appendChild(content);
+
+      if (isImage) {
+        const url = URL.createObjectURL(file);
+        draftPreviewUrls.push(url);
+        const preview = document.createElement('button');
+        preview.className = 'wzh-chat-attachment-preview';
+        preview.type = 'button';
+        preview.setAttribute('aria-label', '预览 ' + file.name);
+        preview.setAttribute('aria-haspopup', 'dialog');
+        preview.addEventListener('click', () => openAttachmentImagePreview?.(file, preview));
+        const image = document.createElement('img');
+        image.className = 'wzh-chat-attachment-image';
+        image.alt = '';
+        image.addEventListener('error', () => preview.remove(), { once: true });
+        image.src = url;
+        preview.appendChild(image);
+        tile.appendChild(preview);
+      }
+
+      const remove = document.createElement('button');
+      remove.className = 'wzh-chat-attachment-remove';
+      remove.type = 'button';
+      remove.setAttribute('aria-label', '移除 ' + file.name);
+      remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>';
+      remove.addEventListener('click', (event) => {
+        draftAttachments.splice(index, 1);
+        setUploadStatus('');
+        renderDraftAttachments();
+        const next = list.children[Math.min(index, list.children.length - 1)]?.querySelector('.wzh-chat-attachment-remove');
+        (event.detail === 0 && next ? next : $('trainChatInput'))?.focus();
+      });
+      tile.appendChild(remove);
+      list.appendChild(tile);
+      if (!isImage) fitAttachmentName(name, file.name);
+
+      const showName = () => {
+        const tileRect = tile.getBoundingClientRect();
+        const barRect = bar.getBoundingClientRect();
+        tooltip.textContent = file.name;
+        tooltip.hidden = false;
+        const center = tileRect.left - barRect.left - bar.clientLeft + tileRect.width / 2;
+        const left = Math.min(bar.clientWidth - tooltip.offsetWidth - 8, center - tooltip.offsetWidth / 2);
+        tooltip.style.left = Math.max(8, left) + 'px';
+        tooltip.style.top = tileRect.top - barRect.top - bar.clientTop - 8 + 'px';
+      };
+      tile.addEventListener('pointerenter', showName);
+      tile.addEventListener('pointerleave', () => { if (document.activeElement !== remove) tooltip.hidden = true; });
+      remove.addEventListener('focus', showName);
+      remove.addEventListener('blur', () => { tooltip.hidden = true; });
+    });
+    list.scrollLeft = scrollToEnd ? list.scrollWidth : scrollLeft;
+    syncAttachmentOverflow(list);
+    const uploadFull = draftAttachments.length >= MAX_DRAFT_ATTACHMENTS;
+    [$('trainChatChooseFiles'), $('trainChatCaptureScreen')].forEach((button) => {
+      if (button) button.disabled = uploadFull;
+    });
+    const uploadLimitTooltip = $('trainChatUploadLimitTooltip');
+    if (uploadLimitTooltip) uploadLimitTooltip.textContent = uploadFull ? DRAFT_ATTACHMENT_LIMIT_MESSAGE : '';
+    syncSendState();
+    scrollChatToBottom($('trainChatMessages'), { onlyIfNearBottom: true });
+  }
+
+  function loadDraftAttachments(files = []) {
+    draftAttachments = files;
+    setUploadStatus('');
+    renderDraftAttachments({ scrollToEnd: true });
+  }
+
+  function initAttachmentImagePreview() {
+    const dialog = $('trainChatImagePreview');
+    if (!dialog) return null;
+    const image = $('trainChatImagePreviewImage');
+    const name = $('trainChatImagePreviewName');
+    const viewport = image.parentElement;
+    const zoomOut = $('trainChatImagePreviewZoomOut');
+    const zoomIn = $('trainChatImagePreviewZoomIn');
+    const zoomStep = .25;
+    const maxZoom = 4;
+    let zoom = 1;
+    let owner;
+    let previewUrl;
+
+    function syncImageSize() {
+      const ready = dialog.open && image.naturalWidth > 0 && image.naturalHeight > 0;
+      zoomOut.disabled = !ready || zoom <= zoomStep;
+      zoomIn.disabled = !ready || zoom >= maxZoom;
+      if (!ready) return;
+
+      const fit = Math.min(1, viewport.offsetWidth / image.naturalWidth, viewport.offsetHeight / image.naturalHeight);
+      image.style.width = image.naturalWidth * fit * zoom + 'px';
+      image.style.height = image.naturalHeight * fit * zoom + 'px';
+      viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+      viewport.scrollTop = (viewport.scrollHeight - viewport.clientHeight) / 2;
+    }
+
+    function changeZoom(steps) {
+      const nextZoom = Math.min(maxZoom, Math.max(zoomStep, zoom + steps * zoomStep));
+      if (nextZoom === zoom) return;
+      zoom = nextZoom;
+      syncImageSize();
+    }
+
+    function syncPreviewBounds() {
+      if (!owner) return;
+      const { left, top, width, height } = owner.getBoundingClientRect();
+      Object.assign(dialog.style, {
+        left: left + 'px', top: top + 'px', width: width + 'px', height: height + 'px',
+        borderRadius: getComputedStyle(owner).borderRadius,
+      });
+      syncImageSize();
+    }
+
+    const observer = new ResizeObserver(syncPreviewBounds);
+    window.addEventListener('resize', syncPreviewBounds);
+    image.addEventListener('load', syncImageSize);
+    image.addEventListener('wheel', (event) => {
+      if (!event.deltaY) return;
+      event.preventDefault();
+      changeZoom(-Math.sign(event.deltaY));
+    }, { passive: false });
+    $('trainChatImagePreviewClose').addEventListener('click', () => dialog.close());
+    zoomOut.addEventListener('click', () => changeZoom(-1));
+    zoomIn.addEventListener('click', () => changeZoom(1));
+    dialog.addEventListener('close', () => {
+      if (dialog.open) return;
+      observer.disconnect();
+      owner = null;
+      image.removeAttribute('src');
+      image.removeAttribute('style');
+      URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+    });
+
+    return (file, trigger) => {
+      if (dialog.open) return;
+      owner = trigger.closest('.pto-ide-frame') || trigger.closest('.wzh-chat-panel');
+      if (!owner) return;
+      zoom = 1;
+      name.textContent = file.name;
+      name.title = file.name;
+      image.alt = file.name;
+      syncPreviewBounds();
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(file);
+      image.src = previewUrl;
+      dialog.showModal();
+      observer.observe(owner);
+    };
+  }
+
+  function appendSentAttachments(parent, files) {
+    if (!files?.length) return;
+    const list = document.createElement('ul');
+    list.className = 'wzh-chat-sent-attachments';
+    list.setAttribute('aria-label', '已发送附件');
+    files.forEach((file) => {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(file);
+      sentAttachmentUrls.push(url);
+      link.href = url;
+      link.download = file.name;
+      link.textContent = file.name;
+      item.appendChild(link);
+      list.appendChild(item);
+    });
+    parent.prepend(list);
+  }
 
   function captureComposerContext() {
     const group = $('trainChatContextGroup');
@@ -618,7 +866,7 @@
       '<span class="wzh-chat-qcard-context-item wzh-chat-qcard-code">' +
         '<img src="../../src/pic/icon/localfile.svg" alt=""><span>' + escHtml(context.codePath) + '</span>' +
       '</span>');
-    ensureSessionTitle(text, o.sessionTitle); // 第一问落地时,顶上那行会话主题才出现
+    ensureSessionTitle(text || o.attachments?.[0]?.name, o.sessionTitle); // 第一问落地时,顶上那行会话主题才出现
     flushPendingModelNote();                  // 欢迎屏上切过模型的话,标记补在这一问前面
     stickToBottom = true; // 新一轮提问:重新跟随最新内容
     const card = document.createElement('div');
@@ -630,13 +878,14 @@
       (contextItems.length ? '<span class="wzh-chat-qcard-anchor">' +
         contextItems.join('<span class="wzh-chat-qcard-divider" aria-hidden="true"></span>') +
       '</span>' : '') +
-      '<div class="wzh-chat-qcard-text">' + renderQuestionText(text) + '</div>';
+      '<div class="wzh-chat-qcard-content"><div class="wzh-chat-qcard-text">' + renderQuestionText(text) + '</div></div>';
     const directoryItem = card.querySelector('.wzh-chat-qcard-directory');
     if (directoryItem) directoryItem.title = context.directory;
     const codeItem = card.querySelector('.wzh-chat-qcard-code');
     if (codeItem) codeItem.title = context.codePath;
 
     const textEl = card.querySelector('.wzh-chat-qcard-text');
+    appendSentAttachments(textEl.parentElement, o.attachments);
     const toggle = card.querySelector('.wzh-chat-qcard-toggle');
     function setCollapsed(collapsed) {
       card.classList.toggle('is-collapsed', collapsed);
@@ -1400,7 +1649,7 @@
   }
 
   function focusChatInput() {
-    if (!isChatPanelOpen()) return;
+    if (!isChatPanelOpen() || $('trainChatImagePreview')?.open) return;
     const input = $('trainChatInput');
     if (!input || input.disabled) return;
     try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
@@ -1620,8 +1869,8 @@
     const sendBtn = $('trainChatSendBtn');
     const input = $('trainChatInput');
     if (!sendBtn) return;
-    const hasInput = !!(input && input.value);
-    const hasText = !!(input && input.value.trim());
+    const hasInput = !!input?.value || draftAttachments.length > 0;
+    const canSend = !!input?.value.trim() || draftAttachments.length > 0;
     const cleanBtn = $('trainChatCleanBtn');
     const cleanDivider = $('trainChatCleanDivider');
     if (cleanBtn) cleanBtn.hidden = !hasInput;
@@ -1630,7 +1879,7 @@
     const resumeMode = !chatStreaming && !!stoppedRound && !hasInput;
     sendBtn.classList.toggle('is-stop', stopMode);
     sendBtn.classList.toggle('is-resume', resumeMode);
-    sendBtn.disabled = !stopMode && !resumeMode && !hasText;
+    sendBtn.disabled = !stopMode && !resumeMode && !canSend;
     const icon = sendBtn.querySelector('img');
     if (icon) {
       const src = stopMode ? '../../src/pic/icon/stop.svg'
@@ -1643,9 +1892,7 @@
     syncInputFlow();
   }
 
-  // 回答期间输入框描边上跑一道流光,提示"它还在写"。一旦用户在框里动了字就撤掉——
-  // 这时人已经在组织下一问,描边再动就是在跟输入抢注意力。停掉之后这一轮不再恢复,
-  // 下一轮开始时(setChatBusy(true))才重新置位。
+  // 回答期间，CSS 在输入框失焦时显示流光。用户开始编辑后，这一轮余下时间都关闭流光。
   let chatInputTyped = false;
   function syncInputFlow() {
     const bar = document.querySelector('.wzh-chat-input-bar');
@@ -1740,7 +1987,7 @@
 
   function setChatBusy(busy) {
     if (busy) {
-      chatInputTyped = false; // 新一轮开始:流光重新跑起来
+      chatInputTyped = false; // 新一轮开始，允许在输入框失焦时显示流光
       // 回答期间光标继续留在输入框里闪:一来"随时能接着问"这件事得看得见,二来鼠标点
       // 发送键会把焦点带到按钮上,不抢回来就得再点一下输入框才能打字。
       // 只在开跑这一下抢,之后不再干预——用户中途点空白处失焦是他自己的选择。
@@ -1761,7 +2008,7 @@
   // ── 排队消息 ───────────────────────────────────────────────────────────
   // 回答期间发出的问题不打断当前这轮,先排进队列显示在输入框上方,当前这条答完自动接上。
   // 队列面板左上角箭头可收起,收起后只留"N 条排队消息"那一行。
-  const chatQueue = [];   // [{ id, text, scenario, context }]
+  const chatQueue = [];   // [{ id, text, scenario, context, attachments }]
   let chatQueueSeq = 0;
   let chatQueueCollapsed = false;
   let chatQueueFlushTimer = 0;
@@ -1790,12 +2037,15 @@
     box.classList.toggle('has-multiple', chatQueue.length > 1);
     box.hidden = chatQueue.length === 0; // 队列空了整块撤掉,输入框自然回到贴底
     titleEl.textContent = chatQueue.length + ' 条排队消息';
-    listEl.innerHTML = chatQueue.map((item) =>
-      '<li class="wzh-chat-queue-item" data-id="' + item.id + '">' +
+    listEl.innerHTML = chatQueue.map((item) => {
+      const attachmentNames = item.attachments?.map((file) => file.name).join('、');
+      const label = [item.text, attachmentNames].filter(Boolean).join(' · ');
+      return '<li class="wzh-chat-queue-item" data-id="' + item.id + '">' +
         '<button class="wzh-chat-queue-dot" type="button" aria-label="拖拽排序" title="拖拽排序"' + (chatQueue.length > 1 ? '' : ' disabled') + '>' +
           '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5" cy="3" r="1.2"></circle><circle cx="11" cy="3" r="1.2"></circle><circle cx="5" cy="8" r="1.2"></circle><circle cx="11" cy="8" r="1.2"></circle><circle cx="5" cy="13" r="1.2"></circle><circle cx="11" cy="13" r="1.2"></circle></svg>' +
         '</button>' +
-        '<span class="wzh-chat-queue-text" title="' + escHtml(item.text).replace(/"/g, '&quot;') + '">' + renderQueueText(item.text) + '</span>' +
+        '<span class="wzh-chat-queue-text" title="' + escHtml(label).replace(/"/g, '&quot;') + '">' +
+          renderQueueText(item.text) + (item.text && attachmentNames ? ' · ' : '') + escHtml(attachmentNames || '') + '</span>' +
         '<button class="wzh-chat-queue-send" type="button" title="立即发送" aria-label="立即发送这条排队消息">' +
           '<img src="../../src/pic/icon/sent.svg" alt="">' +
         '</button>' +
@@ -1805,12 +2055,13 @@
         '<button class="wzh-chat-queue-del" type="button" title="删除这条" aria-label="删除这条排队消息">' +
           '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 3h4l1 4H9l1-4ZM6 7l1 14h10l1-14M10 11v6M14 11v6"></path></svg>' +
         '</button>' +
-      '</li>').join('');
+      '</li>';
+    }).join('');
     scheduleFadeUpdate();
   }
 
-  function enqueueChatMessage(text, scenario, context) {
-    chatQueue.push({ id: ++chatQueueSeq, text, scenario, context });
+  function enqueueChatMessage(text, scenario, { context, attachments }) {
+    chatQueue.push({ id: ++chatQueueSeq, text, scenario, context, attachments });
     renderChatQueue();
   }
 
@@ -1833,6 +2084,7 @@
     chatInputTyped = true;
     ctxPicker?.close();
     commandPicker?.close();
+    loadDraftAttachments(item.attachments);
     autoResizeInput();
     syncSendState();
     focusChatInput();
@@ -1872,6 +2124,7 @@
     const bubble = document.createElement('div');
     bubble.className = 'wzh-chat-message user wzh-chat-queued-sent';
     bubble.innerHTML = renderQueueText(item.text);
+    appendSentAttachments(bubble, item.attachments);
     if (chatStreaming) {
       const parent = activeRoundBody?.isConnected ? activeRoundBody : msgEl;
       interruptRoundForQueuedMessage();
@@ -1879,7 +2132,7 @@
     } else msgEl.appendChild(bubble);
     clearTimeout(chatQueueFlushTimer);
     chatQueueFlushTimer = 0;
-    sendMessage(item.text, item.scenario, { alreadyDisplayed: true, context: item.context });
+    sendMessage(item.text, item.scenario, { ...item, alreadyDisplayed: true });
     scrollChatToBottom(msgEl);
   }
 
@@ -1894,7 +2147,7 @@
       const next = chatQueue.shift();
       if (!next) return;
       renderChatQueue();
-      sendMessage(next.text, next.scenario, { context: next.context });
+      sendMessage(next.text, next.scenario, next);
     }, 320);
   }
 
@@ -1902,9 +2155,7 @@
     const box = $('trainChatQueue');
     const toggle = $('trainChatQueueToggle');
     if (!box || !toggle) return;
-    // 收起/展开都放一次 z 轴位移(见 @keyframes wzh-queue-zshift):卡片先往后退、
-    // 往下坠一点,底边被输入框盖住,再回到本位——收起后留在版面上的就只有头部那一行。
-    // 动画结束把 is-zshift 摘掉,下一次点击才能重新触发。
+    // 展开和收起时卡片略向后下方移动，再回到本位。动画结束后清掉类名，以便下次重播。
     let zshiftTimer = 0;
     toggle.addEventListener('click', () => {
       chatQueueCollapsed = !chatQueueCollapsed;
@@ -2055,6 +2306,7 @@
     chatHistory = [];
     thinkingActive = false;
     msgEl.innerHTML = WELCOME_HTML;
+    releaseAttachmentUrls(sentAttachmentUrls);
     applyAgentIdentity(); // 欢迎屏刚重建出来,头像还是模板里的默认值
     hideSessionTitle(); // 回到欢迎屏就没有「这次会话」了,主题行一并收掉
     pendingGuideScenario = '';
@@ -2073,6 +2325,7 @@
       input.scrollTop = 0;
     }
     chatInputTyped = false;
+    loadDraftAttachments();
     autoResizeInput();
     syncSendState();  // 发送键从「停止回答」形态回到常态
     syncInputFlow();  // 描边上的流光跟着停
@@ -2840,14 +3093,24 @@
   }
 
   function sendMessage(text, scenario, opts) {
-    if (!text) return;
+    if (!text && !opts?.attachments?.length) return;
     const sendOpts = { ...opts, context: opts?.context || captureComposerContext() };
     // 回答期间不打断当前这轮:新问题排进队列,等这轮答完自动接上(见 flushChatQueue)
-    if (chatStreaming) { enqueueChatMessage(text, scenario, sendOpts.context); return; }
+    if (chatStreaming) { enqueueChatMessage(text, scenario, sendOpts); return; }
     const msgEl = $('trainChatMessages');
     if (!msgEl) return;
     stoppedRound = null; // 发起新一轮后，之前被停止的回答不再可续
     syncSendState();
+
+    if (sendOpts.attachments?.length && !sendOpts.alreadyDisplayed) {
+      appendQuestionCard(text, sendOpts);
+      sendOpts.alreadyDisplayed = true;
+    }
+    if (!text) {
+      focusChatInput();
+      flushChatQueue();
+      return;
+    }
 
     if (document.documentElement.dataset.entryView === 'overview' && text.includes('代码')) {
       runCodeChangeScenario(text, sendOpts);
@@ -2875,7 +3138,10 @@
 
     function setOpen(open) {
       if (open && !panel.classList.contains('is-open')) window.MSI_GENERAL_SETTINGS?.applyOnAssistantStart();
-      if (!open) closeChatVisualization({ restoreFocus: false });
+      if (!open) {
+        closeChatVisualization({ restoreFocus: false });
+        if ($('trainChatUploadPop')?.hidden === false) closeOtherComposerSelect();
+      }
       panel.classList.toggle('is-open', open);
       panel.setAttribute('aria-hidden', String(!open));
       toggle.classList.toggle('is-active', open);
@@ -3469,6 +3735,75 @@
     }
   }
 
+  function initUpload() {
+    const upload = $('trainChatUploadBtn');
+    const pop = $('trainChatUploadPop');
+    const picker = $('trainChatFileInput');
+    const chooseFiles = $('trainChatChooseFiles');
+    const capture = $('trainChatCaptureScreen');
+    if (!upload || !pop || !picker || !chooseFiles || !capture) return;
+
+    function addFiles(files) {
+      if (!files.length) return;
+      const available = Math.max(0, MAX_DRAFT_ATTACHMENTS - draftAttachments.length);
+      const accepted = files.slice(0, available);
+      setUploadStatus(accepted.length < files.length ? DRAFT_ATTACHMENT_LIMIT_MESSAGE : '');
+      if (accepted.length) {
+        draftAttachments.push(...accepted);
+        chatInputTyped = true;
+        renderDraftAttachments({ scrollToEnd: true });
+      }
+    }
+
+    upload.addEventListener('click', () => {
+      if (!pop.hidden) { closeOtherComposerSelect(); return; }
+      closeOtherComposerSelect(pop.id);
+      ctxPicker?.close();
+      codeFilePicker?.close();
+      commandPicker?.close();
+      pop.hidden = false;
+      upload.setAttribute('aria-expanded', 'true');
+      (chooseFiles.disabled ? pop : chooseFiles).focus();
+    });
+    document.addEventListener('click', (event) => {
+      if (!pop.hidden && !upload.contains(event.target) && !pop.contains(event.target)) closeOtherComposerSelect();
+    });
+    chooseFiles.addEventListener('click', () => {
+      closeOtherComposerSelect();
+      upload.focus();
+      picker.click();
+    });
+    picker.addEventListener('change', () => {
+      const files = Array.from(picker.files);
+      picker.value = '';
+      addFiles(files);
+    });
+    const list = $('trainChatAttachments');
+    if (list) {
+      list.addEventListener('scroll', () => {
+        $('trainChatAttachmentTooltip').hidden = true;
+        syncAttachmentOverflow(list);
+      }, { passive: true });
+      new ResizeObserver(() => {
+        if (!list.classList.contains('has-overflow-right')) list.scrollLeft = list.scrollWidth;
+        syncAttachmentOverflow(list);
+      }).observe(list);
+    }
+
+    capture.addEventListener('click', () => {
+      closeOtherComposerSelect();
+      const png = window.MSI_DEMO_SCREENSHOT_PNG;
+      if (!png) {
+        setUploadStatus('?????????');
+        upload.focus();
+        return;
+      }
+      const bytes = Uint8Array.from(atob(png), (character) => character.charCodeAt(0));
+      addFiles([new File([bytes], 'screenimage.png', { type: 'image/png' })]);
+      focusChatInput();
+    });
+  }
+
   function initInput() {
     const input = $('trainChatInput');
     const sendBtn = $('trainChatSendBtn');
@@ -3522,13 +3857,15 @@
       input.value = '';
       input.style.height = '';
       input.scrollTop = 0;
+      loadDraftAttachments();
       autoResizeInput();
       syncSendState();
       input.focus();
     });
     function doSend() {
       const text = input.value.trim();
-      if (!text) return;
+      const attachments = draftAttachments;
+      if (!text && !attachments.length) return;
       const scenario = pendingGuideScenario;
       const context = queuedEditContext || captureComposerContext();
       pendingGuideScenario = '';
@@ -3538,9 +3875,10 @@
       commandPicker?.close();
       input.value = '';
       input.style.height = '';
+      loadDraftAttachments();
       autoResizeInput();
       syncSendState();
-      sendMessage(text, scenario, { context });
+      sendMessage(text, scenario, { context, attachments });
     }
     sendBtn.addEventListener('click', () => {
       if (performance.now() - lastPointerPressFxAt > 800) playSendPressFx();
@@ -3754,8 +4092,8 @@
   function applyModelName() {
     const modelBtn = $('trainChatModelBtn');
     if (!modelBtn) return;
-    const textNode = [...modelBtn.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
-    if (textNode) textNode.textContent = currentModel;
+    const name = $('trainChatModelName');
+    if (name) name.textContent = currentModel;
     modelBtn.title = '切换模型（当前 ' + currentModel + '）';
   }
 
@@ -3836,16 +4174,20 @@
     appendModelSwitchNote(model);
   }
 
-  // 模式与模型共用输入栏上方的空间,任何时刻只保留一个浮窗。
+  // 模式、模型和上传共用输入栏上方的空间。
   function closeOtherComposerSelect(activePopId) {
     [
       ['trainChatModePop', 'trainChatModeBtn'],
       ['trainChatModelPop', 'trainChatModelBtn'],
+      ['trainChatUploadPop', 'trainChatUploadBtn'],
     ].forEach(([popId, btnId]) => {
       if (popId === activePopId) return;
       const otherPop = $(popId);
       const otherBtn = $(btnId);
-      if (otherPop) otherPop.hidden = true;
+      if (otherPop && !otherPop.hidden) {
+        otherPop.hidden = true;
+        otherPop.closest('.wzh-chat-input-bar')?.classList.remove('is-pop-open');
+      }
       otherBtn?.setAttribute('aria-expanded', 'false');
     });
   }
@@ -4073,7 +4415,6 @@
 
   function initAnchorChip() {
     const nameEl = $('trainChatAnchorName');
-    const contextChips = $('trainChatContextChips');
     const contextGroup = $('trainChatContextGroup');
     const anchorChip = $('trainChatAnchorChip');
     const codeContext = $('trainChatCodeContext');
@@ -4087,7 +4428,6 @@
     const syncContextChips = () => {
       const empty = !!anchorChip?.hidden && !!codeContext?.hidden;
       if (contextGroup) contextGroup.hidden = empty;
-      if (contextChips) contextChips.hidden = empty;
     };
     const codePopover = document.createElement('div');
     codePopover.className = 'wzh-chat-code-popover';
@@ -4195,17 +4535,28 @@
   }
 
   function boot() {
-    // 回答进行中时 Esc 优先用于中止回答，避免同一次按键继续冒泡后又关闭面板或弹窗。
+    // Esc 由打开的图片预览优先处理，其次关闭上传菜单或停止回答。
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || !chatStreaming || chatStopped) return;
+      if (e.key !== 'Escape') return;
+      if ($('trainChatImagePreview')?.open) {
+        e.stopPropagation();
+        return;
+      }
+      const uploadOpen = $('trainChatUploadPop')?.hidden === false;
+      if (!uploadOpen && (!chatStreaming || chatStopped)) return;
       e.preventDefault();
       e.stopPropagation();
-      stopAnswering();
+      if (uploadOpen) {
+        closeOtherComposerSelect();
+        $('trainChatUploadBtn')?.focus();
+      } else stopAnswering();
     }, { capture: true });
     initPanelToggle();
     initFloatMode();
     initHistoryMenu();
     initInput();
+    openAttachmentImagePreview = initAttachmentImagePreview();
+    initUpload();
     initChatQueue();
     initAnchorChip();
     initAgentSwitch();

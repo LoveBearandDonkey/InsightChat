@@ -14,7 +14,13 @@ InsightChat 是一个面向性能分析场景的智能对话与数据洞察体�
 - **MindStudio Agent demo**：`demo/` 提供 IDE、独立 GUI/TUI、六段示例对话和截图预览；图标共用 `src/pic/icon/`，数据与素材随 demo 保存。
 - **数据可视化**：包含性能报告模块、Rank 横向对比等可视化页面与设计探索。
 - **产品演示视频**：使用 React、TypeScript 和 Remotion 制作，可按完整视频或单个镜头预览、调试和渲染。
-- **设计资料**：仓库内保留产品规划、竞品分析、主题规范及报告可视化模块清单，便于继续迭代。
+- **设计资料**：仓库内保留产品规划、竞品分析及报告可视化模块清单。
+
+## 设计系统
+
+共享主题、设计原则和组件在 [MS Tools Design System](https://github.com/LoveBearandDonkey/MS-Tools-DesignSystem) 维护。可浏览[组件与主题预览](https://lovebearanddonkey.github.io/MS-Tools-DesignSystem/)，查阅本仓的[迁移记录与兼容映射](docs/design-system-migration.md)。
+
+InsightChat 的界面由仓库内的样式和脚本驱动。采用共享组件时，按[存量项目接入流程](https://github.com/LoveBearandDonkey/MS-Tools-DesignSystem/blob/HEAD/docs/adoption.md#存量项目)分批接入。
 
 ## 快速开始
 
