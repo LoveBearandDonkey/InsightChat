@@ -92,6 +92,13 @@ const buildVisualizationFrame = () => {
 
 buildAll();
 let html = fs.readFileSync(SRC, 'utf8');
+const releaseFrameRef = 'data-src="../../release-scroll-msinsight.html"';
+if (countOf(html, releaseFrameRef) !== 1) throw new Error('版本更新 iframe 引用数量异常');
+const releaseFrameDoc = fs.readFileSync(path.join(ROOT, 'release-scroll-msinsight.html'), 'utf8')
+  .replace(/url\("\.\/(release-assets\/fonts\/[\w.-]+\.ttf)"\)/g, (_, ref) =>
+    'url("data:font/ttf;base64,' + fs.readFileSync(path.join(ROOT, ref)).toString('base64') + '")');
+html = html.replace(releaseFrameRef,
+  'data-src="data:text/html;base64,' + Buffer.from(releaseFrameDoc, 'utf8').toString('base64') + '"');
 // Inline the page using the former root-relative spellings expected below.
 // The generated entry now lives two directories below the repository root.
 html = html.replaceAll('../../src/pic/icon/', 'src/pic/icon/')
