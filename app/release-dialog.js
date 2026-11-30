@@ -19,7 +19,15 @@
   restore.className = 'msi-release-restore';
   restore.setAttribute('aria-label', '展开版本更新');
   restore.hidden = true;
-  dialog.append(restore);
+  const dockClose = document.createElement('button');
+  dockClose.type = 'button';
+  dockClose.className = 'msi-release-dock-close';
+  dockClose.title = '关闭版本更新';
+  dockClose.setAttribute('aria-label', '关闭版本更新');
+  dockClose.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg>';
+  dockClose.hidden = true;
+  dockClose.addEventListener('click', () => dialog.close());
+  dialog.append(restore, dockClose);
 
   const guide = document.createElement('div');
   guide.className = 'msi-release-guide';
@@ -85,6 +93,7 @@
     dialog.close();
     dialog.classList.toggle('is-docked', docked);
     restore.hidden = !docked;
+    dockClose.hidden = !docked;
     frame.inert = docked;
     positionDialog();
     if (docked) dialog.show();
@@ -264,6 +273,7 @@
     thumbnail = null;
     dialog.classList.remove('is-docked');
     restore.hidden = true;
+    dockClose.hidden = true;
     frame.remove();
     frame = null;
     trigger.setAttribute('aria-expanded', 'false');
