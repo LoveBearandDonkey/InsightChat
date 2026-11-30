@@ -1,4 +1,4 @@
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MindStudio Insight 版本更新 V26.2.0</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MindStudio Insight 版本更新 v26.2.0</title>
 <style>
 @font-face {
   font-family: "HarmonyOS Sans";
@@ -55,7 +55,7 @@ body:has(> #insight-scroll:only-of-type){margin:0}
   height: min(800px,calc(100dvh - 2 * var(--edge-space)));
   min-height: 320px;
   margin-inline: auto;
-  padding: var(--edge-space) 12px;
+  padding: var(--edge-space) 24px;
   background: radial-gradient(ellipse 95% 185px at 80% 0%,light-dark(#e8f2ff,#263750),transparent 100%), light-dark(#fff,#1a2030);
   box-shadow: inset 0 0 0 1px light-dark(#ffffffa8,#dbeaff26),0 20px 60px #163b6d25,0 3px 12px #163b6d12;
   border-radius: var(--release-dialog-radius, 16px);
@@ -119,13 +119,13 @@ body:has(> #insight-scroll:only-of-type){margin:0}
 }
 #insight-scroll h1{font-size:18px}
 #insight-scroll h2{font-size:20px;line-height:1.35}
-#insight-scroll .reading-layout{display:grid;grid-template-columns:150px minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-height:0;gap:16px}
+#insight-scroll .reading-layout{--directory-width:130px;display:grid;grid-template-columns:var(--directory-width) minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-height:0;gap:24px}
 #insight-scroll .reader{container-type:inline-size;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-color:var(--line) transparent}
 #insight-scroll .reader > :is(.section-title,.entry){max-width:800px}
-#insight-scroll .directory{align-self:start;max-height:100%;overflow:auto}
+#insight-scroll .directory{align-self:start;width:min(100%,var(--directory-width));max-height:100%;overflow:auto}
 #insight-scroll :is(.reader,.directory){scrollbar-width:thin}
 #insight-scroll .index{display:grid;grid-template-columns:minmax(0,1fr)}
-#insight-scroll .index button{min-height:24px;min-width:0;padding:3px 2px 3px 17px;border:0;background:transparent;font-size:12px;line-height:1.45;color:var(--text-secondary);text-align:left}
+#insight-scroll .index button{min-height:24px;min-width:0;padding:3px 0 3px 9px;border:0;background:transparent;font-size:12px;line-height:1.45;color:var(--text-secondary);text-align:left}
 #insight-scroll .index button span{display:block;white-space:normal;overflow-wrap:anywhere}
 #insight-scroll .index button:hover,#insight-scroll .index button[aria-current=true]{color:var(--text-accent)}
 #insight-scroll .index button:where(:not(.section-link))[aria-current=true]{font-weight:var(--font-weight-medium)}
@@ -222,7 +222,7 @@ body:has(> #insight-scroll:only-of-type){margin:0}
 }
 #insight-scroll .reader .section-title { margin: 40px 0 20px; font-size: 24px; }
 #insight-scroll .reader .section-title:first-child { margin-top: 0; }
-#insight-scroll .index .section-link { color: var(--text-primary); font-weight: 400; padding-left: 8px; }
+#insight-scroll .index .section-link { color: var(--text-primary); font-weight: 400; padding-inline: 0; }
 #insight-scroll .index .section-link:not(:first-child) { margin-top: 12px; }
 #insight-scroll .index .section-link[aria-current=true] { color: var(--text-accent); }
 
@@ -262,7 +262,7 @@ html[data-embedded] #insight-scroll .window {
 </style>
 <div id="insight-scroll" class="viz-dotted-background">
  <article class="window" aria-labelledby="insight-scroll-title">
-  <header><h1 id="insight-scroll-title">MindStudio Insight 版本更新 <span class="version">V26.2.0</span></h1><button type="button" data-close aria-label="关闭版本更新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></header>
+  <header><h1 id="insight-scroll-title">MindStudio Insight 版本更新 <span class="version">v26.2.0</span></h1><button type="button" data-close aria-label="关闭版本更新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></header>
   <div class="reading-layout">
    <nav class="directory" aria-label="更新目录"><div class="index"></div></nav>
    <div class="reader" role="region" aria-label="更新详情" tabindex="0"></div>
