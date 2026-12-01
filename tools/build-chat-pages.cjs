@@ -33,9 +33,6 @@ function renderPage(view) {
       ? '<span class="msi-compare-icon" aria-hidden="true"></span>'
       : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.5"></rect><path d="M14 4h7v16h-7z"></path><path d="M14 9h7M14 15h7"></path></svg>',
     __CODE_DIR_LABEL__: overview ? '项目' : '代码',
-    __CODE_DIR_ADD_ICON__: overview
-      ? '<span class="wzh-chat-local-code-add-icon" aria-hidden="true"></span>'
-      : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg>',
     __CODE_DIR_ICON__: overview ? 'localfile.svg' : 'code.svg',
   };
   for (const [marker, value] of Object.entries(variants)) html = html.replaceAll(marker, value);

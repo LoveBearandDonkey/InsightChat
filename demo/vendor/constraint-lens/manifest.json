@@ -4,8 +4,8 @@
   "source_repository": "mindspeed-config-mcp",
   "source_path": "apps/web/prototypes/constraint-lens.html",
   "source_revision": "45e2958f1c8f91ccf642927bce4e25a22f2ecb7f",
-  "sha256": "a8454faa1b5e34fa82da220a1b3945bef34364da9417faed81ffd8bf192a3473",
-  "source_content_sha256": "69fc45692c82f8218ec17eef3356bebb56ed7025b659e7954896701948627ef2",
+  "sha256": "f89c820b0011a429715e4fbcf8715a332a56f50c834d67dc50fd3dc261a77faf",
+  "source_content_sha256": "0412e9085706ff4b6ad413bbbe9294663a0dc672f36a2b6d9b6ef217da612287",
   "execution_mode": "constructed-history-local-prototype",
   "mcp_protocol_invoked": false,
   "rounds": [
