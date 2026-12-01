@@ -218,12 +218,15 @@
     if (dialog.open || frame) return;
     const openingFrame = template.content.firstElementChild.cloneNode();
     const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+    const windowStyle = getComputedStyle(insightWindow);
     const url = new URL(openingFrame.dataset.src, document.baseURI);
     url.hash = new URLSearchParams({
       embedded: '1',
       theme,
-      windowRadius: getComputedStyle(insightWindow).borderRadius,
+      windowRadius: windowStyle.borderRadius,
       dialogRadius: getComputedStyle(document.getElementById('trainChatSettingsDialog')).borderRadius,
+      controlColor: windowStyle.getPropertyValue('--foreground').trim(),
+      controlHover: windowStyle.getPropertyValue('--state-hover').trim(),
     }).toString();
     openingFrame.style.colorScheme = theme;
     openingFrame.addEventListener('load', () => {
@@ -250,15 +253,21 @@
     }
     if (event.data === 'msi:close-release-preview') clearGuide();
     if (event.data?.type === 'msi:preview-release') showGuide(event.data.target, true);
-    if (event.data?.type === 'msi:locate-release' && targets.has(event.data.target)) {
-      const { crop } = event.data;
+    if (event.data?.type === 'msi:dock-release' && dialog.matches(':modal')) {
+      const { crop, target } = event.data;
+      if (target !== undefined && !targets.has(target)) return;
       const viewport = { width: frame.clientWidth, height: frame.clientHeight };
       if (!crop || ![crop.x, crop.y, crop.width, crop.height].every(Number.isFinite)) return;
       if (crop.width <= 0 || crop.height <= 0) return;
       thumbnail = { crop, viewport };
+      clearGuide();
       switchDialogMode(true);
-      showGuide(event.data.target);
-      guideTarget.focus({ preventScroll: true });
+      if (target) {
+        showGuide(target);
+        guideTarget.focus({ preventScroll: true });
+      } else {
+        restore.focus({ preventScroll: true });
+      }
     }
   });
   dialog.addEventListener('click', (event) => {
