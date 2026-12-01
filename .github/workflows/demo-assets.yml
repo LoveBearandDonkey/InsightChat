@@ -28,6 +28,10 @@ jobs:
           repository: LoveBearandDonkey/mindspeed-config-mcp
           ref: main
           path: mindspeed-config-mcp
+      - uses: actions/checkout@v4
+        with:
+          repository: LoveBearandDonkey/AI-Development-Toolchain
+          path: AI-Development-Toolchain
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

@@ -3,6 +3,7 @@
   const channel='mindspeed-config-demo/v1';
   const bundled=new URL('vendor/mindspeed/index.html',document.currentScript.src).href;
   const embedStyles=new URL('mindspeed-embed.css',document.currentScript.src).href;
+  const embedScrollbars=new URL('webview-scrollbar.js',document.currentScript.src).href;
   const sessions=new Map();
 
   document.addEventListener('msi:mindspeed-frame',event=>{
@@ -12,9 +13,15 @@
       // Cross-origin MCP pages receive this stylesheet from the bridge instead.
       try{
         const doc=frame.contentDocument;
-        if(!doc||doc.querySelector('[data-mindspeed-embed]'))return;
-        const link=doc.createElement('link');link.rel='stylesheet';link.href=embedStyles;
-        link.dataset.mindspeedEmbed='';doc.head.append(link);
+        if(!doc)return;
+        if(!doc.querySelector('[data-mindspeed-embed]')){
+          const link=doc.createElement('link');link.rel='stylesheet';link.href=embedStyles;
+          link.dataset.mindspeedEmbed='';doc.head.append(link);
+        }
+        if(!frame.hidden&&!doc.querySelector('[data-webview-scrollbars]')){
+          const script=doc.createElement('script');script.src=embedScrollbars;
+          script.dataset.webviewScrollbars='';doc.head.append(script);
+        }
       }catch(_){}
     });
     const session=sessions.get(id);
@@ -39,22 +46,38 @@
     if(session.signal?.aborted)cancel();else hello();
   });
 
-  window.MS_MINDSPEED_PAGES=Object.freeze({async check(payload,signal){
+  function previewUrl(target){
+    const url=new URL(target,location.href);
+    url.searchParams.set('embed','1');
+    url.searchParams.set('preview','1');
+    return url.href;
+  }
+  function prepareHistory(id,payload){
+    const url=previewUrl(bundled);
+    sessions.set(id,{payload,url});
+    return {id,url};
+  }
+  window.MS_MINDSPEED_PAGES=Object.freeze({prepareHistory,async check(payload,signal){
     const candidates=[window.MINDSPEED_DEMO_WORKBENCH_URL||bundled,bundled];
     let lastError;
     for(const target of [...new Set(candidates)]){
       if(signal.aborted)throw new DOMException('本次检查已停止','AbortError');
-      const id=crypto.randomUUID(),url=new URL(target,location.href);
-      url.searchParams.set('embed','1');url.searchParams.set('preview','1');
+      const id=crypto.randomUUID(),url=previewUrl(target);
+      const evaluator=document.createElement('iframe');
+      evaluator.hidden=true;
+      evaluator.setAttribute('sandbox','allow-scripts allow-same-origin');
+      evaluator.src=url;
       try{
         return await new Promise((resolve,reject)=>{
-          sessions.set(id,{payload,url:url.href,signal,resolve:result=>{
+          sessions.set(id,{payload,url,signal,resolve:result=>{
             // Retain source contents for tab switches and reopening this result.
             Object.assign(sessions.get(id),{signal:null,resolve:null,reject:null});resolve(result);
           },reject});
-          window.MS_DEMO.openMindspeed(id,url.href);
+          document.body.append(evaluator);
+          document.dispatchEvent(new CustomEvent('msi:mindspeed-frame',{detail:{id,frame:evaluator}}));
         });
       }catch(error){sessions.delete(id);if(signal.aborted)throw error;lastError=error;}
+      finally{evaluator.remove();}
     }
     throw lastError;
   }});

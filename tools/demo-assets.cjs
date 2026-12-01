@@ -1,10 +1,11 @@
-/* One source-sync entry point for both iframe dependencies. */
+/* One source-sync entry point for the demo iframe dependencies. */
 const fs=require('node:fs');
 const path=require('node:path');
 const {spawn}=require('node:child_process');
 const {randomUUID}=require('node:crypto');
 const {root,upstream,sourceFingerprint,normalizedHash,hash}=require('./demo-assets-common.cjs');
 const {verifyPackage,sync:syncWorkbench,files:workbenchFiles}=require('./sync-mindspeed-pages.cjs');
+const {syncModeling,modelingSignature}=require('./sync-msmodeling.cjs');
 function run(command,args,cwd=root){
   return new Promise((resolve,reject)=>{
     const child=spawn(command,args,{cwd,stdio:'inherit',windowsHide:true});
@@ -55,19 +56,22 @@ async function syncNow(){
     syncWorkbench();
   }
   await run(process.execPath,[path.join(__dirname,'sync-constraint-lens.cjs')]);
+  syncModeling();
   await verify();
   return {workbenchChanged};
 }
 async function verify(){
   verifyPackage(path.join(root,'demo/vendor/mindspeed'));
   await run(process.execPath,[path.join(__dirname,'sync-constraint-lens.cjs'),'--check']);
-  console.log('Both demo iframe dependencies match current upstream sources.');
+  syncModeling(true);
+  console.log('Demo iframe dependencies match current upstream sources.');
 }
 function currentSignature(){
   const files=[...workbenchFiles.map(name=>'mindspeed/'+name),
     ...['index.html','manifest.json','history.js'].map(name=>'constraint-lens/'+name)];
   return hash(JSON.stringify([sourceFingerprint().sha256,
     normalizedHash(fs.readFileSync(path.join(upstream,'apps/web/prototypes/constraint-lens.html'))),
+    modelingSignature(),
     ...files.map(name=>{try{return hash(fs.readFileSync(path.join(root,'demo/vendor',name)));}catch{return null;}})]));
 }
 function watch({interval=1500,onWorkbenchChanged=async()=>{},onError=error=>console.error('[demo-assets] '+error.message)}={}){
@@ -83,7 +87,7 @@ function watch({interval=1500,onWorkbenchChanged=async()=>{},onError=error=>cons
         // Keep the state observed before syncing. Changes during a build must
         // trigger another pass, rather than being accepted without verification.
         lastSignature=signature;
-        console.log('[demo-assets] Both snapshots are current. Refresh open demo tabs to load them.');
+        console.log('[demo-assets] Snapshots are current. Refresh open demo tabs to load them.');
       }
       lastError=null;
     } catch(error){if(error.message!==lastError)onError(error);lastError=error.message;}
@@ -96,6 +100,6 @@ module.exports={sync,verify,watch,currentSignature};
 if(require.main===module){
   const check=process.argv.includes('--check'),watchMode=process.argv.includes('--watch');
   (check?verify():sync()).then(()=>{
-    if(watchMode){watch();process.stdin.resume();console.log('Watching both upstream pages; refresh the demo after changes.');}
+    if(watchMode){watch();process.stdin.resume();console.log('Watching upstream pages; refresh the demo after changes.');}
   }).catch(error=>{console.error(error.message);process.exitCode=1;});
 }

@@ -6,6 +6,7 @@ const path=require('node:path');
 const {spawnSync}=require('node:child_process');
 const {hash,upstream}=require('./demo-assets-common.cjs');
 const {verifyPackage}=require('./sync-mindspeed-pages.cjs');
+const {files:modelingFiles}=require('./sync-msmodeling.cjs');
 const {fingerprint,WORKBENCH_INPUTS}=require(path.join(upstream,'tools/demo-source-fingerprint.cjs'));
 function fixture(t){
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'insight-demo-assets-'));
@@ -20,7 +21,7 @@ function fixture(t){
     else put(path.join(source,input,'source.js'),'source\n');
   }
   fs.copyFileSync(path.join(upstream,'tools/demo-source-fingerprint.cjs'),path.join(source,'tools/demo-source-fingerprint.cjs'));
-  for(const file of ['demo-assets-common.cjs','demo-assets.cjs','sync-constraint-lens.cjs','sync-mindspeed-pages.cjs','package-demo.cjs']){
+  for(const file of ['demo-assets-common.cjs','demo-assets.cjs','sync-constraint-lens.cjs','sync-mindspeed-pages.cjs','sync-msmodeling.cjs','package-demo.cjs']){
     put(path.join(project,'tools',file),fs.readFileSync(path.join(__dirname,file)));
   }
   const tabs=['worldsize-v2','heads','layers','compatibility','capacity'];
@@ -34,10 +35,17 @@ function fixture(t){
   put(path.join(directory,'SHA256SUMS'),hash(html)+'  index.html\n');
   put(path.join(directory,'README.md'),'fixture');put(path.join(directory,'.nojekyll'),'');
   put(path.join(project,'src/pic/icon/demo.svg'),'<svg/>');
+  const modeling=path.join(root,'AI-Development-Toolchain');
+  const modelingPage=path.join(modeling,'msModeling/部署方案评估.html');
+  for(const file of modelingFiles)put(path.join(modeling,file),'fixture\n');
+  const page='<html><head></head><body><header class="flow-header"></header><button id="download-plan">Export</button><script>function plan(){}</script><script src="prototype-flow.js"></script></body></html>';
+  put(modelingPage,page);
+  put(path.join(modeling,'msModeling/硬件画像.html'),page);
+  const env={...process.env,MINDSPEED_CONFIG_MCP_ROOT:source,AI_DEVELOPMENT_TOOLCHAIN_ROOT:modeling};
   const run=(script,...args)=>spawnSync(process.execPath,[path.join(project,'tools',script),...args],{
-    cwd:project,env:{...process.env,MINDSPEED_CONFIG_MCP_ROOT:source},encoding:'utf8'});
-  assert.equal(run('sync-constraint-lens.cjs').status,0);
-  return {source,project,directory,put,run};
+    cwd:project,env,encoding:'utf8'});
+  assert.equal(run('demo-assets.cjs').status,0);
+  return {source,project,directory,modelingPage,env,put,run};
 }
 test('source fingerprint follows edits, additions, deletions and ignores checkout newlines',t=>{
   const f=fixture(t),before=fingerprint(f.source).sha256;
@@ -81,6 +89,15 @@ test('missing upstream cannot be mistaken for an up-to-date snapshot',t=>{
   fs.renameSync(path.join(f.source,'apps/mcp-server/ui/src'),path.join(f.source,'apps/mcp-server/ui/missing'));
   assert.notEqual(f.run('demo-assets.cjs','--check').status,0);
 });
+test('msModeling assessment changes also invalidate the publish gate',t=>{
+  const f=fixture(t);
+  fs.appendFileSync(f.modelingPage,'\n<!-- Changed upstream -->');
+  const result=f.run('package-demo.cjs');
+  assert.notEqual(result.status,0);
+  assert.match(result.stderr,/msModeling/);
+  assert.equal(f.run('demo-assets.cjs').status,0);
+  assert.equal(f.run('demo-assets.cjs','--check').status,0);
+});
 test('constraint snapshot remains valid across Windows and Linux source checkouts',t=>{
   const f=fixture(t),file=path.join(f.source,'apps/web/prototypes/constraint-lens.html');
   const original=fs.readFileSync(file,'utf8');
@@ -94,7 +111,7 @@ test('parallel sync commands serialize and leave verified snapshots',async t=>{
   const f=fixture(t),{spawn}=require('node:child_process');
   const start=()=>new Promise((resolve,reject)=>{
     const child=spawn(process.execPath,[path.join(f.project,'tools/demo-assets.cjs')],{
-      cwd:f.project,env:{...process.env,MINDSPEED_CONFIG_MCP_ROOT:f.source},stdio:'ignore'});
+      cwd:f.project,env:f.env,stdio:'ignore'});
     child.on('error',reject);child.on('exit',resolve);
   });
   assert.deepEqual(await Promise.all([start(),start()]),[0,0]);
@@ -103,7 +120,7 @@ test('parallel sync commands serialize and leave verified snapshots',async t=>{
 test('watcher updates a changed source page and repairs modified target HTML',async t=>{
   const f=fixture(t),{spawn}=require('node:child_process');
   const child=spawn(process.execPath,[path.join(f.project,'tools/demo-assets.cjs'),'--watch'],{
-    cwd:f.project,env:{...process.env,MINDSPEED_CONFIG_MCP_ROOT:f.source},stdio:['pipe','pipe','pipe']});
+    cwd:f.project,env:f.env,stdio:['pipe','pipe','pipe']});
   t.after(()=>{child.stdin.end();child.kill();});
   let log='';child.stdout.on('data',chunk=>{log+=chunk;});child.stderr.on('data',chunk=>{log+=chunk;});
   const until=async predicate=>{
@@ -113,7 +130,7 @@ test('watcher updates a changed source page and repairs modified target HTML',as
       await new Promise(resolve=>setTimeout(resolve,100));
     }
   };
-  await until(()=>log.includes('Watching both upstream pages'));
+  await until(()=>log.includes('Watching upstream pages'));
   const source=path.join(f.source,'apps/web/prototypes/constraint-lens.html');
   const target=path.join(f.project,'demo/vendor/constraint-lens/index.html');
   fs.appendFileSync(source,'\nnew upstream styling');

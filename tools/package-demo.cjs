@@ -4,7 +4,7 @@ const path=require('node:path');
 const {root}=require('./demo-assets-common.cjs');
 const {verify}=require('./demo-assets.cjs');
 async function pack(){
-  await verify(); // Fail before touching the output if either dependency is stale.
+  await verify(); // Fail before touching the output if any snapshot is stale.
   const output=path.join(root,'dist/demo-pages');
   if(fs.existsSync(output)){
     // A fixed, checked path: never remove user-selected output directories.

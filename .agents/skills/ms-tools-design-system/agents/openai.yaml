@@ -1,0 +1,4 @@
+interface:
+  display_name: "MS Tools 设计系统"
+  short_description: "为新项目接入共享主题和组件，并指导存量项目分批替换与验收"
+  default_prompt: "使用 $ms-tools-design-system 为这个项目接入主题和组件。"

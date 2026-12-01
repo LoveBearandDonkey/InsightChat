@@ -13,6 +13,18 @@ node demo/server.cjs
 
 访问 http://127.0.0.1:2027/demo/ 。可在命令后添加其他端口。
 
+### FSDP Turbo 训练加速与显存寻优
+
+在 VS Code 聊天欢迎页选「训练加速与显存寻优」，发送预填问题。回复比较三套策略，末尾的链接会在编辑区打开策略地图并收起工程侧栏。切换推荐或调整自定义范围后，点击「应用方案」，即可把所选策略和复验要求填入聊天框。指标来自策略地图的合成案例。
+
+Webview 使用同源快照 `vendor/fsdp-strategy-map/index.html`，回复中的链接指向独立发布页。上游 `FSDP Turbo/01-策略地图.html` 更新后，在 InsightChat 根目录运行 `node tools/sync-fsdp-strategy-map.cjs` 重新生成嵌入快照。脚本默认读取相邻的 `AI-Development-Toolchain` 仓库，也接受源 HTML 路径作为参数。
+
+### msModeling 推理性能仿真
+
+在 VS Code 聊天欢迎页选「推理性能仿真」，发送预填的 Qwen3-32B 问题。回复展示分析和候选对比表，末尾链接自动在编辑区打开仿真评估并收起工程树。可在图表和候选表中切换方案，再选「直接复测候选」→「导出实验计划」。当前方案会填入聊天框，等待确认和发送。聊天对比数据来自同一嵌入页面的构造仿真。
+
+资源随 `npm run sync:demo-assets` 生成与校验。详见[上游页面同步](../docs/demo-assets-sync.md)。
+
 ### MindSpeed MCP 实时配置演示
 
 右侧“检查当前训练配置”卡片只填写自然语言问题，不要求用户指定 MCP；点击发送时读取当前 VS Code 文件与同目录的 `.sh` / `.ssh`、JSON、YAML 配置，包括未保存的编辑内容。当前演示由前端按配置检查意图路由到真实 MCP stdio 连接，调用 `parse_training_config`，只有工具就绪时继续 `validate_parallel_config`；这不是大模型自主选工具的实现。回答给出简短结论与工作台链接，同时打开 VS Code Webview；来源、模型配置和本次解析值随链接交接，工作台的计算继续通过 MCP 执行。其他故事仍为构造回放，不启动训练或 SSH。

@@ -1,4 +1,10 @@
-# Demo 上游页面同步
+# InsightChat 项目规则
+
+## MS Tools 设计系统
+
+- 新建或修改页面、主题或 UI 组件时，先读取 `.agents/skills/ms-tools-design-system/SKILL.md`，按其中的流程实现和验收。
+
+## Demo 上游页面同步
 
 - `demo/vendor/constraint-lens/` 与 `demo/vendor/mindspeed/` 为生成资源，不手工维护界面代码。
 - 修改两个上游页面、工作台 UI 适配器或计算依赖后，在 InsightChat 执行 `npm run sync:demo-assets` 和 `npm run verify:demo-assets`。
