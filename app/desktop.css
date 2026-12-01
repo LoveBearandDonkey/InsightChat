@@ -155,6 +155,10 @@ body.is-desktop-dragging .msi-desktop > .pto-ide-frame { pointer-events: none; }
   border: 0;
   background: transparent;
 }
+.msi-release-dialog:modal {
+  background-color: var(--modal-backdrop);
+  border-radius: var(--msi-release-window-radius, 0px);
+}
 .msi-release-dialog::backdrop { background: transparent; }
 .msi-release-dialog.is-opening { display: block; visibility: hidden; pointer-events: none; }
 .msi-release-dialog iframe { display: block; width: 100%; height: 100%; border: 0; transform-origin: top left; }
@@ -228,12 +232,6 @@ body.is-desktop-dragging .msi-desktop > .pto-ide-frame { pointer-events: none; }
 }
 .msi-release-guide button:hover { background: rgb(255 255 255 / 20%); }
 .msi-release-guide button:focus-visible { outline: 2px solid white; }
-.msi-release-dialog.is-previewing iframe { position: relative; z-index: 1; }
-.msi-release-dialog.is-previewing .msi-release-guide {
-  position: absolute;
-  z-index: 0;
-  pointer-events: none;
-}
 .msi-release-guide::before {
   content: "";
   position: absolute;

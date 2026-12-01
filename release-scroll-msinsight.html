@@ -1,27 +1,27 @@
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MindStudio Insight 版本更新 v26.2.0</title>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MindStudio Insight 版本特性 v26.2.0</title>
 <style>
 @font-face {
   font-family: "HarmonyOS Sans";
-  src: local("HarmonyOS Sans SC Regular"), local("HarmonyOS Sans SC"),
-    url("./release-assets/fonts/HarmonyOS_Sans_SC_Regular.ttf") format("truetype");
+  src: local("HarmonyOS Sans SC Regular"), local("HarmonyOS Sans SC"), local("HarmonyOS_Sans_SC");
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
 }
 @font-face {
   font-family: "HarmonyOS Sans";
-  src: local("HarmonyOS Sans SC Medium"), local("HarmonyOS_Sans_SC_Medium"),
-    url("./release-assets/fonts/HarmonyOS_Sans_SC_Medium.ttf") format("truetype");
+  src: local("HarmonyOS Sans SC Medium"), local("HarmonyOS_Sans_SC_Medium");
   font-style: normal;
   font-weight: 500;
-  font-display: swap;
 }
 @font-face {
   font-family: "HarmonyOS Sans";
-  src: url("./release-assets/fonts/HarmonyOS_Sans_SC_Bold.ttf") format("truetype");
+  src: local("HarmonyOS Sans SC Bold"), local("HarmonyOS_Sans_SC_Bold");
   font-style: normal;
   font-weight: 700;
-  font-display: swap;
 }
 body:has(> #insight-scroll:only-of-type){margin:0}
 /* MS Tools Design System: calculate (light), chase (dark). */
@@ -241,9 +241,7 @@ html[data-embedded] #insight-scroll {
   color-scheme: inherit;
 }
 html[data-embedded] #insight-scroll:has(.figure-dialog[open]) .window { visibility: hidden; }
-html[data-embedded] #insight-scroll .figure-dialog::backdrop {
-  clip-path: inset(0 round var(--insight-window-radius, 0px));
-}
+html[data-embedded] #insight-scroll .figure-dialog::backdrop { background: transparent; }
 html[data-embedded] #insight-scroll .window {
   min-height: 0;
   height: min(100%, 800px);
@@ -260,9 +258,11 @@ html[data-embedded] #insight-scroll .window {
   #insight-scroll .directory { max-height: min(24dvh, 140px); }
 }
 </style>
+</head>
+<body>
 <div id="insight-scroll" class="viz-dotted-background">
  <article class="window" aria-labelledby="insight-scroll-title">
-  <header><h1 id="insight-scroll-title">MindStudio Insight 版本更新 <span class="version">v26.2.0</span></h1><button type="button" data-close aria-label="关闭版本更新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></header>
+  <header><h1 id="insight-scroll-title">MindStudio Insight 版本特性 <span class="version">v26.2.0</span></h1><button type="button" data-close aria-label="关闭版本更新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></header>
   <div class="reading-layout">
    <nav class="directory" aria-label="更新目录"><div class="index"></div></nav>
    <div class="reader" role="region" aria-label="更新详情" tabindex="0"></div>
@@ -557,7 +557,6 @@ html[data-embedded] #insight-scroll .window {
  if (embedded) {
    document.documentElement.dataset.embedded = '';
    document.documentElement.dataset.theme = params.get('theme') === 'dark' ? 'dark' : 'light';
-   document.documentElement.style.setProperty('--insight-window-radius', params.get('windowRadius') || '0px');
    document.documentElement.style.setProperty('--release-dialog-radius', params.get('dialogRadius') || '16px');
  }
  const root = document.getElementById('insight-scroll');
@@ -734,9 +733,6 @@ html[data-embedded] #insight-scroll .window {
      zoomStep = 0;
      dialog.showModal();
      updateZoom();
-     if (embedded) {
-       sendToHost({type:'msi:preview-release',target:bodyLinks[entry.title]?.locate[0] || 'settings'});
-     }
    };
    plate.append(entry.video ? wrapVideo(shot) : shot,trigger);
    fig.append(plate,node('figcaption','',entry.caption));
@@ -775,7 +771,6 @@ html[data-embedded] #insight-scroll .window {
    }
    zoomContent.replaceChildren();
    zoomContent.style.removeProperty('--zoom');
-   if (embedded) sendToHost('msi:close-release-preview');
  });
  const anchors = [];
  const chapters = new Map();
@@ -890,3 +885,5 @@ html[data-embedded] #insight-scroll .window {
  highlight();
 })();
 </script>
+</body>
+</html>

@@ -65,6 +65,8 @@
       frameWidth = viewport.width;
       frameHeight = viewport.height;
       transform = `translate(${-crop.x * scale}px, ${-crop.y * scale}px) scale(${scale})`;
+    } else {
+      dialog.style.setProperty('--msi-release-window-radius', getComputedStyle(insightWindow).borderRadius);
     }
     dialog.style.left = Math.round(left) + 'px';
     dialog.style.top = Math.round(top) + 'px';
@@ -107,20 +109,16 @@
 
   function positionGuide() {
     if (!guideTarget) return;
-    const previewing = dialog.classList.contains('is-previewing');
     const target = guideTarget.getBoundingClientRect();
     if (!target.width || target.bottom < 0 || target.bottom > innerHeight) {
-      if (previewing) guide.hidden = true;
-      else guide.hidePopover();
+      guide.hidePopover();
       return;
     }
-    if (previewing) guide.hidden = false;
-    else guide.showPopover();
+    guide.showPopover();
     const center = target.left + target.width / 2;
     const left = Math.max(8, Math.min(center - guide.offsetWidth / 2, innerWidth - guide.offsetWidth - 8));
-    const origin = previewing ? dialog.getBoundingClientRect() : { left: 0, top: 0 };
-    guide.style.left = Math.round(left - origin.left) + 'px';
-    guide.style.top = Math.round(target.bottom + 9 - origin.top) + 'px';
+    guide.style.left = Math.round(left) + 'px';
+    guide.style.top = Math.round(target.bottom + 9) + 'px';
     guide.style.setProperty('--guide-arrow', Math.round(center - left) + 'px');
   }
 
@@ -128,19 +126,12 @@
   function clearGuide() {
     guideTarget = null;
     guideObserver.disconnect();
-    if (dialog.classList.contains('is-previewing')) {
-      guide.hidden = false;
-      guide.inert = false;
-      guide.setAttribute('popover', 'manual');
-      dialog.classList.remove('is-previewing');
-    } else {
-      guide.hidePopover();
-    }
+    guide.hidePopover();
   }
   function dismissGuide() {
     const target = guideTarget;
     clearGuide();
-    (dialog.matches(':modal') ? frame : target)?.focus({ preventScroll: true });
+    target?.focus({ preventScroll: true });
   }
   guideClose.addEventListener('click', dismissGuide);
   guide.addEventListener('keydown', (event) => {
@@ -150,16 +141,11 @@
     }
   });
 
-  function showGuide(key, previewing = false) {
+  function showGuide(key) {
     const target = targets.get(key);
     if (!target) return;
     clearGuide();
     if (!assistant.classList.contains('is-open')) assistantToggle.click();
-    if (previewing) {
-      dialog.classList.add('is-previewing');
-      guide.removeAttribute('popover');
-      guide.inert = true;
-    }
     guideTarget = document.getElementById(target[0]);
     guideTitle.textContent = target[1];
     guideBody.textContent = target[2];
@@ -222,7 +208,6 @@
     url.hash = new URLSearchParams({
       embedded: '1',
       theme,
-      windowRadius: getComputedStyle(insightWindow).borderRadius,
       dialogRadius: getComputedStyle(document.getElementById('trainChatSettingsDialog')).borderRadius,
     }).toString();
     openingFrame.style.colorScheme = theme;
@@ -248,8 +233,6 @@
     if (event.data === 'msi:close-release-dialog') {
       dialog.close();
     }
-    if (event.data === 'msi:close-release-preview') clearGuide();
-    if (event.data?.type === 'msi:preview-release') showGuide(event.data.target, true);
     if (event.data?.type === 'msi:locate-release' && targets.has(event.data.target)) {
       const { crop } = event.data;
       const viewport = { width: frame.clientWidth, height: frame.clientHeight };
