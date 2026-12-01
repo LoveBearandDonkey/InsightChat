@@ -2729,7 +2729,7 @@
 
   function buildMenu() {
     const el = document.createElement('div');
-    el.className = 'msi-ctxmenu';
+    el.className = 'msi-ctxmenu msi-timeline-ctxmenu';
     el.setAttribute('role', 'menu');
     el.hidden = true;
     el.innerHTML = menuHtml(CTX_MENU);

@@ -106,9 +106,8 @@ html = html.replace('id="msiTimelinePanel" role="tabpanel" aria-label="时间线
   'id="msiTimelinePanel" role="tabpanel" aria-label="时间线"');
 html = html.replace('data-analysis-tab="overview" type="button" role="tab" aria-selected="true"',
   'data-analysis-tab="overview" type="button" role="tab" aria-selected="false"');
-html = html.replace(/(<button class="wzh-chat-local-code-add"[^>]*>)[\s\S]*?(<\/button>)/,
-  '$1<span class="wzh-chat-local-code-add-icon" aria-hidden="true"></span>项目目录$2');
 html = html.replace('title="绑定当前工程的代码目录"', 'title="绑定当前工程的项目目录"')
+  .replace('></span>代码目录</button>', '></span>项目目录</button>')
   .replace('title="移除代码目录"', 'title="移除项目目录"')
   .replace('aria-label="移除代码目录"', 'aria-label="移除项目目录"')
   .replace('class="wzh-chat-code-icon" src="../../src/pic/icon/code.svg"',
@@ -116,13 +115,8 @@ html = html.replace('title="绑定当前工程的代码目录"', 'title="绑定�
 html = html.replace(/<button class="msi-taskbar-start" id="msiTaskbarStart"[^>]*>([\s\S]*?)<\/button>/,
   '<span class="msi-taskbar-start" aria-hidden="true">$1</span>');
 html = html.replace('</head>', `<style>
-  html[data-entry-view="timeline"] .wzh-chat-local-code-add-icon,
   html[data-entry-view="timeline"] .wzh-chat-code-icon {
     width: 14px; height: 14px; flex-shrink: 0; display: block;
-  }
-  html[data-entry-view="timeline"] .wzh-chat-local-code-add-icon {
-    background: currentColor;
-    mask: url('src/pic/icon/addfile.svg') center / contain no-repeat;
   }
   html[data-entry-view="timeline"] .wzh-chat-local-code-add { white-space: nowrap; line-height: 1.5; }
   html[data-entry-view="timeline"] .wzh-chat-anchor-chip { align-items: center; }

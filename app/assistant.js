@@ -718,9 +718,8 @@
     list.scrollLeft = scrollToEnd ? list.scrollWidth : scrollLeft;
     syncAttachmentOverflow(list);
     const uploadFull = draftAttachments.length >= MAX_DRAFT_ATTACHMENTS;
-    [$('trainChatChooseFiles'), $('trainChatCaptureScreen')].forEach((button) => {
-      if (button) button.disabled = uploadFull;
-    });
+    const chooseFiles = $('trainChatChooseFiles');
+    if (chooseFiles) chooseFiles.disabled = uploadFull;
     const uploadLimitTooltip = $('trainChatUploadLimitTooltip');
     if (uploadLimitTooltip) uploadLimitTooltip.textContent = uploadFull ? DRAFT_ATTACHMENT_LIMIT_MESSAGE : '';
     syncSendState();
@@ -822,13 +821,16 @@
     list.setAttribute('aria-label', '已发送附件');
     files.forEach((file) => {
       const item = document.createElement('li');
-      const link = document.createElement('a');
-      const url = URL.createObjectURL(file);
-      sentAttachmentUrls.push(url);
-      link.href = url;
-      link.download = file.name;
-      link.textContent = file.name;
-      item.appendChild(link);
+      const hasFile = file instanceof Blob;
+      const label = document.createElement(hasFile ? 'a' : 'span');
+      label.textContent = file.name;
+      if (hasFile) {
+        const url = URL.createObjectURL(file);
+        sentAttachmentUrls.push(url);
+        label.href = url;
+        label.download = file.name;
+      }
+      item.appendChild(label);
       list.appendChild(item);
     });
     parent.prepend(list);
@@ -3740,8 +3742,8 @@
     const pop = $('trainChatUploadPop');
     const picker = $('trainChatFileInput');
     const chooseFiles = $('trainChatChooseFiles');
-    const capture = $('trainChatCaptureScreen');
-    if (!upload || !pop || !picker || !chooseFiles || !capture) return;
+    if (!upload || !pop || !picker || !chooseFiles) return;
+    let chooseLocalNext = true;
 
     function addFiles(files) {
       if (!files.length) return;
@@ -3771,7 +3773,28 @@
     chooseFiles.addEventListener('click', () => {
       closeOtherComposerSelect();
       upload.focus();
-      picker.click();
+      if (chooseLocalNext) {
+        chooseLocalNext = false;
+        picker.click();
+        return;
+      }
+
+      chooseLocalNext = true;
+      const png = window.MSI_DEMO_SCREENSHOT_PNG;
+      if (!png) {
+        setUploadStatus('预置图片加载失败');
+        return;
+      }
+      if (draftAttachments.length + 2 > MAX_DRAFT_ATTACHMENTS) {
+        setUploadStatus(DRAFT_ATTACHMENT_LIMIT_MESSAGE);
+        return;
+      }
+      const bytes = Uint8Array.from(atob(png), (character) => character.charCodeAt(0));
+      addFiles([
+        new File([bytes], 'screenimage.png', { type: 'image/png' }),
+        { name: 'ascend_mindspeed_deepseek_v4_flash_pretrain.profile_20250816123317.sh', type: 'text/x-shellscript' },
+      ]);
+      focusChatInput();
     });
     picker.addEventListener('change', () => {
       const files = Array.from(picker.files);
@@ -3789,19 +3812,6 @@
         syncAttachmentOverflow(list);
       }).observe(list);
     }
-
-    capture.addEventListener('click', () => {
-      closeOtherComposerSelect();
-      const png = window.MSI_DEMO_SCREENSHOT_PNG;
-      if (!png) {
-        setUploadStatus('?????????');
-        upload.focus();
-        return;
-      }
-      const bytes = Uint8Array.from(atob(png), (character) => character.charCodeAt(0));
-      addFiles([new File([bytes], 'screenimage.png', { type: 'image/png' })]);
-      focusChatInput();
-    });
   }
 
   function initInput() {

@@ -48,7 +48,7 @@
     <header class="pto-ide-frame__topbar pto-ide-frame__standalone-chrome">
       <div class="pto-ide-frame__topbar-left">
         <button class="msi-sidebar-menu" id="msiSidebarMenu" type="button" aria-controls="msiSidebar" aria-expanded="true" aria-label="收起工程树侧栏" title="收起工程树侧栏">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M15 4v16"></path><path class="msi-sidebar-direction" d="M10.75 8.75 7.25 12 10.75 15.25"></path></svg>
+          <span class="msi-sidebar-menu-icon" aria-hidden="true"></span>
         </button>
         <a class="msi-brand" data-ide-slot="host-chip" href="chat.html" aria-label="返回概览页" title="返回概览页">
           <img class="msi-brand-logo" src="../../src/pic/icon/MSInsight.ico" alt="">
@@ -410,12 +410,8 @@
                        aria-labelledby="trainChatUploadTitle" aria-describedby="trainChatUploadLimitTooltip" hidden>
                     <p class="wzh-chat-agent-pop-title" id="trainChatUploadTitle">上传</p>
                     <button class="wzh-chat-agent-item" id="trainChatChooseFiles" type="button">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 6v11a4 4 0 0 1-8 0V6a2.5 2.5 0 0 1 5 0v10a1 1 0 0 1-2 0V7"></path></svg>
+                      <span class="wzh-chat-upload-file-icon" aria-hidden="true"></span>
                       <span>图片或文件</span>
-                    </button>
-                    <button class="wzh-chat-agent-item" id="trainChatCaptureScreen" type="button">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2v17h17M2 5h17v17"></path></svg>
-                      <span>截图</span>
                     </button>
                     <div class="wzh-chat-upload-limit-tooltip" id="trainChatUploadLimitTooltip" role="tooltip"></div>
                   </div>
@@ -467,7 +463,7 @@
                 </button>
               </div>
               <div class="wzh-chat-context-item wzh-chat-code-context" id="trainChatCodeContext">
-                <button class="wzh-chat-local-code-add" id="trainChatCodeAddBtn" type="button" title="绑定当前工程的__CODE_DIR_LABEL__目录">__CODE_DIR_ADD_ICON____CODE_DIR_LABEL__目录</button>
+                <button class="wzh-chat-local-code-add" id="trainChatCodeAddBtn" type="button" title="绑定当前工程的__CODE_DIR_LABEL__目录"><span class="wzh-chat-local-code-add-icon" aria-hidden="true"></span>__CODE_DIR_LABEL__目录</button>
                 <div class="wzh-chat-code-chip" id="trainChatCodeChip" hidden>
                   <img class="wzh-chat-code-icon" src="../../src/pic/icon/__CODE_DIR_ICON__" alt="">
                   <span class="wzh-chat-code-path" id="trainChatCodePath" data-full-path="D:\Projects\training\openPangu-3.0"></span>
@@ -792,9 +788,9 @@
     <p data-help-content="about" hidden>MindStudio Insight</p>
     <form method="dialog"><button type="submit">关闭</button></form>
   </dialog>
-  <dialog id="msiReleaseDialog" class="msi-release-dialog" aria-label="MindStudio Insight 版本更新">
+  <dialog id="msiReleaseDialog" class="msi-release-dialog" aria-label="MindStudio Insight 版本特性">
     <template>
-      <iframe data-src="../../release-scroll-msinsight.html" title="版本更新详情"></iframe>
+      <iframe data-src="../../release-scroll-msinsight.html" title="版本特性详情"></iframe>
     </template>
   </dialog>
   <script defer src="../release-dialog.js"></script>

@@ -3981,6 +3981,7 @@ body.pto-is-pane-resizing[data-pto-resize-direction="vertical"] * {
 .pto-ide-frame__topbar-left {
   flex: 1 1 0;
   justify-content: flex-start;
+  gap: 4px;
 }
 
 .pto-ide-frame__topbar-center {
@@ -5411,7 +5412,11 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
     .wzh-chat-upload-pop:is(:focus-visible, :has(.wzh-chat-agent-item:disabled:hover)) .wzh-chat-upload-limit-tooltip {
       visibility: visible;
     }
-    .wzh-chat-upload-pop svg,
+    .wzh-chat-upload-file-icon {
+      width: 16px; height: 16px; flex: none;
+      background: currentColor;
+      mask: url('../src/pic/icon/attachment.svg') center / contain no-repeat;
+    }
     .wzh-chat-icon-btn svg,
     .wzh-chat-attachment svg {
       width: 16px; height: 16px; flex: none;
@@ -5567,7 +5572,7 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
     }
     .wzh-chat-sent-attachments li { min-width: 0; }
     .wzh-chat-sent-attachments + .wzh-chat-qcard-text:not(:empty) { margin-top: 6px; }
-    .wzh-chat-sent-attachments a {
+    .wzh-chat-sent-attachments li > :is(a, span) {
       display: inline-block; padding: 3px 8px; border-radius: var(--radius-md);
       background: var(--state-hover); color: var(--foreground); overflow-wrap: anywhere;
     }
@@ -5738,14 +5743,14 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
     .wzh-chat-local-code-add:focus-visible {
       color: var(--foreground);
     }
-    html[data-entry-view="overview"] .wzh-chat-local-code-add-icon,
+    .wzh-chat-local-code-add-icon,
     html[data-entry-view="overview"] .wzh-chat-code-icon {
       width: 14px; height: 14px; flex-shrink: 0;
       display: block;
     }
     /* 蓝色文件夹的 SVG 留有透明边，放大后与黄色文件夹的可见宽度对齐。 */
     html[data-entry-view="overview"] #trainChatAnchorChip > img { width: 16px; height: 16px; }
-    html[data-entry-view="overview"] .wzh-chat-local-code-add-icon {
+    .wzh-chat-local-code-add-icon {
       background: currentColor;
       mask: url('../src/pic/icon/addfile.svg') center / contain no-repeat;
     }
@@ -6568,15 +6573,23 @@ body.is-pane-resizing[data-pane-resize-axis="x"] * { cursor: col-resize !importa
 }
 .msi-sidebar-menu[hidden] { display: none; }
 .msi-sidebar-menu:hover, .msi-sidebar-menu:focus-visible { background: var(--state-hover); }
-.msi-sidebar-menu svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-#msiSidebarMenu .msi-sidebar-direction {
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: opacity var(--duration-fast, 120ms) ease;
+.msi-sidebar-menu-icon {
+  width: 18px; height: 16px;
+  background: currentColor;
+  mask: url('../src/pic/icon/Expanded.svg') center / contain no-repeat;
 }
-.pto-ide-frame.is-sidebar-collapsed #msiSidebarMenu .msi-sidebar-direction { transform: scaleX(-1); }
-#msiSidebarMenu:is(:hover, :focus-visible) .msi-sidebar-direction { opacity: 1; }
+.msi-sidebar-menu:is(:hover, :focus-visible) .msi-sidebar-menu-icon {
+  mask-image: url('../src/pic/icon/Collapse.svg');
+}
+.pto-ide-frame.is-sidebar-collapsed .msi-sidebar-menu-icon {
+  mask-image: url('../src/pic/icon/Collapsed.svg');
+}
+.pto-ide-frame.is-sidebar-collapsed .msi-sidebar-menu:is(:hover, :focus-visible) .msi-sidebar-menu-icon {
+  mask-image: url('../src/pic/icon/Expanded.svg');
+}
+.pto-ide-frame.is-sidebar-drawer-open .msi-sidebar-menu:is(:hover, :focus-visible) .msi-sidebar-menu-icon {
+  mask-image: url('../src/pic/icon/Expand.svg');
+}
 .msi-brand { display: inline-flex; align-items: center; gap: 8px; min-width: 0; text-decoration: none; }
 .msi-brand-logo { width: 28px; height: 28px; display: block; flex-shrink: 0; border-radius: 4px; }
 .msi-brand-name {
@@ -7638,6 +7651,9 @@ html[data-entry-view="overview"] .msi-compare-icon {
   user-select: none;
 }
 .msi-ctxmenu[hidden] { display: none; }
+.msi-timeline-ctxmenu:not(.msi-ctxmenu--lane) {
+  border-color: var(--divider-weak);
+}
 .msi-ctxmenu--lane {
   min-width: 240px;
 }
