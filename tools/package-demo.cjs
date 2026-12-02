@@ -15,6 +15,8 @@ async function pack(){
   fs.cpSync(path.join(root,'demo'),path.join(output,'demo'),{recursive:true,
     filter:file=>!fs.statSync(file).isFile()||!file.endsWith('.cjs')});
   fs.cpSync(path.join(root,'src/pic/icon'),path.join(output,'src/pic/icon'),{recursive:true});
+  fs.mkdirSync(path.join(output,'app'));
+  for(const file of ['code-change.js','code-change.css'])fs.copyFileSync(path.join(root,'app',file),path.join(output,'app',file));
   fs.writeFileSync(path.join(output,'index.html'),'<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=demo/"><a href="demo/">Open demo</a>\n');
   fs.writeFileSync(path.join(output,'.nojekyll'),'');
   console.log('Verified static demo package: '+output);

@@ -64,7 +64,6 @@ window.MS_INFERENCE_DEMO = (() => {
   }));
   const fmt = (n, digits = 1) => Number.isFinite(n) ? n.toFixed(digits).replace(/\.?0+$/, '') : '—';
   const planStart = '请基于 msModeling 实验计划';
-  const planReply = '<p>已收到真机寻优方案。先按当前候选完成基线，再用同一负载扫描服务并发上限。对达标配置复测 QPS、时延、显存及稳定性，并记录可回退的基线配置。当前实验待执行。</p>';
 
   function answer(candidates, esc) {
     const cells = candidates?.map(({id, slot, tp, pp, dp, values, feasible}) => [
@@ -79,13 +78,14 @@ window.MS_INFERENCE_DEMO = (() => {
     const label = '打开部署方案评估';
     return {
       html: paragraphs.map(([heading, body]) => `<p><strong>${heading}。</strong>${body}</p>`).join('') +
-        (summary ? `<p>${esc(summary)}</p>` : '') + table + `<p><a href="${esc(url)}" data-action="inference-view" aria-controls="editorContent">${label}</a></p>`,
+        (summary ? `<p>${esc(summary)}</p>` : '') + table + `<p><a href="${esc(url)}" data-action="inference-view" aria-controls="editorContent"><span class="codicon codicon-link" aria-hidden="true"></span>${label}</a></p>`,
       copyText: [...paragraphs.map(([heading, body]) => `**${heading}。**${body}`), summary, lines, `[${label}](${url})`].filter(Boolean).join('\n\n'),
     };
   }
 
-  function formatPlan(plan) {
+  function formatPlan(plan, {apply=false}={}) {
     if (plan?.kind !== 'experiment_plan_not_executed' || !plan.candidate || !plan.environment?.deployment || !plan.workload) return '';
+    if (apply) return `${planStart}「${plan.candidate.id}」应用以下配置，并展示修改的 Diff。\n\n${JSON.stringify(plan,null,2)}`;
     const {candidate, environment, workload, simulation, targets} = plan;
     const {device_profile: device, deployment} = environment;
     const parallel = `TP=${candidate.tp}、PP=${candidate.pp}、DP=${candidate.dp}`;
@@ -100,6 +100,6 @@ window.MS_INFERENCE_DEMO = (() => {
     return `${planStart}「${candidate.id}」制定真机寻优方案。\n\n模型 ${plan.model}，软件栈 ${plan.stack}。环境 ${device?.name || '待确认'}，使用 ${deployment.num_devices} 个${deployment.granularity === 'die' ? ' die' : '设备单元'}${memory}${grid ? '，互连网格 ' + grid : ''}。\n部署从 ${parallel} 起步${candidate.layers?.length ? '，PP 层分配 ' + candidate.layers.join(' / ') : ''}。${simulation ? `部署模式 ${({mixed:'PD 混部',pd:'PD 配比'})[simulation.mode] || simulation.mode}，Linear 量化 ${simulation.linear === 'DISABLED' ? '关闭' : simulation.linear}，Attention／KV Cache 量化 ${simulation.attention === 'DISABLED' ? '关闭' : simulation.attention}，Prefix Cache 命中率 ${simulation.prefix}%。` : ''}\n同负载使用输入 ${workload.input} tokens、输出 ${workload.output} tokens，并发上限从 ${workload.concurrency ?? '当前部署值'} 起步。${tuning}\n\n请先固定模型、引擎和设备映射，预热并记录基线。保持请求序列和测量窗口一致，以当前配置为锚点扫描并发上限和批调度参数，每次只调整一类参数。按 ${limits || '当前业务约束'} 筛选${memory ? '，显存也必须满足设备实际容量' : ''}。同时记录 P99 TTFT／TPOT、错误率与持续运行稳定性。为优胜配置给出同负载复测、运行记录和回退条件。`;
   }
 
-  return {title, frameUrl, hash, question, answer, formatPlan, planReply, history: esc => answer(historyCandidates, esc),
+  return {title, url, frameUrl, hash, question, answer, formatPlan, history: esc => answer(historyCandidates, esc),
     isQuestion: value => value === question, isPlan: value => value.startsWith(planStart)};
 })();

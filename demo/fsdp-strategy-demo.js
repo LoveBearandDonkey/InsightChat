@@ -35,18 +35,50 @@ window.MS_FSDP_DEMO = (() => {
     ['在图上核对范围', '点击推荐卡，对照高亮模块和容量曲线，再切换 Rank 检查峰值与余量。点击「自定义」后可切换重计算或 Swap，并在画布中点选或拖选模块。选好范围后点击「应用方案」，把当前范围和预估指标带回 VS Code 聊天框。'],
   ];
 
-  function answer(esc) {
+  function summarize({budget,baseline,candidates}) {
+    const fixed = value => value.toFixed(2);
+    const difference = value => (value>0?'+':'')+fixed(value);
+    const notes = {
+      'suggest-recompute':'在前向后释放这些激活，在反向使用时重新计算。重点核对补算后是否还有足够的设备显存余量，以及补算落在反向关键路径上的开销。',
+      'suggest-swap':'对这些模块的激活安排换出和预取。除了设备显存，还需要核对主机侧峰值、回迁是否赶在消费点前，以及搬运是否与通信争用。',
+      'suggest-hybrid':'按模块组合重计算和 Swap。通过少量补算和有重叠窗口的搬运削减峰值，并分别核对设备和主机侧的容量边界。',
+    };
+    const best=candidates.filter(candidate=>candidate.feasible).sort((a,b)=>a.stepMs-b.stepMs)[0];
+    return {
+      introduction:`按每卡 ${budget.total} GiB、预留 ${budget.reserve} GiB 计算，可用预算 ${budget.available} GiB。策略地图同一案例下的全保留基线峰值为 ${fixed(baseline.peakGiB)} GiB，预计整步 ${fixed(baseline.stepMs)} ms。以下路径对应画布从 L0 开始的层号。`,
+      sections:[{title:sections[0].title,body:'全保留基线里，参数、优化器状态和运行时开销与待反向使用的激活叠加。每释放一组激活，峰值时刻和最坏 Rank 都可能变化。应重新比较各 Rank 的设备峰值，并在容量图上检查相应主机的内存。'}, ...candidates.map(candidate=>{
+        const groups=new Map();
+        for (const {policy,path,rank,layer} of candidate.rules) {
+          const label=[Number.isInteger(rank)?`Rank ${rank}`:'',Number.isInteger(layer)?`L${layer}`:'',policyNames[policy]||policy].filter(Boolean).join(' · ');
+          if (!groups.has(label)) groups.set(label,[]);
+          groups.get(label).push(path);
+        }
+        return {
+          title:candidate.name,
+          body:`${notes[candidate.id]||'核对候选覆盖的各层和模块。'}预计最坏 Rank ${candidate.rank} 的峰值为 ${fixed(candidate.peakGiB)} GiB，步时相对基线变化 ${difference(candidate.stepMs-baseline.stepMs)} ms，${candidate.feasible?'满足设备和主机容量约束':'存在容量超限'}。`,
+          rules:[...groups].map(([label,paths])=>[label,...paths]),
+        };
+      })],
+      rows:[[baseline.name,fixed(baseline.peakGiB),'—',fixed(baseline.stepMs),'—'], ...candidates.map(candidate=>[
+        candidate.name,fixed(candidate.peakGiB),fixed(baseline.peakGiB-candidate.peakGiB),fixed(candidate.stepMs),difference(candidate.stepMs-baseline.stepMs),
+      ])],
+      closing:[['如何选',best?`在满足设备和主机容量约束的候选中，${best.name}的预计步时最短。可优先用相同负载做短跑，对照峰值曲线、各 Rank 显存余量和整步耗时。`:'当前候选均存在容量超限。可在地图中调整预算或缩小需要保留的激活范围后再比较。'],...closing.slice(1)],
+    };
+  }
+
+  function answer(esc, summary) {
+    const result=summary?summarize(summary):{introduction,sections,rows,closing};
     const comparison = '以下为合成案例预估。设备峰值取所有 Rank 的最大值，节省量和额外步时均相对全保留基线，数值各自四舍五入。';
-    const table = `<div class="chat-table-scroll" role="region" aria-label="显存收益和步时开销" tabindex="0"><table><thead><tr>${headers.map(label => `<th scope="col">${esc(label)}</th>`).join('')}</tr></thead><tbody>${rows.map(([name, ...values]) => `<tr><th scope="row">${esc(name)}</th>${values.map(value => `<td>${esc(value)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-    const markdownTable = [headers, [':---', '---:', '---:', '---:', '---:'], ...rows].map(row => `| ${row.join(' | ')} |`).join('\n');
+    const table = `<div class="chat-table-scroll" role="region" aria-label="显存收益和步时开销" tabindex="0"><table><thead><tr>${headers.map(label => `<th scope="col">${esc(label)}</th>`).join('')}</tr></thead><tbody>${result.rows.map(([name, ...values]) => `<tr><th scope="row">${esc(name)}</th>${values.map(value => `<td>${esc(value)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const markdownTable = [headers, [':---', '---:', '---:', '---:', '---:'], ...result.rows].map(row => `| ${row.join(' | ')} |`).join('\n');
     const label = `打开 ${title}`;
     return {
-      html: `<p>${esc(introduction)}</p>` + sections.map(({title, body, rules}) =>
+      html: `<p>${esc(result.introduction)}</p>` + result.sections.map(({title, body, rules}) =>
         `<p><strong>${esc(title)}。</strong>${esc(body)}</p>` + (rules ? `<ul>${rules.map(([action, ...modules]) => `<li>${esc(action)}<br>${modules.map(module => `<code>${esc(module)}</code>`).join('、')}</li>`).join('')}</ul>` : '')).join('') +
-        `<p>${esc(comparison)}</p>${table}` + closing.map(([heading, body]) => `<p><strong>${esc(heading)}。</strong>${esc(body)}</p>`).join('') +
+        `<p>${esc(comparison)}</p>${table}` + result.closing.map(([heading, body]) => `<p><strong>${esc(heading)}。</strong>${esc(body)}</p>`).join('') +
         `<p><a href="${url}" data-action="fsdp-map" aria-controls="editorContent"><span class="codicon codicon-link" aria-hidden="true"></span>${esc(label)}</a></p>`,
-      copyText: [introduction, ...sections.map(({title, body, rules}) => `**${title}。**${body}` + (rules ? '\n\n' + rules.map(([action, ...modules]) => `- ${action}：${modules.map(module => `\`${module}\``).join('、')}`).join('\n') : '')),
-        comparison, markdownTable, ...closing.map(([heading, body]) => `**${heading}。**${body}`), `[${label}](${url})`].join('\n\n'),
+      copyText: [result.introduction, ...result.sections.map(({title, body, rules}) => `**${title}。**${body}` + (rules ? '\n\n' + rules.map(([action, ...modules]) => `- ${action}：${modules.map(module => `\`${module}\``).join('、')}`).join('\n') : '')),
+        comparison, markdownTable, ...result.closing.map(([heading, body]) => `**${heading}。**${body}`), `[${label}](${url})`].join('\n\n'),
     };
   }
 
@@ -65,7 +97,7 @@ window.MS_FSDP_DEMO = (() => {
     return `${planStart}「${plan.name}」生成配置变更建议和短跑复验计划。\n案例 ${plan.caseId}，后端 ${plan.backend}，预算 ${budget}。\n\n策略范围\n${policies.join('\n') || '- 保留原有激活策略'}${checkpoint}\n\n${plan.dataLevel === 'synthetic' ? '合成案例预估' : '当前案例评估'}显示，${peak}。请保持模型、批量、序列长度和数值策略，复验各 Rank 的显存峰值、主机内存、步时和 loss，并给出回退条件。`;
   }
 
-  return { title, question, answer, formatPlan,
+  return { title, url, question, answer, formatPlan,
     isQuestion: value => value.includes(question) || (/FSDP\s*Turbo/i.test(value) && /显存|寻优|重计算|Swap/i.test(value)),
     isPlan: value => value.includes(planStart) };
 })();

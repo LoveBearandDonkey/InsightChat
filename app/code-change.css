@@ -1,4 +1,46 @@
 /* The code change card and the IDE-style review opened from a chat answer. */
+.wzh-chat-viz-card {
+  width: 100%; min-width: 0; box-sizing: border-box;
+  display: grid; grid-template-columns: 34px minmax(0, 1fr) 20px;
+  align-items: center; gap: 10px;
+  margin: 10px 0 12px; padding: 11px 12px;
+  border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
+  border-radius: 10px;
+  background: var(--surface-1);
+  box-shadow: none;
+  color: var(--foreground); text-align: left; cursor: pointer;
+  transition: border-color var(--duration-fast) var(--easing-default),
+              background var(--duration-fast) var(--easing-default);
+}
+.wzh-chat-viz-card:hover {
+  border-color: color-mix(in srgb, var(--brand-accent) 42%, var(--surface-1));
+  background: linear-gradient(100deg,
+    color-mix(in srgb, var(--brand-accent) 6%, var(--surface-1)) 0%,
+    var(--surface-1) 100%);
+}
+.wzh-chat-viz-card:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--brand-accent) 42%, var(--surface-1));
+  outline-offset: 2px;
+}
+.wzh-chat-viz-card.is-active {
+  border-color: color-mix(in srgb, var(--brand-accent) 58%, var(--surface-1));
+  background: linear-gradient(100deg,
+    color-mix(in srgb, var(--brand-accent) 6%, var(--surface-1)) 0%,
+    var(--surface-1) 100%);
+}
+.wzh-chat-viz-card-icon {
+  width: 34px; height: 34px; display: grid; place-items: center;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--brand-accent) 14%, var(--surface-1));
+  color: var(--brand-accent);
+}
+.wzh-chat-viz-card-icon svg,
+.wzh-chat-viz-card-arrow svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.wzh-chat-viz-card-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wzh-chat-viz-card-title { font-size: 13px; line-height: 1.45; font-weight: 600; color: var(--foreground); }
+.wzh-chat-viz-card-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 1.5; color: var(--foreground-secondary); }
+.wzh-chat-viz-card-arrow { display: grid; place-items: center; color: var(--foreground-muted); }
+
 .wzh-chat-viz-card--code { grid-template-columns: 34px minmax(0, 1fr) 20px; align-items: start; }
 .wzh-chat-viz-card--code .wzh-chat-viz-card-copy { gap: 4px; }
 .wzh-chat-viz-card--code .wzh-chat-viz-card-desc { white-space: normal; font-size: 11px; font-weight: 400; }
@@ -19,7 +61,7 @@
 .wzh-code-line-stats em,
 .wzh-code-pane-summary em { color: #d85350; font-style: normal; font-weight: 600; }
 
-.wzh-code-review.wzh-chat-viz-frame {
+.wzh-code-review {
   --wzh-code-selected-fill: color-mix(in srgb, var(--brand-accent) 13%, var(--ide-frame-pane-bg));
   width: 100%; height: 100%; min-width: 0; min-height: 0;
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(215px, 32%);
@@ -27,11 +69,13 @@
   background: var(--ide-frame-pane-bg);
   color: var(--foreground);
 }
-.wzh-code-review.wzh-chat-viz-frame[hidden] { display: none; }
+.wzh-code-review[hidden] { display: none; }
 .wzh-code-review .pto-ide-frame__pane {
   width: 100%; height: 100%; border-radius: 8px; box-sizing: border-box;
+  min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
   background: var(--ide-frame-pane-bg); box-shadow: none;
 }
+.wzh-code-review .pto-ide-frame__pane-body { min-height: 0; flex: 1 1 auto; overflow: auto; }
 .wzh-code-pane-head {
   min-height: 44px; display: flex; align-items: center; justify-content: space-between;
   gap: 8px; padding: 0 14px;
@@ -113,5 +157,5 @@
 .wzh-code-tree-file { padding-left: 23px; }
 .wzh-code-status { margin-left: auto; padding-left: 5px; color: #d6a342; font: 700 11px var(--font-mono); }
 @media (max-width: 900px) {
-  .wzh-code-review.wzh-chat-viz-frame { grid-template-columns: minmax(0, 1fr) minmax(180px, 36%); }
+  .wzh-code-review { grid-template-columns: minmax(0, 1fr) minmax(180px, 36%); }
 }

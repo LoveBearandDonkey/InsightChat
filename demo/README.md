@@ -17,11 +17,11 @@ node demo/server.cjs
 
 在 VS Code 聊天欢迎页选「训练加速与显存寻优」，发送预填问题。回复比较三套策略，末尾的链接会在编辑区打开策略地图并收起工程侧栏。切换推荐或调整自定义范围后，点击「应用方案」，即可把所选策略和复验要求填入聊天框。指标来自策略地图的合成案例。
 
-Webview 使用同源快照 `vendor/fsdp-strategy-map/index.html`，回复中的链接指向独立发布页。上游 `FSDP Turbo/01-策略地图.html` 更新后，在 InsightChat 根目录运行 `node tools/sync-fsdp-strategy-map.cjs` 重新生成嵌入快照。脚本默认读取相邻的 `AI-Development-Toolchain` 仓库，也接受源 HTML 路径作为参数。
+FSDP Turbo 与 msModeling WebView 优先加载 GitHub Pages 发布版。线上不可用时使用随包快照。FSDP Turbo 快照与其他资源一起通过 `npm run sync:demo-assets` 从上游源文件生成。
 
 ### msModeling 推理性能仿真
 
-在 VS Code 聊天欢迎页选「推理性能仿真」，发送预填的 Qwen3-32B 问题。回复展示分析和候选对比表，末尾链接自动在编辑区打开仿真评估并收起工程树。可在图表和候选表中切换方案，再选「直接复测候选」→「导出实验计划」。当前方案会填入聊天框，等待确认和发送。聊天对比数据来自同一嵌入页面的构造仿真。
+在 VS Code 聊天欢迎页选「推理性能仿真」，发送预填的 Qwen3-32B 问题。回复展示分析和候选对比表，末尾链接自动在编辑区打开仿真评估并收起工程树。可在图表和候选表中切换方案，再选「直接复测候选」→「应用实验计划」。当前方案的 JSON 会填入聊天框，确认并发送后可打开修复回答中的「代码变更」卡片。聊天对比数据来自同一嵌入页面的构造仿真。
 
 资源随 `npm run sync:demo-assets` 生成与校验。详见[上游页面同步](../docs/demo-assets-sync.md)。
 

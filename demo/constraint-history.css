@@ -1,7 +1,10 @@
 #chatMessages .constraint-tool-call{margin:8px 0 12px;min-width:0}
-#chatMessages .constraint-tool-call>summary{display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none;color:#aaa;font-size:12px;padding:4px 0}
+#chatMessages :is(.constraint-tool-call>summary,.constraint-tool-status){display:flex;align-items:center;gap:6px;color:#aaa;font-size:12px;padding:4px 0}
+#chatMessages .constraint-tool-call>summary{cursor:pointer;list-style:none}
 #chatMessages .constraint-tool-call>summary::-webkit-details-marker{display:none}
-#chatMessages .constraint-tool-call>summary>.codicon{font-size:13px}
+#chatMessages :is(.constraint-tool-call>summary,.constraint-tool-status)>.codicon{font-size:13px}
+#chatMessages .constraint-tool-status{margin:8px 0 12px}
+#chatMessages .constraint-tool-status>.codicon-loading{color:var(--vscode-textLink-foreground,#4daafc)}
 #chatMessages .constraint-tool-call[open]>summary>.codicon-chevron-right{transform:rotate(90deg)}
 #chatMessages .constraint-tool-name{min-width:0;overflow-wrap:anywhere}
 #chatMessages .constraint-tool-server{margin-left:auto;flex-shrink:0;color:#808080;font-size:11px}

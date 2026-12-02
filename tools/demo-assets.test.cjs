@@ -7,6 +7,7 @@ const {spawnSync}=require('node:child_process');
 const {hash,upstream}=require('./demo-assets-common.cjs');
 const {verifyPackage}=require('./sync-mindspeed-pages.cjs');
 const {files:modelingFiles}=require('./sync-msmodeling.cjs');
+const {strategyFile}=require('./sync-fsdp-strategy-map.cjs');
 const {fingerprint,WORKBENCH_INPUTS}=require(path.join(upstream,'tools/demo-source-fingerprint.cjs'));
 function fixture(t){
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'insight-demo-assets-'));
@@ -21,9 +22,11 @@ function fixture(t){
     else put(path.join(source,input,'source.js'),'source\n');
   }
   fs.copyFileSync(path.join(upstream,'tools/demo-source-fingerprint.cjs'),path.join(source,'tools/demo-source-fingerprint.cjs'));
-  for(const file of ['demo-assets-common.cjs','demo-assets.cjs','sync-constraint-lens.cjs','sync-mindspeed-pages.cjs','sync-msmodeling.cjs','package-demo.cjs']){
+  for(const file of ['demo-assets-common.cjs','demo-assets.cjs','sync-constraint-lens.cjs','sync-mindspeed-pages.cjs','sync-msmodeling.cjs','sync-fsdp-strategy-map.cjs','package-demo.cjs']){
     put(path.join(project,'tools',file),fs.readFileSync(path.join(__dirname,file)));
   }
+  put(path.join(project,'demo/fsdp-webview-source.js'),fs.readFileSync(path.join(__dirname,'../demo/fsdp-webview-source.js')));
+  for(const file of ['code-change.js','code-change.css'])put(path.join(project,'app',file),fs.readFileSync(path.join(__dirname,'../app',file)));
   const tabs=['worldsize-v2','heads','layers','compatibility','capacity'];
   const lens='mindspeed-constraint-lens/v1\n'+tabs.map(id=>`<button role="tab" data-case="${id}">${id}</button>\n'${id}':{question:'test question'}\n`).join('');
   put(path.join(source,'apps/web/prototypes/constraint-lens.html'),lens);
@@ -37,15 +40,28 @@ function fixture(t){
   put(path.join(project,'src/pic/icon/demo.svg'),'<svg/>');
   const modeling=path.join(root,'AI-Development-Toolchain');
   const modelingPage=path.join(modeling,'msModeling/部署方案评估.html');
+  const strategyPage=path.join(modeling,strategyFile);
   for(const file of modelingFiles)put(path.join(modeling,file),'fixture\n');
   const page='<html><head></head><body><header class="flow-header"></header><button id="download-plan">Export</button><script>function plan(){}</script><script src="prototype-flow.js"></script></body></html>';
   put(modelingPage,page);
   put(path.join(modeling,'msModeling/硬件画像.html'),page);
+  put(strategyPage,`<!doctype html><html><head><style>
+.live-capacity-apply{display:block;width:100%;min-height:36px;margin-top:16px}
+</style></head><body><script>
+const fineCapacityApply='<button type="button" class="primary live-capacity-apply">应用方案</button>';
+class StrategyLab {
+ get canCompare(){return true;}
+}
+function onClick(t){
+ if(t.dataset.step!==void 0){this.goToStep(Number(t.dataset.step));return;}
+}
+faqDialog.addEventListener('close', () => faqToggle.focus({preventScroll: true}));
+</script></body></html>`);
   const env={...process.env,MINDSPEED_CONFIG_MCP_ROOT:source,AI_DEVELOPMENT_TOOLCHAIN_ROOT:modeling};
   const run=(script,...args)=>spawnSync(process.execPath,[path.join(project,'tools',script),...args],{
     cwd:project,env,encoding:'utf8'});
   assert.equal(run('demo-assets.cjs').status,0);
-  return {source,project,directory,modelingPage,env,put,run};
+  return {source,project,directory,modelingPage,strategyPage,env,put,run};
 }
 test('source fingerprint follows edits, additions, deletions and ignores checkout newlines',t=>{
   const f=fixture(t),before=fingerprint(f.source).sha256;
@@ -74,6 +90,7 @@ test('publish gate accepts fresh snapshots and refuses both kinds of stale input
   const f=fixture(t);
   assert.equal(f.run('demo-assets.cjs','--check').status,0);
   const packageResult=f.run('package-demo.cjs');assert.equal(packageResult.status,0,packageResult.stderr);
+  for(const file of ['code-change.js','code-change.css'])assert.ok(fs.existsSync(path.join(f.project,'dist/demo-pages/app',file)));
   const output=path.join(f.project,'dist/demo-pages/index.html');
   fs.writeFileSync(output,'previous valid package');
   fs.appendFileSync(path.join(f.source,'apps/web/prototypes/constraint-lens.html'),'\nchanged lens');
@@ -97,6 +114,22 @@ test('msModeling assessment changes also invalidate the publish gate',t=>{
   assert.match(result.stderr,/msModeling/);
   assert.equal(f.run('demo-assets.cjs').status,0);
   assert.equal(f.run('demo-assets.cjs','--check').status,0);
+});
+test('FSDP source changes invalidate the package and sync refreshes the adapted snapshot',t=>{
+  const f=fixture(t);
+  const output=path.join(f.project,'demo/vendor/fsdp-strategy-map/index.html');
+  const original=fs.readFileSync(f.strategyPage,'utf8');
+  fs.writeFileSync(f.strategyPage,original.replace(/\n/g,'\r\n'));
+  assert.equal(f.run('demo-assets.cjs','--check').status,0);
+  fs.appendFileSync(f.strategyPage,'\n<!-- Changed FSDP strategy map -->');
+  const stale=f.run('package-demo.cjs');
+  assert.notEqual(stale.status,0);
+  assert.match(stale.stderr,/FSDP/);
+  assert.equal(f.run('demo-assets.cjs').status,0);
+  const generated=fs.readFileSync(output,'utf8');
+  assert.match(generated,/Changed FSDP strategy map/);
+  assert.match(generated,/insightchat:fsdp-plan/);
+  assert.equal(f.run('package-demo.cjs').status,0);
 });
 test('constraint snapshot remains valid across Windows and Linux source checkouts',t=>{
   const f=fixture(t),file=path.join(f.source,'apps/web/prototypes/constraint-lens.html');
@@ -137,6 +170,9 @@ test('watcher updates a changed source page and repairs modified target HTML',as
   await until(()=>fs.readFileSync(target,'utf8').endsWith('new upstream styling'));
   fs.appendFileSync(target,'\nmanual edit');
   await until(()=>fs.readFileSync(target,'utf8')===fs.readFileSync(source,'utf8'));
+  const strategyTarget=path.join(f.project,'demo/vendor/fsdp-strategy-map/index.html');
+  fs.appendFileSync(f.strategyPage,'\n<!-- New strategy layout -->');
+  await until(()=>fs.readFileSync(strategyTarget,'utf8').includes('New strategy layout'));
   child.stdin.end();child.kill();
   await new Promise(resolve=>child.once('exit',resolve));
 });

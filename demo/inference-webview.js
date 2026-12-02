@@ -1,6 +1,7 @@
 /* Loaded after the upstream deployment assessment in the generated Webview. */
 (() => {
   if (window.parent === window) return;
+  const hostOrigin = location.origin==='null'?'*':location.origin;
 
   const scrollbars = document.createElement('script');
   scrollbars.src = new URL('webview-scrollbar.js', document.currentScript.src).href;
@@ -33,6 +34,7 @@
     document.head.append(compact);
   }
 
+  if (typeof handoffStep==='undefined' || !window.prototypeFlow || typeof inputIssues!=='function') return;
   if (handoffStep === 3 && !inputIssues().length) {
     window.parent.postMessage({
       type: 'insightchat:inference-results',
@@ -42,16 +44,26 @@
       })),
     }, '*');
   }
+  window.parent.postMessage({type:'insightchat:inference-ready'}, hostOrigin);
+
+  const applyPlan = document.getElementById('download-plan');
+  if (applyPlan) applyPlan.textContent = '应用实验计划';
 
   document.addEventListener('click', event => {
-    const button = event.target.closest('#download-plan, #export-selected-plan, [data-export-plan]');
-    if (!button || button.disabled || !canExportPlans()) return;
-    const candidate = button.dataset.exportPlan
-      ? rows().find(row => row.id === button.dataset.exportPlan)
+    const button = event.target.closest('[data-apply-plan], #download-plan, #export-selected-plan, [data-export-plan]');
+    if (!button || button.disabled) return;
+    if (button === applyPlan) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    if (!canExportPlans()) return;
+    const candidateId = button.dataset.applyPlan || button.dataset.exportPlan;
+    const candidate = candidateId
+      ? rows().find(row => row.id === candidateId)
       : state.step === 5 ? window.prototypeFlow.verificationCandidate() : chosen();
     if (!candidate) return;
 
-    // The assessment still performs its own export. The chat receives the same plan.
-    window.parent.postMessage({type: 'insightchat:inference-plan', plan: plan(candidate)}, location.origin);
+    const apply = button === applyPlan || button.hasAttribute('data-apply-plan');
+    window.parent.postMessage({type: 'insightchat:inference-plan', plan: plan(candidate), apply}, hostOrigin);
   }, true);
 })();

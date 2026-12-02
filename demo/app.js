@@ -28,12 +28,25 @@
   const localWebviewSandbox='allow-scripts allow-same-origin allow-forms allow-downloads';
   const fsdp = window.MS_FSDP_DEMO;
   const inference = window.MS_INFERENCE_DEMO;
+  const codeReview = window.MSI_CODE_CHANGE;
+  const repairReviewTab = '@repair';
+  const presetWebviews = window.MS_PRESET_WEBVIEWS;
+  let renderedTab;
+  const mindspeedRepairText = '请按 MindSpeed 工作台的方案修复演示代码，更新相关配置，并展示本次修改的 Diff。';
+  const repairReply = '<p>已按方案修复演示代码。<br>本次文件改动已汇总，可打开卡片查看逐行差异。<br>目标环境复验待执行。</p>';
+  let repairDraft;
+  const online = window.MS_ONLINE_WEBVIEWS;
+  const localStrategyMap = 'vendor/fsdp-strategy-map/index.html';
+  const constraintHistory = window.MS_CONSTRAINT_HISTORY;
+  const capacityRound = constraintHistory?.rounds.find(round=>round.id==='capacity');
+  const capacitySuggestion = {action:'constraint-capacity', glyph:'dashboard', label:'训练配置容量预估'};
   const chatSuggestions = [
     {action:'start', glyph:'checklist', label:'检查当前训练配置'},
     {action:'fsdp-optimize', glyph:'code', label:'训练加速与显存寻优'},
     {action:'inference-start', glyph:'graph', label:'推理性能仿真'},
+    ...(capacityRound?[capacitySuggestion]:[]),
   ];
-  let pendingReply, fsdpView;
+  let pendingReply, fsdpView, nextFsdpPage, nextInferencePage;
   const terminalLines = ['<span class="dim">S1 · 64 → 32 卡 · 本轮不占卡 · 无 MCP / 训练作业</span>'];
   const navigation={back:[],forward:[]};
   const icon = name => `<span class="codicon codicon-${name}" aria-hidden="true"></span>`;
@@ -62,12 +75,15 @@
     }
     $('fileTree').innerHTML=branch(root); $('projectLabel').textContent=workspace.project.toUpperCase();$('commandProject').textContent=workspace.project+' [SSH: npu-dev-01]';
   }
-  function label(path) { return path.startsWith('@mindspeed/')?'MindSpeed · 配置校验':path==='@fsdp'?fsdp.title:path==='@inference'?inference.title:path==='@task'?'MindStudio · 配置任务':path==='@s1'?'64 → 32 卡 · 配置证据':path==='@diff'?'model.yaml (缩卡候选)':path==='@settings'?'设置':path==='@story'?story.id+' · '+story.short:path.split('/').pop(); }
+  function label(path) {
+    if(presetWebviews.has(path))return presetWebviews.get(path).title;
+    return path===repairReviewTab?'代码变更':path.startsWith('@mindspeed/')?'MindSpeed · 配置校验':path==='@fsdp'?fsdp.title:path==='@inference'?inference.title:path==='@task'?'MindStudio · 配置任务':path==='@s1'?'64 → 32 卡 · 配置证据':path==='@diff'?'model.yaml (缩卡候选)':path==='@settings'?'设置':path==='@story'?story.id+' · '+story.short:path.split('/').pop();
+  }
   function renderTabs() {
     for (const view of [...$('editorWebviews').children]) {
       if (!tabs.includes(view.dataset.demoView)) view.remove();
     }
-    $('editorTabs').innerHTML=tabs.map(path=>`<div role="tab" tabindex="${path===active?0:-1}" aria-selected="${path===active}" class="editor-tab" data-tab="${esc(path)}">${path.startsWith('@')?icon(['@task','@fsdp','@inference'].includes(path)?'browser':path==='@settings'?'settings-gear':'diff'):fileIcon(path)}<span>${esc(label(path))}</span>${dirty.has(path)?'<span class="tab-dirty">●</span>':''}<button class="tab-close" data-close="${esc(path)}" aria-label="关闭 ${esc(label(path))}" title="关闭 (${navigator.platform.includes('Mac')?'⌘':'Ctrl'}+W)">${icon('close')}</button></div>`).join('');
+    $('editorTabs').innerHTML=tabs.map(path=>`<div role="tab" tabindex="${path===active?0:-1}" aria-selected="${path===active}" class="editor-tab" data-tab="${esc(path)}">${path.startsWith('@')?icon(presetWebviews.has(path)||['@task','@fsdp','@inference'].includes(path)?'browser':path==='@settings'?'settings-gear':'diff'):fileIcon(path)}<span>${esc(label(path))}</span>${dirty.has(path)?'<span class="tab-dirty">●</span>':''}<button class="tab-close" data-close="${esc(path)}" aria-label="关闭 ${esc(label(path))}" title="关闭 (${navigator.platform.includes('Mac')?'⌘':'Ctrl'}+W)">${icon('close')}</button></div>`).join('');
   }
   function openFile(path,line=0,record=true) {
     if (!path.startsWith('@') && !Object.hasOwn(workspace.files,path)) return notify('工程中没有该文件：'+path);
@@ -81,20 +97,34 @@
     return esc(text).replace(/^([\s\w.-]+)(:)/,'<span class="tok-key">$1</span>$2').replace(/(&quot;.*?&quot;|&#39;.*?&#39;)/g,'<span class="tok-string">$1</span>').replace(/\b(true|false|\d+(?:\.\d+)?)\b/g,'<span class="tok-value">$1</span>');
   }
   function edited(path,value){workspace.files[path]=value;dirty.add(path);focusLine=0;renderTabs();if((stage>0||busy)&&fixturePaths.includes(path)){cancelResponse();stage=0;applied=false;exported=false;validationPlan=null;messages=[];say('<p>配置来源已变更，之前的检查结果已失效。固定故事不会继续生成自定义配置结论；可在演示设置中恢复初始工程。</p>');updateGuide();}}
+  function renderWebviewBreadcrumb(source) {
+    const url=new URL(source, document.baseURI);
+    let address=url.href.split('#')[0];
+    try { address=decodeURI(address); } catch {}
+    $('breadcrumbs').innerHTML=`<div class="breadcrumb-webview" title="${esc(url.href)}">${icon('link')}<span class="breadcrumb-webview-address">${esc(address)}</span></div>`;
+  }
+  function setInteractiveWebviewAddress(view, source) {
+    if (view.dataset.pageUrl===source) return;
+    view.dataset.pageUrl=source;
+    if (active===view.dataset.demoView) renderWebviewBreadcrumb(source);
+  }
   function renderEditor() {
+    if (active !== renderedTab && presetWebviews.has(active)) expandEditorArea();
+    renderedTab = active;
     $('editorContent').scrollTop=0;
     window.MS_EDITOR?.dispose();$('editorContent').classList.remove('has-monaco');
     $('breadcrumbs').innerHTML=active.startsWith('@')?'':active.split('/').map((part,i,parts)=>(i?icon('chevron-right'):'')+(i===parts.length-1?fileIcon(active):'')+`<button data-breadcrumb="${esc(parts.slice(0,i+1).join('/'))}">${esc(part)}</button>`).join('');
     document.title=(active?label(active)+' - ':'')+workspace.project+' [SSH: npu-dev-01] - Visual Studio Code';
     $('languageStatus').textContent=active.startsWith('@')?'MindStudio':({yaml:'YAML',sh:'Shell Script',py:'Python',json:'JSON',md:'Markdown',log:'Log'})[active.split('.').pop()]||'Plain Text';
     const content=$('editorContent');
-    const showWebview=active==='@fsdp'||active==='@inference';
+    const showWebview=presetWebviews.has(active)||['@fsdp','@inference',repairReviewTab].includes(active);
     $('editorWebviews').hidden=!showWebview;
     content.hidden=showWebview;
     if(showWebview){renderInteractiveWebview(active);return;}
     if(active.startsWith('@mindspeed/')) {
       const id=active.slice('@mindspeed/'.length);
       const url=mindspeedViews.get(id)||'/demo/mindspeed/workbench.html#handoff='+encodeURIComponent(id);
+      renderWebviewBreadcrumb(url);
       content.innerHTML=`<iframe class="mindspeed-webview" title="MindSpeed 配置工作台" src="${esc(url)}" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-popups allow-popups-to-escape-sandbox"></iframe>`;
       document.dispatchEvent(new CustomEvent('msi:mindspeed-frame',{detail:{id,frame:content.querySelector('iframe')}}));
       return;
@@ -121,8 +151,12 @@
   function renderContext(){ $('contextChip').hidden=!context; if(context) $('contextChip').innerHTML=fileIcon(context)+'<span class="context-name">'+esc(context.split('/').pop())+'</span><button id="contextRemove" class="icon-btn" title="移除文件上下文" aria-label="移除文件上下文">'+icon('close')+'</button>'; }
   function renderWebview(){
     const url=workspace.webviewUrl||'task.html';
-    $('editorContent').innerHTML=`<div class="webview-wrap"><div class="webview-toolbar">${icon('globe')}<span class="webview-address" title="${esc(url)}">${workspace.webviewUrl?esc(url):'msagent.local / projects / xinghe / tasks / '+(stage?'cfg-demo-027':'—')}</span><button id="reloadWebview" class="icon-btn" title="重新加载">${icon('refresh')}</button><a href="${esc(url)}" target="_blank" rel="noopener">在浏览器打开 ↗</a></div><iframe id="taskFrame" title="MindStudio 配置任务 Webview" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" src="${esc(url)}"></iframe></div>`;
-    $('taskFrame').addEventListener('load',syncTask);$('reloadWebview').onclick=renderWebview;
+    renderWebviewBreadcrumb(url);
+    $('breadcrumbs').insertAdjacentHTML('beforeend',`<button id="reloadWebview" type="button" class="icon-btn" title="重新加载" aria-label="重新加载">${icon('refresh')}</button>`);
+    $('editorContent').innerHTML=`<div class="webview-wrap"><iframe id="taskFrame" title="MindStudio 配置任务 Webview" sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" src="${esc(url)}"></iframe></div>`;
+    const iframe=$('taskFrame');
+    iframe.addEventListener('load',syncTask);
+    $('reloadWebview').onclick=()=>{iframe.src=url;};
   }
   function storyState(){return {s1ScaleDown:true,stage:story.id==='S1'?stage:0,story:story.id,applied,candidate,exported,validationPlan,project:workspace.project,taskId:story.id==='S1'&&stage>0?'cfg-demo-027':null,owner:'IDE Agent'};}
   function syncTask(){ if(!workspace.webviewUrl) $('taskFrame')?.contentWindow.postMessage({type:'ms-demo-state',...storyState()},'*'); }
@@ -146,15 +180,34 @@
     const text=content.textContent.replace(/\s+/g,' ').trim();
     return text.length>24?text.slice(0,24)+'…':text||'聊天';
   }
-  function renderChat(){
+  const chatMessages=$('chatMessages');
+  let lastFollowedScrollTop=0;
+  function chatBottomGap(){
+    return chatMessages.scrollHeight-chatMessages.clientHeight-chatMessages.scrollTop;
+  }
+  function scrollChatToBottom(){
+    chatMessages.scrollTop=chatMessages.scrollHeight;
+    lastFollowedScrollTop=chatMessages.scrollTop;
+  }
+  const replyResizeObserver=new ResizeObserver(()=>{
+    if (!chatMessages.clientHeight) return;
+    // Follow late layout changes, including inline cards, while the reader is at the end.
+    if (chatMessages.scrollTop>=lastFollowedScrollTop-1 || chatBottomGap()<=1) scrollChatToBottom();
+  });
+  function renderChat({followReply=false}={}){
+    replyResizeObserver.disconnect();
     $('chatTitle').textContent=chatTopic();
     $('chatTitle').title=chatTopic();
     const draft = busy && pendingReply?.thread === messages ? pendingReply : null;
     const articles = messages.map((m,i)=>`<article class="interactive-item-container ${m.role==='user'?'interactive-request':'interactive-response'}">${m.role==='user'?'':`<div class="header"><span class="thinking-complete">思考完成${icon('chevron-right')}</span></div>`}<div class="value">${m.role==='user'&&m.context?`<div class="request-attachments"><button data-source="${esc(m.context)}">${fileIcon(m.context)}${esc(m.context.split('/').pop())}</button></div>`:''}${m.html}</div>${m.role!=='user'?`<div class="chat-footer-toolbar"><button class="icon-btn" data-copy="${i}" title="复制" aria-label="复制回答">${icon('copy')}</button><button class="icon-btn" data-feedback="up" title="有帮助" aria-label="回答有帮助">${icon('thumbsup')}</button><button class="icon-btn" data-feedback="down" title="没有帮助" aria-label="回答没有帮助">${icon('thumbsdown')}</button><button class="icon-btn" data-retry="${i}" title="重试" aria-label="重试回答">${icon('refresh')}</button></div>`:''}</article>`).join('');
-    const pending = draft ? `<article id="demoPendingReply" class="interactive-item-container interactive-response" aria-busy="true"><div class="header"><span class="thinking-complete" role="status">${draft.thinking ? `${icon('loading codicon-modifier-spin')}正在思考` : '思考完成' + icon('chevron-right')}</span></div><div class="value" inert>${draft.html}</div></article>` : '';
-    $('chatMessages').innerHTML=articles+pending||welcome();
+    const pending = draft ? `<article id="demoPendingReply" class="interactive-item-container interactive-response" aria-busy="true"><div class="header"><span class="thinking-complete" role="status">${draft.thinking ? `${icon('loading codicon-modifier-spin')}正在思考` : '思考完成' + icon('chevron-right')}</span></div>${draft.toolLoading||''}<div class="value" inert>${draft.html}</div></article>` : '';
+    chatMessages.innerHTML=articles+pending||welcome();
     $('chatQuickActions').hidden=!messages.length;
-    $('chatMessages').scrollTop=$('chatMessages').scrollHeight;
+    scrollChatToBottom();
+    if (draft || followReply) {
+      replyResizeObserver.observe(chatMessages);
+      for (const article of chatMessages.children) replyResizeObserver.observe(article);
+    }
   }
   function say(html,role='assistant'){messages.push({role,html,context:role==='user'?context:null});renderChat();}
   function fillChat(text, start = text.length) {
@@ -165,10 +218,23 @@
     input.setSelectionRange(start, start);
     if (!start) input.scrollTop = 0;
   }
-  function openDemoWebview(tab) {
+  function fillRepairDraft(text) {
+    repairDraft={text:text.trim(),thread:messages};
+    frame.classList.remove('chat-hidden');
+    fillChat(text,0);
+  }
+  function replyToRepair(question) {
+    const card=codeReview.createCodeChangeAnswerCard();
+    card.dataset.action='repair-review';
+    typeDemoReply(question,()=>({html:repairReply,trailingHtml:card.outerHTML}));
+  }
+  function expandEditorArea() {
     frame.classList.add('sidebar-hidden', 'terminal-hidden');
     frame.classList.remove('terminal-maximized');
     if (frame.classList.contains('chat-maximized')) $('chatMaximize').click();
+  }
+  function openDemoWebview(tab) {
+    expandEditorArea();
     openFile(tab);
   }
   function renderInteractiveWebview(tab) {
@@ -178,23 +244,74 @@
       pane.hidden=pane.dataset.demoView!==tab;
       if(!pane.hidden)view=pane;
     }
-    if(view)return;
+    if(view){if(view.dataset.pageUrl)renderWebviewBreadcrumb(view.dataset.pageUrl);return;}
     view=document.createElement('div');
     view.dataset.demoView=tab;
     container.append(view);
-    if(tab==='@fsdp')renderFsdpWebview(view);
-    else view.innerHTML=`<iframe id="inferenceFrame" class="mindspeed-webview" title="${inference.title}" src="${esc(inference.frameUrl)}" sandbox="${localWebviewSandbox}"></iframe>`;
+    if(tab===repairReviewTab){view.append(codeReview.createCodeChangeView());return;}
+    const preset=presetWebviews.get(tab);
+    if(preset){
+      setInteractiveWebviewAddress(view,preset.url);
+      preset.render(view);
+      return;
+    }
+    setInteractiveWebviewAddress(view,tab==='@fsdp'?fsdp.url:inference.url);
+    if(tab==='@fsdp') {
+      const prepared=nextFsdpPage;
+      nextFsdpPage=undefined;
+      renderFsdpWebview(view,prepared);
+    }
+    else {
+      view.innerHTML=`<iframe id="inferenceFrame" class="mindspeed-webview" title="${inference.title}"></iframe>`;
+      const iframe=$('inferenceFrame');
+      iframe.addEventListener('load',()=>{
+        if (iframe.dataset.source!=='local') return;
+        try {
+          const url=iframe.contentWindow.location;
+          if (['http:','https:','file:'].includes(url.protocol)) setInteractiveWebviewAddress(view,url.href);
+        } catch {}
+      });
+      const prepared=nextInferencePage;
+      nextInferencePage=undefined;
+      mountInference(iframe,{url:inference.url,fallback:inference.frameUrl},prepared);
+    }
   }
-  function renderFsdpWebview(content) {
+  async function renderFsdpWebview(content, prepared) {
     clearTimeout(fsdpView?.timer);
-    content.innerHTML=`<div id="fsdpViewStatus" class="fsdp-view-status" role="status">${icon('loading codicon-modifier-spin')}正在加载策略地图</div><iframe id="fsdpStrategyFrame" class="mindspeed-webview is-loading" title="${fsdp.title}" aria-hidden="true" src="vendor/fsdp-strategy-map/index.html" sandbox="${localWebviewSandbox}"></iframe>`;
+    content.innerHTML=`<div id="fsdpViewStatus" class="webview-status" role="status">${icon('loading codicon-modifier-spin')}正在加载策略地图</div><iframe id="fsdpStrategyFrame" class="mindspeed-webview is-loading" title="${fsdp.title}" aria-hidden="true"></iframe>`;
     const view = {frame:$('fsdpStrategyFrame'), status:$('fsdpViewStatus'), start:performance.now()};
     fsdpView = view;
-    view.timer = setTimeout(() => {
-      if (!view.frame.isConnected) return;
-      view.status.innerHTML='策略地图加载超时 <button class="secondary-btn" type="button">重新加载</button>';
-      view.status.querySelector('button').onclick=()=>renderFsdpWebview(content);
-    }, 10000);
+    const page=prepared===undefined ? await online.read('fsdp',fsdp.url) : prepared;
+    if (!view.frame.isConnected) return;
+    function mount(source) {
+      online.mount(view.frame,source,localStrategyMap,localWebviewSandbox);
+      setInteractiveWebviewAddress(content,source?fsdp.url:localStrategyMap);
+      if (!source && active==='@fsdp') notify('线上策略地图不可用，已打开随附快照');
+      view.timer=setTimeout(()=>{
+        if (!view.frame.isConnected) return;
+        if (source) { mount(null); return; }
+        view.status.innerHTML='策略地图加载超时 <button class="secondary-btn" type="button">重新加载</button>';
+        view.status.querySelector('button').onclick=()=>renderFsdpWebview(content);
+      },8000);
+    }
+    mount(page);
+  }
+  const inferenceLoads = new WeakMap();
+  async function mountInference(iframe, route, prepared) {
+    const load={};
+    clearTimeout(inferenceLoads.get(iframe)?.timer);
+    inferenceLoads.set(iframe,load);
+    const page=prepared===undefined ? await online.read('inference',route.url) : prepared;
+    if (!iframe.isConnected || inferenceLoads.get(iframe)!==load) return;
+    function mount(source) {
+      online.mount(iframe,source,route.fallback,localWebviewSandbox);
+      setInteractiveWebviewAddress(iframe.parentElement,source?route.url:new URL(route.fallback,document.baseURI).href);
+      if (!source && active==='@inference') notify('线上部署评估不可用，已打开随附快照');
+    }
+    mount(page);
+    if (page) load.timer=setTimeout(()=>{
+      if (iframe.isConnected && inferenceLoads.get(iframe)===load) mount(null);
+    },8000);
   }
   function cancelResponse() {
     clearTimeout(timer);
@@ -218,10 +335,25 @@
     renderChat();
     const current=()=>busy && pendingReply===draft && draft.thread===messages;
     const result=Promise.resolve().then(()=>answer(draft.controller.signal)).catch(error=>({html:`<p>本次处理未完成。${esc(error.message)}</p>`}));
-    const [response]=await Promise.all([result,new Promise(resolve=>setTimeout(resolve,3000))]);
+    const [response]=await Promise.all([result,new Promise(resolve=>setTimeout(resolve,1000))]);
     if (!current()) return;
+    const {onComplete, toolLoading, trailingHtml, ...message}=response;
+    function finish() {
+      if (!current()) return;
+      pendingReply=null;
+      busy=false;
+      messages.push({role:'assistant',...message,html:message.html+(trailingHtml||'')});
+      updateGuide();
+      renderChat({followReply:true});
+      onComplete?.();
+    }
     draft.thinking=false;
+    draft.toolLoading=toolLoading;
     renderChat();
+    if (toolLoading) {
+      timer=setTimeout(finish,1000);
+      return;
+    }
     const tokens = response.html.match(/<[^>]+>|&[\w#]+;|[^]/gu);
     let cursor=0;
     function type() {
@@ -234,45 +366,47 @@
         if (!token.startsWith('<')) visible++;
       }
       if (cursor < tokens.length) {
-        const chat=$('chatMessages');
-        const pinned=chat.scrollHeight-chat.clientHeight-chat.scrollTop<24;
+        const pinned=chatBottomGap()<24;
         $('demoPendingReply').querySelector('.value').innerHTML=draft.html;
-        if (pinned) chat.scrollTop=chat.scrollHeight;
+        if (pinned) scrollChatToBottom();
         timer=setTimeout(type,26);
         return;
       }
-      pendingReply=null;
-      busy=false;
-      const {onComplete, ...message}=response;
-      messages.push({role:'assistant',...message});
-      updateGuide();
-      renderChat();
-      onComplete?.();
+      finish();
     }
     type();
   }
-  function readInferenceCandidates(signal) {
+  async function readWebviewData(kind, url, fallback, extract, signal) {
+    const published=await online.read(kind,url,signal);
+    if (signal.aborted) return {data:null,page:null};
     return new Promise(resolve=>{
       const evaluator=document.createElement('iframe');
       evaluator.hidden=true;
-      evaluator.setAttribute('sandbox','allow-scripts');
-      evaluator.src=inference.frameUrl;
+      let page=published, timeout;
       const abort=()=>finish(null);
-      const timeout=setTimeout(abort,8000);
-      function finish(candidates) {
+      function evaluate() {
+        online.mount(evaluator,page,fallback,'allow-scripts');
+        timeout=setTimeout(()=>{
+          if (!page) { finish(null); return; }
+          page=null;
+          evaluate();
+        },8000);
+      }
+      function finish(data) {
         clearTimeout(timeout);
         evaluator.remove();
         window.removeEventListener('message',receive);
         signal.removeEventListener('abort',abort);
-        resolve(candidates);
+        resolve({data,page:signal.aborted?null:page});
       }
       function receive(event) {
-        const result=event.data;
-        if (event.source!==evaluator.contentWindow || event.origin!=='null' || result?.type!=='insightchat:inference-results' || result.hash!==inference.hash || !Array.isArray(result.candidates)) return;
-        finish(result.candidates);
+        if (event.source!==evaluator.contentWindow || event.origin!=='null') return;
+        const data=extract(event.data);
+        if (data) finish(data);
       }
       window.addEventListener('message',receive);
       signal.addEventListener('abort',abort,{once:true});
+      evaluate();
       document.body.append(evaluator);
     });
   }
@@ -280,11 +414,27 @@
     $(id)?.closest('[data-demo-view]').remove();
     openDemoWebview(tab);
   }
-  function openInference() { openDemoWebview('@inference'); }
+  function openInference() { openReplyView('@inference','inferenceFrame'); }
   $('chatPanel').addEventListener('submit', event => {
     if (event.target !== $('chatForm') || busy || $('chatSend').hidden) return;
     const input = $('chatInput');
     const value = input.value.trim();
+    if (repairDraft?.thread===messages && repairDraft.text===value) {
+      event.preventDefault();
+      event.stopPropagation();
+      repairDraft=null;
+      replyToRepair(value);
+      return;
+    }
+    if (value===capacityRound?.question) {
+      event.preventDefault();
+      event.stopPropagation();
+      typeDemoReply(value,()=>({
+        ...constraintReply(capacityRound),
+        toolLoading:`<div class="constraint-tool-status" role="status" aria-label="正在调用 MindSpeed Config">${icon('loading codicon-modifier-spin')}${icon('tools')}${constraintToolLabel(capacityRound)}</div>`,
+      }));
+      return;
+    }
     const inferencePlan = inference.isPlan(value);
     const inferenceQuestion = inference.isQuestion(value);
     const isPlan = fsdp.isPlan(value);
@@ -292,26 +442,44 @@
     event.preventDefault();
     event.stopPropagation();
     if (inferencePlan) {
-      typeDemoReply(value,()=>({html:inference.planReply}));
+      replyToRepair(value);
       return;
     }
     if (inferenceQuestion) {
-      typeDemoReply(value,async signal=>({
-        ...inference.answer(await readInferenceCandidates(signal),esc),
-        onComplete:()=>openReplyView('@inference','inferenceFrame'),
-      }));
+      typeDemoReply(value,async signal=>{
+        const {data,page}=await readWebviewData('inference',inference.url,inference.frameUrl,
+          result=>result?.type==='insightchat:inference-results' && result.hash===inference.hash &&
+            Array.isArray(result.candidates) ? result.candidates : null,signal);
+        return {...inference.answer(data,esc),onComplete:()=>{
+          nextInferencePage=page;
+          openInference();
+        }};
+      });
       return;
     }
     if (isPlan) {
       typeDemoReply(value,()=>({html:'<p>复验计划已整理。按选中的模块范围生成独立候选配置，保留全保留基线。两组使用相同负载短跑，逐 Rank 记录设备峰值、主机内存和整步耗时，再核对 loss。超出预算、步时未达到目标或 loss 不一致时，回退到基线配置。</p><p>当前为策略地图演示，复验尚未运行。</p>'}));
       return;
     }
-    typeDemoReply(value,()=>({...fsdp.answer(esc),onComplete:()=>openReplyView('@fsdp','fsdpStrategyFrame')}));
+    typeDemoReply(value,async signal=>{
+      const {data,page}=await readWebviewData('fsdp',fsdp.url,localStrategyMap,
+        result=>result?.type==='insightchat:fsdp-ready' ? result.summary : null,signal);
+      return {...fsdp.answer(esc,data),onComplete:()=>{
+        nextFsdpPage=page;
+        openReplyView('@fsdp','fsdpStrategyFrame');
+      }};
+    });
   }, true);
+  window.addEventListener('message', event => {
+    if (event.data?.type!=='insightchat:mindspeed-apply' || !active.startsWith('@mindspeed/')) return;
+    const workbench=$('editorContent').querySelector('.mindspeed-webview');
+    if (!workbench || event.source!==workbench.contentWindow || event.origin!==new URL(workbench.src).origin) return;
+    fillRepairDraft(mindspeedRepairText);
+  });
   window.addEventListener('message', event => {
     const embedded = $('fsdpStrategyFrame');
     const plan = event.data;
-    if (!embedded || event.source !== embedded.contentWindow || event.origin !== location.origin) return;
+    if (!embedded || event.source !== embedded.contentWindow || event.origin !== (embedded.dataset.source==='online'?'null':location.origin)) return;
     if (plan?.type === 'insightchat:fsdp-ready') {
       const view=fsdpView;
       if (!view?.status.isConnected) return;
@@ -324,19 +492,27 @@
       return;
     }
     if (active!=='@fsdp' || plan?.type !== 'insightchat:fsdp-plan') return;
-    frame.classList.remove('chat-hidden');
-    fillChat(fsdp.formatPlan(plan), 0);
+    fillRepairDraft(fsdp.formatPlan(plan));
     notify('方案已填入聊天框');
   });
   window.addEventListener('message', event => {
     const embedded = $('inferenceFrame');
-    if (active!=='@inference' || !embedded || event.source !== embedded.contentWindow || event.origin !== location.origin) return;
+    if (!embedded || event.source !== embedded.contentWindow || event.origin !== (embedded.dataset.source==='online'?'null':location.origin)) return;
     const message = event.data;
+    if (message?.type==='insightchat:inference-ready') {
+      clearTimeout(inferenceLoads.get(embedded)?.timer);
+      return;
+    }
+    if (active!=='@inference') return;
+    if (message?.type==='insightchat:inference-navigate' && embedded.dataset.source==='online' && typeof message.route==='string') {
+      const route=online.modelingRoute(message.route);
+      if (route) mountInference(embedded,route);
+      return;
+    }
     if (message?.type === 'insightchat:inference-plan') {
-      const draft = inference.formatPlan(message.plan);
+      const draft = inference.formatPlan(message.plan,{apply:message.apply===true});
       if (!draft) return;
-      frame.classList.remove('chat-hidden');
-      fillChat(draft, 0);
+      fillRepairDraft(draft);
       notify('实验计划已填入聊天框');
     }
   });
@@ -442,14 +618,14 @@
     cancelResponse();
     if(applied&&workspace.files['configs/model.yaml']===S1.config(S1.pick({candidate}))){workspace.files['configs/model.yaml']=DEMO.files['configs/model.yaml'];dirty.delete('configs/model.yaml');}
     stage=0;applied=false;exported=false;candidate='A';validationPlan=null;messages=[];terminalLines.length=0;terminalLines.push('<span class="dim">S1 · 本轮不占卡 · 无 MCP / 训练作业</span>');
-    tabs=tabs.filter(p=>!p.startsWith('@')&&Object.hasOwn(workspace.files,p));active=Object.hasOwn(workspace.files,story.file)?story.file:Object.keys(workspace.files)[0];if(!tabs.includes(active))tabs.unshift(active);context=active;renderAll();renderPanel();
+    tabs=tabs.filter(p=>presetWebviews.has(p)||(!p.startsWith('@')&&Object.hasOwn(workspace.files,p)));active=Object.hasOwn(workspace.files,story.file)?story.file:Object.keys(workspace.files)[0];if(!tabs.includes(active))tabs.unshift(active);context=active;renderAll();renderPanel();
   }
   function selectStory(id){story=DEMO.stories.find(s=>s.id===id)||DEMO.stories[0];resetState();}
   function renderAll(){ $('storyNav').innerHTML=DEMO.stories.map(s=>`<button class="story-pill ${s.id===story.id?'active':''}" data-story="${s.id}" title="${s.id==='S1'?'完整交互演示':'故事入口 · 待扩展'}"><span>${s.id}</span>${s.short}</button>`).join('');renderTree();renderTabs();renderEditor();renderChat();renderContext();updateGuide(); }
   function openTask(){document.dispatchEvent(new CustomEvent('msi:window-open'));if(story.id!=='S1')return showStoryInfo();openFile('@task');}
   function openSettings(){ $('projectName').value=workspace.project;$('webviewUrl').value=workspace.webviewUrl||'';$('fileConfig').value=JSON.stringify(workspace.files,null,2);$('settingsError').textContent='';$('settingsDialog').showModal(); }
   function renderNativeSettings(){ $('editorContent').innerHTML='<div class="settings-view"><h2>设置</h2><input id="settingsSearch" placeholder="搜索设置" aria-label="搜索设置"><div class="settings-group"><label for="editorFontSize">Editor: Font Size</label><p>控制以像素为单位的字体大小。</p><input id="editorFontSize" type="number" min="10" max="24" value="'+(window.MS_EDITOR?.preferences?.fontSize||14)+'"><label><input id="editorMinimap" type="checkbox" '+(window.MS_EDITOR?.preferences?.minimap?.enabled===false?'':'checked')+'> Editor › Minimap: Enabled</label><p>控制是否显示缩略图。</p></div><div class="settings-group"><label>Workbench › Color Theme</label><p>Dark Modern</p></div></div>';$('editorFontSize').onchange=()=>{const size=Math.min(24,Math.max(10,Number($('editorFontSize').value)||14));window.MS_EDITOR?.options({fontSize:size});};$('editorMinimap').onchange=()=>window.MS_EDITOR?.options({minimap:{enabled:$('editorMinimap').checked}});$('settingsSearch').oninput=()=>{const q=$('settingsSearch').value.toLowerCase();document.querySelectorAll('.settings-group').forEach(g=>g.hidden=!g.textContent.toLowerCase().includes(q));}; }
-  function commandList(){const query=$('commandInput').value.toLowerCase().replace(/^>/,'').trim();const commands=[...Object.keys(workspace.files).map(p=>({name:p,kind:'文件',run:()=>openFile(p)})),{name:'查看: 切换终端',kind:'命令',run:()=>frame.classList.toggle('terminal-hidden')},{name:'查看: 切换主侧栏',kind:'命令',run:()=>frame.classList.toggle('sidebar-hidden')},{name:'聊天: 新建聊天',kind:'命令',run:()=>$('newChat').click()},{name:'首选项: 打开设置 (UI)',kind:'命令',run:()=>openFile('@settings')},{name:'文件: 保存',kind:'命令',run:persist}].filter(c=>c.name.toLowerCase().includes(query));commandList.items=commands;commandList.index=0;renderCommands();}
+  function commandList(){const query=$('commandInput').value.toLowerCase().replace(/^>/,'').trim();const commands=[...Object.keys(workspace.files).map(p=>({name:p,kind:'文件',run:()=>openFile(p)})),...Array.from(presetWebviews,([tab,{title}])=>({name:'查看: 打开'+title,kind:'命令',run:()=>openFile(tab)})),{name:'查看: 切换终端',kind:'命令',run:()=>frame.classList.toggle('terminal-hidden')},{name:'查看: 切换主侧栏',kind:'命令',run:()=>frame.classList.toggle('sidebar-hidden')},{name:'聊天: 新建聊天',kind:'命令',run:()=>$('newChat').click()},{name:'首选项: 打开设置 (UI)',kind:'命令',run:()=>openFile('@settings')},{name:'文件: 保存',kind:'命令',run:persist}].filter(c=>c.name.toLowerCase().includes(query));commandList.items=commands;commandList.index=0;renderCommands();}
   function renderCommands(){$('commandResults').innerHTML=commandList.items.map((c,i)=>`<button class="command-item ${i===commandList.index?'selected':''}" data-command-index="${i}">${c.kind==='文件'?fileIcon(c.name):icon('terminal')}<span>${esc(c.name)}</span><small>${c.kind}</small></button>`).join('')||'<p style="padding:10px">没有匹配项</p>';}
   function openCommands(query=''){$('commandInput').value=typeof query==='string'?query:'';$('commandDialog').showModal();commandList();$('commandInput').focus();}
   function runCommand(index){const item=commandList.items[index];if(item){$('commandDialog').close();item.run();}}
@@ -482,15 +658,21 @@
   $('chatPanel').addEventListener('click',e=>{
     if(!e.target.closest('#chatMessages,#chatQuickActions'))return;
     const action=e.target.closest('[data-action]')?.dataset.action;
+    if(action==='repair-review'){openDemoWebview(repairReviewTab);return;}
     if(action==='fsdp-map'||action==='inference-view')e.preventDefault();
-    if(action)({'fsdp-optimize':()=>fillChat(fsdp.question),'fsdp-map':()=>openDemoWebview('@fsdp'),'inference-start':()=>fillChat(inference.question),'inference-view':openInference,start:()=>startCheck(),task:openTask,evidence:()=>openFile('@s1'),test:shortTest,export:exportPackage,explain:explainFile,files:()=>openCommands()})[action]?.();
+    if(action)({'fsdp-optimize':()=>fillChat(fsdp.question),'fsdp-map':()=>openReplyView('@fsdp','fsdpStrategyFrame'),'inference-start':()=>fillChat(inference.question),'inference-view':openInference,'constraint-capacity':()=>fillChat(capacityRound.question),start:()=>startCheck(),task:openTask,evidence:()=>openFile('@s1'),test:shortTest,export:exportPackage,explain:explainFile,files:()=>openCommands()})[action]?.();
     const source=e.target.closest('[data-source]');if(source)openFile(source.dataset.source,Number(source.dataset.line)||0);
     const copy=e.target.closest('[data-copy]');if(copy){const article=copy.closest('article');const text=messages[Number(copy.dataset.copy)]?.copyText??article.querySelector('.value').textContent;if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>{copy.innerHTML=icon('check');}).catch(()=>notify('浏览器未允许复制'));}
     const feedback=e.target.closest('[data-feedback]');if(feedback){feedback.innerHTML=icon(feedback.dataset.feedback==='up'?'thumbsup-filled':'thumbsdown-filled');feedback.setAttribute('aria-pressed','true');}
     const retry=e.target.closest('[data-retry]');if(retry){const m=messages[Number(retry.dataset.retry)];if(m&&!busy){messages.splice(Number(retry.dataset.retry),1);messages.push(m);renderChat();}}
   });
   $('chatForm').onsubmit=e=>{e.preventDefault();const value=$('chatInput').value.trim();if(!value||busy)return;$('chatInput').value='';updateGuide();if(story.id!=='S1'){say('<p>'+esc(value)+'</p>','user');notify(story.id+' 暂为场景入口，完整操作脚本待扩展。');}else if(stage===0)startCheck(value);else if(/下一步|继续/.test(value))next();else if(/EP|分组|容量|显存|方案|仿真/i.test(value))next();else{say('<p>'+esc(value)+'</p>','user');if(/来源|任务|记录/.test(value))openTask();else if(/修改|diff|修复/i.test(value))reviewDiff();else if(/短测|验证/.test(value))shortTest();else if(/保存|导出/.test(value))exportPackage();else if(/解释/.test(value))explainFile();else say('<p>当前为固定故事回放。可点击下方“下一步”继续讲述，或打开当前证据。</p>');}};
-  $('chatInput').oninput=()=>{$('chatSend').disabled=!$('chatInput').value.trim();$('chatInput').style.height='auto';$('chatInput').style.height=Math.min(160,Math.max(62,$('chatInput').scrollHeight))+'px';};
+  $('chatInput').oninput=({currentTarget:input})=>{
+    $('chatSend').disabled=!input.value.trim();
+    input.style.height='auto';
+    const height=input.scrollHeight;
+    if (height) input.style.height=height+'px';
+  };
   $('chatInput').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('chatForm').requestSubmit();}};
   $('contextChip').onclick=e=>{if(e.target.closest('button')){context='';renderContext();}};
   $('hostMode').onchange=()=>{if($('hostMode').value==='msagent')document.dispatchEvent(new CustomEvent('msagent:open'));else document.dispatchEvent(new CustomEvent('msi:window-open'));};
@@ -537,6 +719,7 @@
     {id:'training-config-check',title:'检查当前训练配置',question:mindspeedDemo.question,answer:()=>mindspeedDemo.history(DEMO.files)},
     {id:'fsdp-training-optimization',title:'训练加速与显存寻优',question:fsdp.question,answer:()=>fsdp.answer(esc)},
     {id:'inference-assessment',title:'推理性能仿真',question:inference.question,answer:()=>inference.history(esc)},
+    ...(capacityRound?[{id:capacitySuggestion.action,title:capacitySuggestion.label,question:capacityRound.question,answer:()=>constraintReply(capacityRound)}]:[]),
   ];
   let chatSessionId='current';
   function rememberChat(){
@@ -558,22 +741,30 @@
       {role:'assistant',...answer()},
     ],true);
   }
+  function constraintToolLabel(round) {
+    const tools={
+      'worldsize-v2':['validate_parallel_config','suggest_config_fixes'],
+      heads:['validate_parallel_config'],
+      layers:['validate_parallel_config'],
+      compatibility:['validate_parallel_config','suggest_config_fixes'],
+      capacity:['validate_parallel_config','estimate_training_capacity'],
+    }[round.id]||[];
+    return `<span class="constraint-tool-name">${tools.map(esc).join(' · ')}</span><span class="constraint-tool-server">MindSpeed Config</span>`;
+  }
+  function constraintReply(round) {
+    const query='theme=dark&case='+encodeURIComponent(round.id);
+    const standalone=esc(constraintHistory.url+'?'+query);
+    const embedded=esc(constraintHistory.url+'?embed=inline&'+query);
+    const label=esc(round.label);
+    return {html:`<details class="constraint-tool-call" open><summary>${icon('chevron-right')}${icon('tools')}${constraintToolLabel(round)}</summary><section class="constraint-inline-card" data-theme="dark" aria-label="${label} MCP 卡片"><header class="constraint-inline-heading"><span>${label}</span><a href="${standalone}" target="_blank" rel="noopener">独立打开 ↗</a></header><iframe data-constraint-case="${esc(round.id)}" title="${label}交互卡片" src="${embedded}"></iframe></section></details><p class="constraint-answer" data-constraint-answer="${esc(round.id)}" hidden></p>`};
+  }
   function openConstraintHistory(){
-    const history=window.MS_CONSTRAINT_HISTORY;
-    if(!history)return;
+    const history=constraintHistory;
     if(chatSessionId!==history.id)rememberChat();
-    const transcript=chatSessions.get(history.id)?.messages || history.rounds.flatMap((round,index)=>{
-      const url=history.url+'?embed=inline&theme=dark&case='+encodeURIComponent(round.id);
-      const tools={
-        'worldsize-v2':['validate_parallel_config','suggest_config_fixes'],
-        heads:['validate_parallel_config'],
-        layers:['validate_parallel_config'],
-        compatibility:['validate_parallel_config','suggest_config_fixes'],
-        capacity:['validate_parallel_config','estimate_training_capacity'],
-      }[round.id]||[];
-      return [{role:'user',html:'<p>'+esc(round.question)+'</p>',historyTitle:index===0?history.title:undefined},
-        {role:'assistant',html:`<details class="constraint-tool-call" open><summary>${icon('chevron-right')}${icon('tools')}<span class="constraint-tool-name">${tools.map(esc).join(' · ')}</span><span class="constraint-tool-server">MindSpeed Config</span></summary><section class="constraint-inline-card" data-theme="dark" aria-label="${esc(round.label)} MCP 卡片"><header class="constraint-inline-heading"><span>${esc(round.label)}</span><a href="${esc(history.url+'?theme=dark&case='+round.id)}" target="_blank" rel="noopener">独立打开 ↗</a></header><iframe data-constraint-case="${esc(round.id)}" title="${esc(round.label)}交互卡片" src="${esc(url)}"></iframe></section></details><p class="constraint-answer" data-constraint-answer="${esc(round.id)}" hidden></p>`}];
-    });
+    const transcript=chatSessions.get(history.id)?.messages || history.rounds.flatMap((round,index)=>[
+      {role:'user',html:questionHtml(round.question),historyTitle:index===0?history.title:undefined},
+      {role:'assistant',...constraintReply(round)},
+    ]);
     showChatSession(history.id,transcript,true);
   }
   $('newChat').addEventListener('click',()=>{
@@ -582,7 +773,7 @@
   },true);
   $('chatHistory').onclick=e=>{
     rememberChat();
-    const history=window.MS_CONSTRAINT_HISTORY;
+    const history=constraintHistory;
     showMenu(e.currentTarget,[...demoHistories.map(demo=>({label:demo.title,run:()=>openDemoHistory(demo)})),...(history?[{label:esc(history.title),run:openConstraintHistory}]:[]),
       ...[...chatSessions].filter(([id])=>id!==history?.id).map(([id,session])=>({label:esc(session.title),run:()=>{
         rememberChat();
@@ -601,7 +792,19 @@
   window.addEventListener('message',e=>{if(e.source!==$('taskFrame')?.contentWindow||workspace.webviewUrl)return;const msg=e.data;if(!msg||typeof msg!=='object')return;if(msg.type==='ms-demo-ready')syncTask();if(msg.type==='ms-demo-action'){if(msg.action==='candidate')return chooseCandidate(msg.candidate);if(msg.action==='source'&&fixturePaths.includes(msg.path))return openFile(msg.path,Number(msg.line)||0);({diff:reviewDiff,test:shortTest,plan:shortTest,export:exportPackage,start:()=>startCheck(),next,evidence:()=>openFile('@s1')})[msg.action]?.();}});
   resizePanel('explorerResize','--explorer-width',()=>$('explorer').offsetWidth,'right',145,()=>Math.max(145,frame.clientWidth*.3));resizePanel('chatResize','--chat-width',()=>$('chatPanel').offsetWidth,'left',250,()=>Math.max(250,frame.clientWidth*.48));resizePanel('terminalResize','--terminal-height',()=>$('terminal').offsetHeight,'vertical',80,()=>Math.max(80,frame.clientHeight*.55));
   if(!Object.hasOwn(workspace.files,active)){active=Object.keys(workspace.files)[0];tabs=Object.keys(workspace.files).slice(0,2);context=active;}
-  window.MS_DEMO=Object.freeze({getSnapshot:()=>({...storyState(),active,context,files:{...workspace.files},webviewUrl:workspace.webviewUrl||''}),appendMessage:say,typeReply:typeDemoReply,logMindspeed:log,openMindspeed:(id,url)=>{if(url)mindspeedViews.set(id,url);openDemoWebview('@mindspeed/'+id);},revealSource:(path,line=0)=>{document.dispatchEvent(new CustomEvent('msi:window-open'));openFile(path,line);},reviewDiff:()=>{document.dispatchEvent(new CustomEvent('msi:window-open'));reviewDiff();},start:()=>{selectStory('S1');startCheck();},next,exportPackage,chooseCandidate,openEvidence:()=>openFile('@s1')});
-  $('chatQuickActions').innerHTML=chatSuggestions.map(({action,label})=>`<button type="button" class="chat-quick-action" data-action="${action}">${label}</button>`).join('');
+  tabs.push(...presetWebviews.keys());
+  window.MS_DEMO=Object.freeze({getSnapshot:()=>({...storyState(),active,context,files:{...workspace.files},webviewUrl:workspace.webviewUrl||''}),appendMessage:say,typeReply:typeDemoReply,fillRepairDraft,logMindspeed:log,openMindspeed:(id,url)=>{if(url)mindspeedViews.set(id,url);openDemoWebview('@mindspeed/'+id);},revealSource:(path,line=0)=>{document.dispatchEvent(new CustomEvent('msi:window-open'));openFile(path,line);},reviewDiff:()=>{document.dispatchEvent(new CustomEvent('msi:window-open'));reviewDiff();},start:()=>{selectStory('S1');startCheck();},next,exportPackage,chooseCandidate,openEvidence:()=>openFile('@s1')});
+  const quickActions=$('chatQuickActions');
+  quickActions.innerHTML=chatSuggestions.map(({action,label})=>`<button type="button" class="chat-quick-action" data-action="${action}">${label}</button>`).join('');
+  const syncQuickActionsFade=()=>quickActions.classList.toggle('has-overflow-right',quickActions.scrollWidth-quickActions.clientWidth-quickActions.scrollLeft>1);
+  new ResizeObserver(syncQuickActionsFade).observe(quickActions);
+  quickActions.addEventListener('scroll',syncQuickActionsFade,{passive:true});
+  quickActions.addEventListener('focusin',({target})=>{
+    if (!target.matches(':focus-visible')) return;
+    const row=quickActions.getBoundingClientRect();
+    const button=target.getBoundingClientRect();
+    if (button.left<row.left) quickActions.scrollLeft+=button.left-row.left;
+    else if (button.right>row.right) quickActions.scrollLeft+=button.right-row.right;
+  });
   renderAll();renderPanel();
 })();

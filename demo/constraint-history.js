@@ -24,7 +24,7 @@
     if(data.type==='theme' && ['light','dark'].includes(data.theme))frame.closest('.constraint-inline-card').dataset.theme=data.theme;
     if(data.type==='resize' && Number.isFinite(data.height) && data.height>0 && data.height<20000)frame.style.height=Math.ceil(data.height)+'px';
     if(data.type==='draft' && typeof data.text==='string'){
-      const input=document.getElementById('chatInput');input.value=data.text;input.dispatchEvent(new Event('input'));input.focus();
+      window.MS_DEMO.fillRepairDraft(data.text);
     }
   });
 })();

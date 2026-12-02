@@ -6181,48 +6181,6 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
     .wzh-chat-answer code { color: var(--foreground); }
 
     /* 回答中的横向可视化入口：它是正文证据的延伸，不使用欢迎页大卡片的视觉重量。 */
-    .wzh-chat-viz-card {
-      width: 100%; min-width: 0; box-sizing: border-box;
-      display: grid; grid-template-columns: 34px minmax(0, 1fr) 20px;
-      align-items: center; gap: 10px;
-      margin: 10px 0 12px; padding: 11px 12px;
-      border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
-      border-radius: 10px;
-      background: var(--surface-1);
-      box-shadow: none;
-      color: var(--foreground); text-align: left; cursor: pointer;
-      transition: border-color var(--duration-fast) var(--easing-default),
-                  background var(--duration-fast) var(--easing-default);
-    }
-    .wzh-chat-viz-card:hover {
-      border-color: color-mix(in srgb, var(--brand-accent) 42%, var(--surface-1));
-      background: linear-gradient(100deg,
-        color-mix(in srgb, var(--brand-accent) 6%, var(--surface-1)) 0%,
-        var(--surface-1) 100%);
-    }
-    .wzh-chat-viz-card:focus-visible {
-      outline: 2px solid color-mix(in srgb, var(--brand-accent) 42%, var(--surface-1));
-      outline-offset: 2px;
-    }
-    .wzh-chat-viz-card.is-active {
-      border-color: color-mix(in srgb, var(--brand-accent) 58%, var(--surface-1));
-      background: linear-gradient(100deg,
-        color-mix(in srgb, var(--brand-accent) 6%, var(--surface-1)) 0%,
-        var(--surface-1) 100%);
-    }
-    .wzh-chat-viz-card-icon {
-      width: 34px; height: 34px; display: grid; place-items: center;
-      border-radius: 8px;
-      background: color-mix(in srgb, var(--brand-accent) 14%, var(--surface-1));
-      color: var(--brand-accent);
-    }
-    .wzh-chat-viz-card-icon svg,
-    .wzh-chat-viz-card-arrow svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .wzh-chat-viz-card-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-    .wzh-chat-viz-card-title { font-size: 13px; line-height: 1.45; font-weight: 600; color: var(--foreground); }
-    .wzh-chat-viz-card-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 1.5; color: var(--foreground-secondary); }
-    .wzh-chat-viz-card-arrow { display: grid; place-items: center; color: var(--foreground-muted); }
-
     /* 展开后的右栏：标题与图表来源留在宿主侧，iframe 只承载 v15 原页面的图表模块。 */
     .wzh-chat-viz-pane {
       grid-column: 3; grid-row: 1 / 4;

@@ -4,6 +4,7 @@
   const bundled=new URL('vendor/mindspeed/index.html',document.currentScript.src).href;
   const embedStyles=new URL('mindspeed-embed.css',document.currentScript.src).href;
   const embedScrollbars=new URL('webview-scrollbar.js',document.currentScript.src).href;
+  const applyBridge=new URL('mindspeed-apply.js',document.currentScript.src).href;
   const sessions=new Map();
 
   document.addEventListener('msi:mindspeed-frame',event=>{
@@ -21,6 +22,10 @@
         if(!frame.hidden&&!doc.querySelector('[data-webview-scrollbars]')){
           const script=doc.createElement('script');script.src=embedScrollbars;
           script.dataset.webviewScrollbars='';doc.head.append(script);
+        }
+        if(!frame.hidden&&!doc.querySelector('[data-mindspeed-apply]')){
+          const script=doc.createElement('script');script.src=applyBridge;
+          script.dataset.mindspeedApply='';doc.head.append(script);
         }
       }catch(_){}
     });
