@@ -6,6 +6,16 @@
   const hardware = new URL(encodeURI('msModeling/硬件画像.html'), base);
   const adapter = name => new URL(name, document.baseURI).href;
   const script = name => '<script src="'+adapter(name)+'"></script>';
+  const hostOrigin = JSON.stringify(location.origin === 'null' ? '*' : location.origin);
+  const bootstrap = `<script>
+    addEventListener('message', event => {
+      if (event.source !== parent || typeof event.data !== 'string') return;
+      document.open();
+      document.write(event.data);
+      document.close();
+    }, {once:true});
+  </script>`;
+  let onlineDocumentId = 0;
   const knownModelingPage = url => url.origin === base.origin &&
     [assessment.pathname, hardware.pathname].includes(url.pathname);
 
@@ -42,9 +52,9 @@
         html = html.replace('</head>', '<style>.flow-header{display:none}</style></head>');
         // Keep the upstream assessment/hardware round trip inside the adapted frame.
         html = html.replace(/window\.location\.href=('(?:硬件画像|部署方案评估)\.html#assessment='[^;]*);/g,
-          (_, destination) => `window.parent.postMessage({type:'insightchat:inference-navigate',route:${destination}},location.origin);`);
+          (_, destination) => `window.parent.postMessage({type:'insightchat:inference-navigate',route:${destination}},${hostOrigin});`);
         html = html.replace('</body>', (isAssessment ? script('inference-webview.js') : script('webview-scrollbar.js') +
-          `<script>window.parent.postMessage({type:'insightchat:inference-ready'},location.origin)</script>`) + '</body>');
+          `<script>window.parent.postMessage({type:'insightchat:inference-ready'},${hostOrigin})</script>`) + '</body>');
       }
       return {html:html.replace('<head>', '<head><base href="'+new URL('.',url).href+'">'), hash:url.hash};
     } catch {
@@ -54,11 +64,17 @@
 
   function mount(frame, page, fallback, sandbox) {
     frame.dataset.source = page ? 'online' : 'local';
-    frame.setAttribute('sandbox', page ? sandbox.replace(/\ballow-same-origin\b\s*/, '') : sandbox);
+    frame.setAttribute('sandbox', sandbox);
+    frame.onload = null;
     if (!page) { frame.src=fallback; return; }
-    const objectUrl=URL.createObjectURL(new Blob([page.html],{type:'text/html;charset=utf-8'}));
-    frame.src=objectUrl+page.hash;
-    setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
+    // A data document is already opaque. It avoids the isolated blob frame that
+    // Chrome DevTools misroutes pointer input to at reduced emulation scales.
+    frame.onload = () => {
+      frame.onload = null;
+      frame.contentWindow.postMessage(page.html, '*');
+    };
+    // Change the document URL as well as the hash when remounting for navigation.
+    frame.src = 'data:text/html;charset=utf-8,' + encodeURIComponent(bootstrap + `<!--${++onlineDocumentId}-->`) + page.hash;
   }
 
   function modelingRoute(relative) {

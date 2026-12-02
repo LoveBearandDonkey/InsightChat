@@ -63,15 +63,21 @@
  }
  get canCompare(){`);
 
-  replaceOnce('faqDialog.addEventListener(\'close\', () => faqToggle.focus({preventScroll: true}));', `faqDialog.addEventListener('close', () => faqToggle.focus({preventScroll: true}));
-  function announceEmbeddedStrategyReady() {
-    if (!lab.shadowRoot?.querySelector('[data-recommend-preview]')) return;
-    lab.removeEventListener('strategy-step-state', announceEmbeddedStrategyReady);
-    if (window.parent !== window) window.parent.postMessage({type:'insightchat:fsdp-ready',summary:lab.recommendationSummary()}, location.origin==='null'?'*':location.origin);
-  }
-  lab.addEventListener('strategy-step-state', announceEmbeddedStrategyReady);
-  announceEmbeddedStrategyReady();`);
-  replaceOnce('</body>', '<script src="'+scrollbarUrl+'"></script>\n</body>');
+  replaceOnce('</body>', `<script>
+  (() => {
+    const lab = document.querySelector('strategy-lab');
+    if (!lab || window.parent === window) return;
+    function announceEmbeddedStrategyReady() {
+      if (!lab.shadowRoot?.querySelector('[data-recommend-preview]')) return;
+      lab.removeEventListener('strategy-step-state', announceEmbeddedStrategyReady);
+      window.parent.postMessage({type:'insightchat:fsdp-ready',summary:lab.recommendationSummary()}, location.origin==='null'?'*':location.origin);
+    }
+    lab.addEventListener('strategy-step-state', announceEmbeddedStrategyReady);
+    announceEmbeddedStrategyReady();
+  })();
+  </script>
+  <script src="${scrollbarUrl}"></script>
+  </body>`);
 
   return html;
 });

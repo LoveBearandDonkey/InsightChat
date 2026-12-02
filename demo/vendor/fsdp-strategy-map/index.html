@@ -2474,13 +2474,6 @@ const faqToggle = document.getElementById('strategy-faq-toggle');
 const faqDialog = document.getElementById('strategy-faq');
 faqToggle.addEventListener('click', () => faqDialog.showModal());
 faqDialog.addEventListener('close', () => faqToggle.focus({preventScroll: true}));
-  function announceEmbeddedStrategyReady() {
-    if (!lab.shadowRoot?.querySelector('[data-recommend-preview]')) return;
-    lab.removeEventListener('strategy-step-state', announceEmbeddedStrategyReady);
-    if (window.parent !== window) window.parent.postMessage({type:'insightchat:fsdp-ready',summary:lab.recommendationSummary()}, location.origin==='null'?'*':location.origin);
-  }
-  lab.addEventListener('strategy-step-state', announceEmbeddedStrategyReady);
-  announceEmbeddedStrategyReady();
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !faqDialog.open && !guidePanel.hidden && !lab.shadowRoot?.querySelector('.candidate-export-dialog[open], .recommendation-help:popover-open')) {
     event.preventDefault();
@@ -2488,6 +2481,19 @@ document.addEventListener('keydown', event => {
   }
 });
 </script>
-<script src="../../webview-scrollbar.js"></script>
-</body>
+<script>
+  (() => {
+    const lab = document.querySelector('strategy-lab');
+    if (!lab || window.parent === window) return;
+    function announceEmbeddedStrategyReady() {
+      if (!lab.shadowRoot?.querySelector('[data-recommend-preview]')) return;
+      lab.removeEventListener('strategy-step-state', announceEmbeddedStrategyReady);
+      window.parent.postMessage({type:'insightchat:fsdp-ready',summary:lab.recommendationSummary()}, location.origin==='null'?'*':location.origin);
+    }
+    lab.addEventListener('strategy-step-state', announceEmbeddedStrategyReady);
+    announceEmbeddedStrategyReady();
+  })();
+  </script>
+  <script src="../../webview-scrollbar.js"></script>
+  </body>
 </html>
