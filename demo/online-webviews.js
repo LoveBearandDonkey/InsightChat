@@ -8,12 +8,13 @@
   const script = name => '<script src="'+adapter(name)+'"></script>';
   const hostOrigin = JSON.stringify(location.origin === 'null' ? '*' : location.origin);
   const bootstrap = `<script>
-    addEventListener('message', event => {
+    addEventListener('message', function loadPage(event) {
       if (event.source !== parent || typeof event.data !== 'string') return;
+      removeEventListener('message', loadPage);
       document.open();
       document.write(event.data);
       document.close();
-    }, {once:true});
+    });
   </script>`;
   let onlineDocumentId = 0;
   const knownModelingPage = url => url.origin === base.origin &&
@@ -56,6 +57,7 @@
         html = html.replace('</body>', (isAssessment ? script('inference-webview.js') : script('webview-scrollbar.js') +
           `<script>window.parent.postMessage({type:'insightchat:inference-ready'},${hostOrigin})</script>`) + '</body>');
       }
+      html=html.replace('</body>',window.MS_WEBVIEW_THEME.script(kind)+'</body>');
       return {html:html.replace('<head>', '<head><base href="'+new URL('.',url).href+'">'), hash:url.hash};
     } catch {
       return null;

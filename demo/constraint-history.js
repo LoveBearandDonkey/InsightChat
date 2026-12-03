@@ -20,7 +20,10 @@
     if(!data || data.channel!=='mindspeed-constraint-lens/v1')return;
     const frame=[...document.querySelectorAll('iframe[data-constraint-case]')].find(frame=>frame.contentWindow===event.source);
     if(!frame || event.origin!==new URL(frame.src).origin || data.case!==frame.dataset.constraintCase)return;
-    if(data.type==='ready')prepareFrame(frame);
+    if(data.type==='ready'){
+      window.MS_WEBVIEW_THEME.register(frame,'constraint');
+      prepareFrame(frame);
+    }
     if(data.type==='theme' && ['light','dark'].includes(data.theme))frame.closest('.constraint-inline-card').dataset.theme=data.theme;
     if(data.type==='resize' && Number.isFinite(data.height) && data.height>0 && data.height<20000)frame.style.height=Math.ceil(data.height)+'px';
     if(data.type==='draft' && typeof data.text==='string'){

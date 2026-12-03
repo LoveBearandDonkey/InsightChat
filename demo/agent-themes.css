@@ -33,10 +33,14 @@
 }
 .agent-client[data-theme='dark'], .agent-mcp-dialog[data-theme='dark'], .agent-trial-dialog[data-theme='dark'], :root[data-agent-theme='chase'] {
   --agent-color-scheme: dark;
+  --agent-window-border: rgb(173 189 238 / 17%);
+  --agent-window-border-inactive: rgb(173 189 238 / 9%);
   --agent-input-gradient: linear-gradient(90deg, color-mix(in srgb, var(--brand-blue) 60%, var(--surface-1)), color-mix(in srgb, var(--brand-purple) 60%, var(--surface-1)));
 }
 .agent-client[data-theme='light'], .agent-mcp-dialog[data-theme='light'], .agent-trial-dialog[data-theme='light'], :root[data-agent-theme='calc'], :root[data-agent-theme='infinite'] {
   --agent-color-scheme: light;
+  --agent-window-border: rgb(39 64 100 / 20%);
+  --agent-window-border-inactive: rgb(39 64 100 / 11%);
   --button-secondary-bg: color-mix(in srgb, var(--surface-1) 92%, var(--surface-2));
   --agent-window-shadow: inset 0 1px 0 rgb(255 255 255 / 65%), 0 10px 28px rgb(16 39 75 / 18%), 0 28px 72px rgb(16 39 75 / 15%);
   --agent-window-shadow-inactive: inset 0 1px 0 rgb(255 255 255 / 65%), 0 7px 18px rgb(16 39 75 / 11%), 0 20px 48px rgb(16 39 75 / 10%);

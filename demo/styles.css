@@ -44,9 +44,9 @@ dialog{color:var(--text);background:#252526;border:1px solid #454545;border-radi
 .breadcrumb-webview{display:flex;align-items:center;gap:4px;min-width:0;height:20px;padding:0 5px;border:1px solid var(--vscode-widget-border);border-radius:4px;background:var(--panel);color:var(--muted);font-size:12px}
 .breadcrumb-webview .codicon{flex:none;color:inherit}
 .breadcrumb-webview-address{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#reloadWebview{flex:none;width:20px;height:20px}
+.webview-reload{display:grid;place-items:center;width:24px;height:24px;padding:0;flex:none;border:0;border-radius:4px;background:transparent;color:inherit}
 
-#chatPanel .wzh-chat-viz-card--code,#editorWebviews .wzh-code-review{
+.ide .wzh-chat-viz-card--code,.ide #editorWebviews .wzh-code-review{
   --foreground:var(--text);--foreground-secondary:var(--muted);--foreground-muted:var(--muted);
   --surface-1:var(--panel);--surface-2:var(--bg);--ide-frame-pane-bg:var(--bg);
   --brand-accent:var(--vscode-textLink-foreground,#4daafc);--divider-weak:var(--border);
@@ -73,31 +73,33 @@ dialog{color:var(--text);background:#252526;border:1px solid #454545;border-radi
 .chat-table-scroll tbody th{font-weight:400}
 
 /* VS Code conversation topics and message bubbles. */
-#chatPanel>.chat-messages,#chatPanel>.interactive-input-part{width:100%;max-width:960px;align-self:center}
-#chatPanel>.interactive-input-part{padding-inline:20px;padding-bottom:16px}
+#chatMessages,.interactive-input-part{width:100%;max-width:960px;align-self:center}
+.interactive-input-part{padding-inline:20px;padding-bottom:16px}
 #chatStop img{display:block;filter:invert(1)}
-#chatPanel .chat-context-row:has(>.context-chip[hidden]){display:none}
-#chatPanel .attach-context{flex-shrink:0;justify-content:center;width:24px;height:24px;padding:0}
-#chatPanel .chat-context-row>.context-chip{min-width:0;max-width:100%;margin:0}
+.interactive-input-part .chat-context-row:has(>.context-chip[hidden]){display:none}
+.interactive-input-part .attach-context{flex-shrink:0;justify-content:center;width:24px;height:24px;padding:0}
+.interactive-input-part .chat-context-row>.context-chip{min-width:0;max-width:100%;margin:0}
 .chat-quick-actions{display:flex;align-items:center;gap:4px;margin-bottom:8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .chat-quick-actions::-webkit-scrollbar{display:none}
 .chat-quick-actions.has-overflow-right{mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent)}
 .chat-quick-action{flex:none;min-height:28px;padding:4px 8px;border:1px solid var(--vscode-widget-border);border-radius:999px;background:var(--bg);color:var(--text);font-size:12px;line-height:16px;text-align:left;white-space:nowrap}
-.chat-quick-action:hover,#chatPanel .attach-context:hover{background:color-mix(in srgb,var(--blue) 14%,var(--bg))}
-#chatPanel :is(.chat-quick-action,.attach-context):focus-visible{outline:1px solid var(--blue);outline-offset:2px}
-#chatPanel .chat-quick-action:focus-visible{outline-offset:-2px}
+.chat-quick-action:hover,.interactive-input-part .attach-context:hover{background:color-mix(in srgb,var(--blue) 14%,var(--bg))}
+.interactive-input-part :is(.chat-quick-action,.attach-context):focus-visible{outline:1px solid var(--blue);outline-offset:2px}
+.interactive-input-part .chat-quick-action:focus-visible{outline-offset:-2px}
 #chatPanel .chat-view-title{min-width:0;flex:1}
 #chatTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #chatPanel .chat-view-title>.codicon,#chatPanel .chat-heading-actions{flex-shrink:0}
-#chatMessages>.interactive-item-container{padding:10px 16px}
-#chatMessages>.interactive-item-container.interactive-response{padding-inline:20px}
-#chatMessages>.interactive-request{background:transparent;border:0}
-#chatMessages .interactive-item-container>.value{min-width:0}
-#chatMessages .interactive-item-container>.value,#chatPanel #chatInput{font-size:12px}
-#chatMessages .interactive-request>.value{align-self:flex-end;width:fit-content;max-width:calc(100% - 32px);padding:12px 14px;border:1px solid #ffffff0d;border-radius:10px;background:#2a2a2b}
-#chatMessages .interactive-response>.header{min-height:20px;margin-bottom:6px}
-#chatMessages .thinking-complete{display:inline-flex;align-items:center;gap:5px;color:#888;font-size:12px;font-weight:400}
-#chatMessages .thinking-complete>.codicon{font-size:12px}
+#chatPanel #chatMessages>.interactive-item-container{padding:10px 16px}
+#chatPanel #chatMessages>.interactive-item-container.interactive-response{padding-inline:20px}
+#chatPanel #chatMessages>.interactive-request{background:transparent;border:0}
+#chatPanel #chatMessages .interactive-item-container>.value{min-width:0}
+#chatPanel #chatMessages .interactive-item-container>.value,#chatInput{font-size:12px}
+#chatPanel #chatMessages .interactive-request>.value{align-self:flex-end;width:fit-content;max-width:calc(100% - 32px);padding:12px 14px;border:1px solid #ffffff0d;border-radius:10px;background:#2a2a2b}
+#chatPanel #chatMessages .interactive-response>.header{min-height:20px;margin-bottom:6px}
+#chatPanel #chatMessages .thinking-complete{display:inline-flex;align-items:center;gap:5px;color:#888;font-size:12px;font-weight:400}
+#chatPanel #chatMessages .thinking-complete>.codicon{font-size:12px}
 #chatMessages :is(a[data-mindspeed-result],a[data-action="fsdp-map"],a[data-action="inference-view"]){display:inline-flex;align-items:center;gap:6px;color:#4daafc;text-decoration:none}
 #chatMessages :is(a[data-mindspeed-result],a[data-action="fsdp-map"],a[data-action="inference-view"]):hover{color:#75beff;text-decoration:none}
 #chatMessages :is(a[data-mindspeed-result],a[data-action="fsdp-map"],a[data-action="inference-view"])>.codicon{font-size:14px}
+
+.ide #chatMessages .agent-chat-only{display:none}

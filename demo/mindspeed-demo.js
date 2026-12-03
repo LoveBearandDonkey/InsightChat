@@ -39,14 +39,16 @@
     }
     throw new Error('未连接到 MindSpeed MCP 后端。请在 InsightChat 目录运行 node demo/server.cjs，并确认 http://127.0.0.1:2027/demo/ 可以访问');
   }
-  $('chatPanel').addEventListener('click',event=>{
+  function handleChatClick(event){
     if(event.target.closest('[data-action="start"],.suggestion-start')){
       event.preventDefault();event.stopImmediatePropagation();
-      $('chatInput').value=prompt;$('chatInput').dispatchEvent(new Event('input'));$('chatInput').focus();
+      window.MS_DEMO.fillChat(prompt);
     }
     const link=event.target.closest('[data-mindspeed-result]');
     if(link){event.preventDefault();window.MS_DEMO.openMindspeed(link.dataset.mindspeedResult,link.href);}
-  },true);
+  }
+  $('chatMessages').addEventListener('click',handleChatClick,true);
+  $('chatQuickActions').addEventListener('click',handleChatClick,true);
   $('chatForm').addEventListener('submit',event=>{
     const question=$('chatInput').value.trim();
     if(!/MindSpeed|当前.*配置|配置.*校验|校验.*配置|检查.*配置/i.test(question))return;

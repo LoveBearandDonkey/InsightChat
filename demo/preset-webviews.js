@@ -26,12 +26,13 @@
   // frames can inherit. Sandboxing a same-origin srcdoc would isolate each graph.
   const bootstrap = 'data:text/html;charset=utf-8,' + encodeURIComponent(`
     <script>
-      addEventListener('message', event => {
+      addEventListener('message', function loadPage(event) {
         if (event.source !== parent || typeof event.data !== 'string') return;
+        removeEventListener('message', loadPage);
         document.open();
         document.write(event.data);
         document.close();
-      }, { once: true });
+      });
     </script>
   `);
 
@@ -107,6 +108,7 @@
 
       const embedded = html
         .replace(endOfDocument, `<script src="${scrollbarScript}" data-scrollbars="${scrollbars}"></script>
+        ${window.MS_WEBVIEW_THEME.script(scrollbars==='training'?'timeline':'precision')}
         <script>addEventListener('DOMContentLoaded', () => {
           parent.postMessage('${readyMessage}', '*');
         }, { once: true });</script></body></html>`);
@@ -119,6 +121,7 @@
           once: true, signal: load.signal,
         });
         frame.src = bootstrap;
+        window.MS_WEBVIEW_THEME.register(frame,scrollbars==='training'?'timeline':'precision');
         view.append(frame);
       });
       frame.classList.remove('is-loading');

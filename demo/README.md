@@ -65,20 +65,20 @@ VS Code 工程树将 `01_…` 至 `06_…` 六组样本放在 `ConfigTest/` 下�
 - 原生聊天区结构：文件上下文附件、用户/回答区域、可折叠工具调用、复制/反馈操作、Agent/Auto 选择器、发送按钮的禁用/启用态及执行中的停止按钮。
 - 工程树、聊天区和终端支持拖动分隔线调整大小。
 - 两个独立应用窗口：VS Code 保留原生 Copilot 对话；msAgent 首屏默认打开并位于 VS Code 后方，右侧露出 20px，两窗上下对齐。msAgent 默认宽度优先增至 1560px，并受 IDE 初始宽度及桌面边界约束。点击露出的窗口边缘、桌面图标或任务栏即可将 msAgent 切到前台。窗口可独立拖动、缩放、最大化、最小化、恢复和切换前后层级。
-- msAgent 左上角胶囊切换 **GUI / TUI**。GUI 使用 240px 左侧主题列表、中间对话与默认展开的右侧预览，首次显示 S1 已有 demo 截图。对话栏最小宽度为 380px，拖拽预览分隔条也保留此下限。预览初始宽度为对话的 2 倍，拖动或键盘调整时预览保持不窄于对话区，缩放窗口后沿用比例。软件默认宽度最大 1800px，并随桌面空间收缩、居中摆放；导航与预览的滚动条使用和对话栏一致的细轨道、主题分割线色滑块与透明底。切换主题保留预览展开状态，并恢复各主题自己的截图标签；手动关闭后保持关闭。TUI 使用终端式文本交互。两种形态共用同一主题、消息与任务，切换不会重新执行。
-- msAgent 外壳复用 InsightChat 的底板渐变、92% 透明混色和 blur(8px)。对话区使用 `app/pages/chat.html` 的 `wzh-chat-*` 组件结构、图标和 `app/chat.css` 第 [7] 节原始样式：欢迎点阵与引导卡、整宽问题卡片、无头像的回答、复制/反馈、证据卡、回到底部、上下文标签、透明 textarea 与高亮层、渐变输入框、工具栏和发送/清空按钮。标题和任务数据接回现有主题逻辑，模型/Agent 工具栏展示当前状态，语音入口暂未启用。旧的对话区样式已移除；宿主适配仅负责窗口布局、14px/12px 字号、资源路径、选择器作用域和更清晰的中性分割线。预览仍沿用向两侧展开的 320ms 动效。
+- msAgent 左上角切换 **GUI / TUI**。GUI 的左栏列出与 VS Code 相同的对话历史，支持搜索。中间沿用 InsightChat 助手的点阵欢迎区、引导卡、问题卡、回答操作和输入框，读取与 VS Code 相同的消息、文件附件、快捷提问和草稿。右侧默认展开，依次显示 **页签栏、地址栏、嵌入区**，两个窗口均可在地址栏重新加载当前页。可拖动分隔条调整宽度，或用方向键切换页签、Delete 关闭当前页签。TUI 以文本显示同一会话。
+- msAgent 外壳复用 InsightChat 的窗口与主题样式。当前对话和 Webview 由两个窗口共用，回答中的工作台链接在当前窗口打开。支持状态保留 DOM 移动的浏览器会在切换窗口时延续已打开页面的交互状态。
 - msAgent 支持 [MS Tools Design System](https://github.com/LoveBearandDonkey/MS-Tools-DesignSystem) 中的 **计算 / 新无限 / 追光**，首次默认 **计算**。顶栏月亮/太阳图标按钮按“计算 → 新无限 → 追光”循环，悬停显示当前主题，记住手动选择。`?agentTheme=calc|infinite|chase` 可指定客户端主题；不改变 VS Code 或桌面壁纸。
-- 主题同时覆盖客户端、GUI/TUI、MCP/验证弹窗和右侧内置任务预览。品牌色、表面色、正文/说明文字、气泡、输入渐变描边、边框与交互透明档遵循共享设计规范，Demo 从本地主题 CSS 加载对应 token。
-- msAgent 正文与主要操作默认 14px，标签、元数据和辅助说明使用 12px，窄窗口也不缩到 12px 以下。侧栏除选中主题和快捷键提示外统一使用一级文字色；新主题快捷键以独立的 Ctrl、N 按键标签呈现，不显示静态“星河项目”。对话区外框及标题分隔使用本地主题的 `--divider-weak`。TUI 字符大字在窄窗口内可横向滚动；任务预览使用同一字号与主题规则，IDE 保持原有样式。终端渐变由品牌色派生，说明文字使用二级文字色，placeholder 只用于输入占位（侧栏搜索按一级文字色要求处理）；内存容量图沿用[设计系统的内存色板](https://github.com/LoveBearandDonkey/MS-Tools-DesignSystem/blob/HEAD/components/palettes/spec.md)。
+- msAgent 的历史、对话区、输入区和右侧导航跟随客户端主题。精度对齐、训练结构与时序（包含模型结构图）、MindSpeed 工作台、约束卡片、FSDP 策略地图、推理部署评估与硬件画像、内置配置任务随客户端切换深浅模式。只支持两套配色的页面将计算和新无限映射为浅色，将追光映射为深色。返回 VS Code 后恢复嵌入页原主题。演示设置中的任意外部 URL 由目标页面决定主题。
+- msAgent 的外壳沿用本地主题的字号和语义色。msAgent 对话区沿用 InsightChat 助手的字号和组件，随客户端主题切换文字色、表面色与品牌色。
 - msAgent 侧栏底部依次为 **MCP已就绪 / 设置 / 用户信息**。MCP 状态点与设置齿轮共用居中的 18px 图标列，文字共用左对齐的一列。用户信息使用 24×24 彩色渐变底、白色首字母头像，中心与设置齿轮对齐，用户名与“设置”对齐；示例名称来自 `data.js` 的 `DEMO.user.name`，当前为 LinLan_AscendLab（16 个字符），点击无操作。两者打开同一个 **助手设置** 弹窗：“设置”每次默认选中“通用”；MCP 状态入口默认选中“msAgent MCP → 外部Agent接入”。对外只提供 **1 个 MindStudio MCP**，配置标识 `mindstudio`，演示地址 `http://127.0.0.1:20270/mcp`。状态只表示该入口已开启，不代表外部客户端已连接；关闭后显示“MCP未开启”。“MCP 设置”页用 7 个内部分组管理 40 项工具草案，默认启用任务、训练、性能 3 组共 19 项；各宿主配置始终只有一个 `mindstudio` 条目。领域开关改变工具范围，关闭入口保留能力选择和已有任务。TUI 同样只显示一个 MCP。连接、工具数量及端口均为演示状态。
 - 桌面及任务栏使用 `src/pic/icon/MindStudio.svg`，不额外添加白底。GUI/TUI 胶囊仅显示 `src/pic/icon` 中的鼠标与终端 SVG，保留悬停说明和无障碍名称；侧栏不再显示静态“本地工作区”标签。外部接入列表包含 VS Code、Cursor、Codex、Claude Code、Gemini 和其他宿主；Cursor/Codex 在追光主题下用浅色，在新无限/计算主题下用黑色。Codex 提供单 Server TOML 示例，Claude Code 提供项目 `.mcp.json` 示例，Gemini 按 Gemini CLI 提供 `settings.json` 的 `httpUrl` 配置示例。
 - 助手设置复用 `app/pages/chat.html` 的原始内容、`settings-dialog.css` 和 `settings-skills.css`：保留 **通用 / Agent / Skills / MCP / 知识库**，并在“通用”下方增加 **msAgent MCP**。未对接的启动方式、助手形态、自动锚定、更新、Agent 服务配置、目录导入及服务启停等控制保留入口并禁用；目录采用原项目的只读界面示例，支持查看、筛选和搜索。原始 Skills 添加页保留，导入与目录操作禁用。
 - “msAgent MCP” 使用与 Skills 一致的下划线页签，分为 **外部Agent接入 / MCP 设置**：前者是六种宿主的导航、步骤与可复制配置；后者是服务总开关与地址卡片、Tools 计数和纵向工具分组列表。40 项 tool 的名称和任务级描述保存在本目录 `mcp-tools.js`，按 7 组展示完整清单，可展开查看；计数由清单计算，切换开关保留展开状态。清单仍为规划契约，不代表已实现 MCP 工具。原来的“MCP”分类保留为外部服务目录示例。
 - 助手设置页头不显示额外说明文字，也不为说明预留空行；保留分类标题与 msAgent MCP 状态徽标。
-- 助手设置和受限验证使用**软件窗口内的模态层**，不遮挡桌面、VS Code 或窗口外控制台。助手设置沿用原始 800×600 外框、160px 侧栏、主题渐变背板及圆角内容面板；小窗口受 msAgent 边界约束，内容独立滚动，支持在窗口内拖动标题区，切换分类、宿主或开关不改变外框尺寸。
-- Webview 标签页：内置配置任务页面，或在演示设置中配置允许 iframe 嵌入的 http(s) 页面；提供浏览器打开入口。窗口外的“任务 Webview”仍打开 IDE 内页面；它与独立 msAgent 客户端的右侧预览是不同容器。
+- 助手设置使用软件窗口内的模态层，沿用 800×600 外框、160px 侧栏、主题渐变背板及圆角内容面板。小窗口下内容独立滚动，标题区支持拖动。
+- 配置任务页、MindSpeed 工作台、FSDP 策略地图、推理部署评估、代码变更和预置 Webview 通过同一套页签状态打开。配置任务页可在演示设置中指定允许 iframe 嵌入的 HTTP(S) 地址。
 - 完整 S1 固定演示：64→32 卡四处变化 → DP/EP 分组阻断 → 仅修 EP 的理论 OOM 风险 → 三类内存联动 → A/B 候选 → 仿真测量缺口 → IDE Diff → 保留 → 导出。全程不占卡。支持上一步、切换方案、重置和重演。
-- msAgent 内预置 S1–S6 六段多轮历史对话，共 48 条消息、16 个拓展点，复用 14 张原始 demo PNG。侧栏主题无图标、单行显示；悬浮或键盘聚焦时，气泡上方显示完整标题，下方显示绑定目录、对话相对时间和轮数。点击切换后可直接阅读已有对话。IDE 演示控制台仍为完整 S1 与 S2–S6 场景入口。
+- 对话历史包含训练配置检查、训练加速与显存寻优、推理性能仿真、训练配置容量预估和五轮 MindSpeed 配置约束对话。两个窗口共用新增会话与当前选中项。
 - 演示设置可修改工程名、文件路径/内容与 Webview URL，保存到浏览器 localStorage。Ctrl+S 保存文件编辑；可恢复初始工程。
 
 ## 故事 1：连续点击即可讲完
@@ -128,10 +128,10 @@ S1–S6 历史分别覆盖缩卡约束/容量、精度可比与映射纠正、OO
 | `s1-evidence.js` | 从场景核验 JSON 提取的构造输入、版本、规则结果和容量分项 |
 | `app.js` | 文件编辑、对话回放、状态、Diff、导出和 Webview 容器 |
 | `editor.js` | 本地 Monaco 生命周期、模型、编辑事件、源码定位和 Diff 集成 |
-| `agent-history.js` / `agent-history.css` | 六个构造历史及历史/截图预览的宿主适配 |
+| `agent-history.css` | msAgent 历史列表和 Webview 页签、地址栏样式 |
 | `reuse-catalog.js` / `assets/reuse/manifest.json` | 14 张原图的来源、规划映射及 SHA-256；截图不依赖外部仓库运行 |
 | `agent-client.js` / `agent-client.css` | 独立 msAgent 的主题、GUI/TUI、预览、MCP 配置及演示任务 |
-| `agent-conversation.js` / `agent-conversation.css` | InsightChat 对话组件到 msAgent ID 与任务状态的映射、宿主布局及分割线适配 |
+| `agent-conversation.js` / `agent-conversation.css` | msAgent 对话外壳及共享对话区、输入区的宿主样式 |
 | `agent-settings.js` / `agent-settings.css` | 助手设置的宿主适配、禁用入口及 msAgent MCP 双页签 |
 | `mcp-tools.js` | 随 demo 保存的 40 项示例 tool 名称、分组和任务级描述 |
 | `vendor/insight-settings/` | 原始助手设置模板、目录只读快照及限定客户端作用域的原始样式 |
@@ -195,7 +195,7 @@ S1–S6 的固定脚本与构造历史均保存在本目录。S1 默认保留 ID
 
 ## 2026-11-12 · S1 历史对话打磨
 
-`index.html` 加载的 `agent-history.js` 是 msAgent 六主题历史；`s1.js` 是 IDE 逐步演示，两者分别维护。本轮只打磨历史 S1 的四轮回答。每轮回答上方提供 3–4 步可折叠的演示调用记录，复用 `app/pages/chat.html` 对应 `wzh-chat-think-*` 的竖轨、节点及收起样式，不显示虚构耗时。
+当时的六主题历史保存在 `agent-history.js`，`s1.js` 用于 IDE 逐步演示。当前 Demo 已改为共用 VS Code 的历史与对话。本轮只打磨历史 S1 的四轮回答。每轮回答上方提供 3–4 步可折叠的演示调用记录，复用 `app/pages/chat.html` 对应 `wzh-chat-think-*` 的竖轨、节点及收起样式，不显示虚构耗时。
 
 映射规划《六个故事与 Demo》S1 与《产品架构与接入》：统一服务 `mindstudio`，`training` / `task` 为内部分组。工具名与 `mcp-tools.js` 一致；`resolve_training_config` / `check_training_config` 对应本仓 `MindSpeed/`，方案规划与仿真前提对应 `MindStudio Training Tools/TinkerREADME.md`，产物关联/读取对应 `MindStudio Agent/` 的拟议任务职责。20 个产品目录按职责选择，本故事不调用其余诊断/推理/算子能力；不将目录逐个虚构成独立 MCP。所有步骤均为构造历史，不是真实调用。
 
