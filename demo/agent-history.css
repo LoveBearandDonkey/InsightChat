@@ -12,16 +12,21 @@
   color-scheme:inherit;
   background:var(--surface-1);
 }
-.agent-client .agent-preview-content{background:var(--surface-1);overflow:hidden}
+.agent-client :is(.agent-preview-address,.agent-preview-content),
+.agent-preview-content :is(.webview-wrap,iframe,.webview-status){background:var(--surface-1)}
+.agent-client .agent-preview-content{overflow:hidden}
+.agent-preview-content .webview-status{color:var(--foreground)}
+#agentPreviewClose{position:relative}
+#agentPreviewClose::before{content:"";position:absolute;inset-block:0;inset-inline-start:-4px;margin-block:auto;width:1px;height:16px;background:var(--divider-strong);pointer-events:none}
 .agent-client .agent-preview-tab{display:flex;align-items:center;min-width:0;flex:none;border-radius:6px;color:var(--foreground-secondary)}
 .agent-client .agent-preview-tab.is-selected{background:var(--agent-accent-tint);color:var(--brand-blue)}
 .agent-client .agent-preview-tab>[role=tab]{display:block;min-width:0;max-width:210px;padding:4px 5px 4px 9px;border:0;background:transparent;color:inherit;font:var(--agent-font-caption)/1.6 var(--font-sans);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .agent-client .agent-preview-tab>[data-preview-close]{display:grid;place-items:center;width:22px;height:22px;margin-right:3px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit;flex:none}
 .agent-client .agent-preview-tab>[data-preview-close]>.codicon{font-size:12px}
-.agent-preview-tab>button:hover,.webview-reload:hover{background:var(--state-hover)}
-.agent-preview-tab>button:focus-visible,.webview-reload:focus-visible{outline:2px solid var(--brand-blue);outline-offset:-2px}
-.agent-preview-address{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 8px 0 16px;border-block:1px solid var(--divider-weak);color:var(--foreground-secondary);background:var(--surface-2)}
-.agent-webview-address-text{flex:1;min-width:0;font:var(--agent-font-caption)/16px var(--font-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;user-select:text}
+.agent-preview-tab>button:hover{background:var(--state-hover)}
+.agent-preview-tab>button:focus-visible{outline:2px solid var(--brand-blue);outline-offset:-2px}
+.agent-preview-address{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 8px;color:var(--foreground-secondary)}
+.agent-preview-address .webview-address-text{font:var(--agent-font-caption)/16px var(--font-mono)}
 @container agent-window (max-width:760px){.agent-client .agent-topics>nav>button{padding-inline:5px}}
 @supports selector(::-webkit-scrollbar){
   .agent-client .wzh-settings-dialog :is(.wzh-settings-nav,.wzh-skills-tabs),

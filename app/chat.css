@@ -6074,15 +6074,12 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
 
     /* ── 思考过程 ─────────────────────────────────────────────────────── */
     .wzh-chat-think { align-self: stretch; display: flex; flex-direction: column; }
-    /* 折叠条:只有思考结束后才出现("思考完成 2m36s ›")。思考进行中不显示——
-       进行中的整体计时挂在最后一个节点的标题上,不必再顶一行重复的总时长。 */
     .wzh-chat-think-head {
-      display: none; align-items: center; gap: 6px;
+      display: inline-flex; align-items: center; gap: 6px;
       padding: 0; border: none; background: none; cursor: pointer;
       font: inherit; color: var(--foreground-muted);
       align-self: flex-start;
     }
-    .wzh-chat-think-head { display: inline-flex; }
     .wzh-chat-think-head-label,
     .wzh-chat-think-head-time { font-size: 14px; }
     .wzh-chat-think-head-time { font-variant-numeric: tabular-nums; }
@@ -6095,22 +6092,49 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
     .wzh-chat-think.is-collapsed .wzh-chat-think-head svg { transform: rotate(0); }
     /* 收起之后这一行就是思考过程在版面上的全部,下面直接接正式回答 */
     .wzh-chat-think.is-done.is-collapsed { margin-bottom: 12px; }
-    .wzh-chat-think.is-collapsed .wzh-chat-think-body { display: none; }
+    .wzh-chat-think.is-collapsed .wzh-chat-think-body { margin-bottom: 0; }
+    .wzh-chat-think.is-collapsed :is(.wzh-chat-think-plan, .wzh-chat-think-steps) { display: none; }
 
-
-    /* 左侧竖轨:一条贯穿所有节点的细线,节点圆点压在线上 */
     .wzh-chat-think-body {
+      display: flex; flex-direction: column; gap: 16px;
+      margin-bottom: 16px;
+    }
+    .wzh-chat-think-leading { display: flex; flex-direction: column; }
+    .wzh-chat-think-plan { margin: 10px 0 0 18px; }
+    .wzh-chat-think-steps {
       position: relative;
       padding-left: 18px;
-      margin-top: 10px;    /* 与上面常驻的折叠条隔开 */
-      margin-bottom: 16px; /* 与下面的正式回答留出一档间距 */
       display: flex; flex-direction: column; gap: 16px;
     }
-    .wzh-chat-think-body::before {
-      content: ''; position: absolute; left: 3.5px; top: 5px; bottom: 5px;
-      width: 1px; background: var(--divider-strong);
+    /* 首节点和后续节点各自绘制竖轨，滚动时跟随所属节点。 */
+    .wzh-chat-think-plan::before, .wzh-chat-think-steps::before {
+      content: ''; position: absolute; width: 1px; background: var(--divider-strong);
     }
+    .wzh-chat-think-plan::before { left: -14.5px; top: 5px; bottom: 0; }
+    .wzh-chat-think-steps::before { left: 3.5px; top: -16px; bottom: 5px; }
     .wzh-chat-think-node { position: relative; }
+    .wzh-chat-plan-frame {
+      display: block;
+      width: min(100%, 380px);
+      height: auto;
+      aspect-ratio: 380 / 200;
+      border: 0;
+    }
+    @media (min-height: 960px) {
+      .wzh-chat-think:not(.is-done) .wzh-chat-think-leading {
+        position: sticky;
+        top: var(--wzh-chat-plan-top, 0px);
+        z-index: 4;
+        background: var(--surface-1);
+      }
+      .wzh-chat-think:not(.is-done) .wzh-chat-think-leading::before {
+        content: '';
+        position: absolute;
+        inset: -8px 0 0;
+        z-index: -1;
+        background: inherit;
+      }
+    }
     /* 圆点只表达进度状态:进行中是蓝色,这一步跑完转成绿色。
        节点是 thinking 还是 usetool 由标题交代,不再另外用颜色区分。 */
     .wzh-chat-think-dot {
@@ -6181,7 +6205,7 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
     .wzh-chat-answer code { color: var(--foreground); }
 
     /* 回答中的横向可视化入口：它是正文证据的延伸，不使用欢迎页大卡片的视觉重量。 */
-    /* 展开后的右栏：标题与图表来源留在宿主侧，iframe 只承载 v15 原页面的图表模块。 */
+    /* 展开后的右栏由宿主管理页签，iframe 承载对应的可视化内容。 */
     .wzh-chat-viz-pane {
       grid-column: 3; grid-row: 1 / 4;
       min-width: 0; min-height: 0;

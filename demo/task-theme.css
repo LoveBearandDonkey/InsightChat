@@ -1,5 +1,5 @@
 /* Shared theme for the task page and the evidence view in msAgent. */
-:is(:root[data-agent-theme],.agent-client [data-demo-view="@s1"]){font:var(--agent-font-body)/1.7 var(--font-sans);color:var(--foreground);background:var(--surface-2);color-scheme:var(--agent-color-scheme)}
+:is(:root[data-agent-theme],.agent-client [data-demo-view="@s1"]){font:var(--agent-font-body)/1.7 var(--font-sans);color:var(--foreground);background:var(--surface-1);color-scheme:var(--agent-color-scheme)}
 :is(:root[data-agent-theme],.agent-client [data-demo-view="@s1"]) .s1-view{color:var(--foreground);font-size:var(--agent-font-body)}
 :is(:root[data-agent-theme],.agent-client [data-demo-view="@s1"]) .s1-view :is(h1,h2,h3){color:var(--foreground)}
 :is(:root[data-agent-theme],.agent-client [data-demo-view="@s1"]) :is(button,input,select,textarea){font:inherit}

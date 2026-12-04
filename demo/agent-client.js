@@ -245,7 +245,7 @@
     if(!selected)host.openWebview('@task');
   }
   function renderPreview(){
-    const {tabs,selected,address,displayAddress}=host.webviewState();
+    const {tabs,selected}=host.webviewState();
     const tablist=$('agentPreviewTabs'),bar=$('agentPreviewAddress'),panel=$('agentPreviewContent');
     const markup=tabs.map(({id,title},index)=>{
       const active=id===selected;
@@ -255,9 +255,7 @@
     const active=tablist.querySelector('[aria-selected="true"]');
     if(active)panel.setAttribute('aria-labelledby',active.id);else panel.removeAttribute('aria-labelledby');
     bar.hidden=!active;
-    const addressText=displayAddress||active?.textContent||'';
-    const renderedAddress=icon(address?'link':'file')+'<span class="agent-webview-address-text" title="'+esc(address||addressText)+'">'+esc(addressText)+'</span><button type="button" class="webview-reload" aria-label="重新加载" title="重新加载">'+icon('refresh')+'</button>';
-    if(bar.dataset.markup!==renderedAddress){bar.dataset.markup=renderedAddress;bar.innerHTML=renderedAddress;}
+    if(active)host.renderWebviewAddress(bar,selected);
   }
   function updateMcpStatus(){const status=$('agentMcpStatus');status.innerHTML='<i aria-hidden="true"></i><span>'+(providerEnabled?'MCP已就绪':'MCP未开启')+'</span>';status.classList.toggle('is-disconnected',!providerEnabled);status.title=(providerEnabled?'MindStudio MCP 服务已就绪，等待客户端接入':'MindStudio MCP 服务未开启')+'（演示状态）';settingsView.ready(providerEnabled);updateTuiServices();}
   function openSettings(section='general',tab='provider'){mcpTab=tab;settingsView.show(section);settingsView.ready(providerEnabled);openDialog(modal);settingsView.center();modal.querySelector('[data-settings-section="'+section+'"]')?.focus();}
@@ -382,7 +380,6 @@
     const index=e.key==='Home'?0:e.key==='End'?buttons.length-1:(buttons.indexOf(e.target)+(e.key==='ArrowRight'?1:buttons.length-1))%buttons.length;
     buttons[index].click();
   });
-  $('agentPreviewAddress').onclick=e=>{if(e.target.closest('button')){host.reloadWebview(host.webviewState().selected);$('agentPreviewAddress').querySelector('button')?.focus();}};
   $('agentTopicMenu').onclick=()=>{
     if(frame.classList.contains('is-sidebar-collapsed'))setSidebarCollapsed(false);
     $('agentTopicSearch').hidden=false;$('agentTopicSearch').focus();

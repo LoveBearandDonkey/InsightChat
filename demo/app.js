@@ -117,24 +117,79 @@
     try { displayAddress=decodeURI(displayAddress); } catch {}
     return {address:url.href,displayAddress};
   }
-  function renderWebviewBreadcrumb(source,tab) {
-    const {address,displayAddress}=webviewAddress(source);
-    const bar=$('breadcrumbs');
-    const restoreFocus=document.activeElement===$('reloadWebview');
-    const addressText=displayAddress||label(tab);
-    bar.innerHTML=`<div class="breadcrumb-webview" title="${esc(address||addressText)}">${icon(address?'link':'file')}<span class="breadcrumb-webview-address">${esc(addressText)}</span></div><button id="reloadWebview" type="button" class="icon-btn webview-reload" title="重新加载" aria-label="重新加载">${icon('refresh')}</button>`;
-    $('reloadWebview').onclick=()=>reloadWebview(tab);
-    if(restoreFocus)$('reloadWebview').focus({preventScroll:true});
+  const webviewHistory = new WeakMap();
+  function findWebview(tab) {
+    return [...webviews.children].find(pane=>pane.dataset.demoView===tab);
   }
-  function setInteractiveWebviewAddress(view, source) {
-    if (view.dataset.pageUrl===source) return;
+  function renderWebviewAddress(bar, tab, view=findWebview(tab)) {
+    if (!tab) return;
+    if (!bar.querySelector('.webview-address-text')) {
+      bar.innerHTML=`<div class="webview-address-actions" role="group" aria-label="网页导航">
+        <button type="button" class="webview-address-button" data-webview-nav="back" aria-label="后退" title="后退">${icon('arrow-left')}</button>
+        <button type="button" class="webview-address-button" data-webview-nav="forward" aria-label="前进" title="前进">${icon('arrow-right')}</button>
+        <button type="button" class="webview-address-button webview-reload" data-webview-nav="reload"${bar===$('breadcrumbs')?' id="reloadWebview"':''} aria-label="刷新" title="刷新">${icon('refresh')}</button>
+      </div><span class="webview-address-text"></span>`;
+    }
+    const {address,displayAddress}=webviewAddress(view?.dataset.pageUrl);
+    const text=bar.querySelector('.webview-address-text');
+    text.textContent=displayAddress||label(tab);
+    text.title=address||text.textContent;
+    const [back,forward,reload]=bar.querySelectorAll('[data-webview-nav]');
+    const focused=bar.contains(document.activeElement) ? document.activeElement : null;
+    const history=webviewHistory.get(view);
+    back.disabled=!history || history.index===0;
+    forward.disabled=!history || history.index===history.entries.length-1;
+    if (focused?.disabled) [back,forward,reload].find(button=>!button.disabled).focus({preventScroll:true});
+    bar.onclick=event=>{
+      const action=event.target.closest('[data-webview-nav]')?.dataset.webviewNav;
+      if (action==='reload') reloadWebview(tab);
+      else if (action) moveWebviewHistory(view,action);
+    };
+  }
+  function setInteractiveWebviewAddress(view, source, entry) {
+    let history=webviewHistory.get(view);
+    if (entry && !history) webviewHistory.set(view,history={entries:[],index:-1});
+    const added=entry && history.entries[history.index]!==entry;
+    if (added) {
+      history.entries.splice(++history.index,Infinity,entry);
+    }
+    if (view.dataset.pageUrl===source && !added) return;
     view.dataset.pageUrl=source;
     if (visibleWebview()===view.dataset.demoView) updateWebviewChrome();
   }
+  function trackWebviewLocation(frame, view) {
+    frame.addEventListener('load',()=>{
+      const doc=frame.contentDocument;
+      if (!doc || !/^(https?|file):/.test(doc.URL)) return;
+      const read=()=>{
+        if (!frame.isConnected || frame.contentDocument!==doc) return;
+        const route=view.dataset.demoView==='@inference' && online.modelingRoute(doc.URL);
+        setInteractiveWebviewAddress(view,doc.URL,route?.url||doc.URL);
+      };
+      const win=doc.defaultView;
+      if (!win) return;
+      if (win.navigation) win.navigation.addEventListener('currententrychange',read);
+      else win.addEventListener('hashchange',read);
+      read();
+    });
+  }
+  function moveWebviewHistory(view, direction) {
+    const history=webviewHistory.get(view);
+    if (!history) return;
+    const index=history.index+(direction==='back'?-1:1);
+    const entry=history.entries[index];
+    if (!entry) return;
+    history.index=index;
+    const iframe=view.querySelector('iframe');
+    const route=view.dataset.demoView==='@inference' && online.modelingRoute(entry);
+    if (route && iframe.dataset.source==='online') mountInference(iframe,route);
+    else iframe.src=route ? route.fallback : entry;
+    updateWebviewChrome();
+  }
   function updateWebviewChrome() {
     const tab=visibleWebview();
-    const view=[...webviews.children].find(pane=>pane.dataset.demoView===tab);
-    if (!agentHost && tab) renderWebviewBreadcrumb(view?.dataset.pageUrl,tab);
+    const view=findWebview(tab);
+    if (!agentHost && tab) renderWebviewAddress($('breadcrumbs'),tab,view);
     document.dispatchEvent(new Event('msdemo:webviews-changed'));
   }
   function renderWebviews() {
@@ -144,16 +199,25 @@
     updateWebviewChrome();
   }
   function reloadWebview(tab) {
-    const view=[...webviews.children].find(pane=>pane.dataset.demoView===tab);
+    const view=findWebview(tab);
     if (tab==='@inference' && view?.dataset.pageUrl) {
       const iframe=view.querySelector('iframe');
-      const route=online.modelingRoute(view.dataset.pageUrl);
-      if (route) return mountInference(iframe,route);
+      const history=webviewHistory.get(view);
+      const source=history?.entries[history.index]||view.dataset.pageUrl;
+      const route=online.modelingRoute(source);
+      if (route && iframe.dataset.source!=='local') return mountInference(iframe,route);
       if (iframe.dataset.source==='local') {
-        iframe.src=view.dataset.pageUrl;
+        const current=iframe.contentDocument?.URL;
+        if (current && source===(online.modelingRoute(current)?.url||current)) {
+          iframe.contentWindow.location.reload();
+        } else {
+          iframe.src=route ? route.fallback : source;
+        }
         return;
       }
     }
+    const iframe=view?.querySelector('iframe');
+    if (webviewHistory.has(view) && iframe?.contentDocument) return iframe.contentWindow.location.reload();
     view?.remove();
     renderWebviews();
   }
@@ -335,6 +399,7 @@
       view.innerHTML=`<iframe class="mindspeed-webview" title="MindSpeed 配置工作台" src="${esc(url)}" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-popups allow-popups-to-escape-sandbox"></iframe>`;
       const embedded=view.querySelector('iframe');
       webviewTheme.register(embedded,'mindspeed');
+      trackWebviewLocation(embedded,view);
       document.dispatchEvent(new CustomEvent('msi:mindspeed-frame',{detail:{id,frame:embedded}}));
       return;
     }
@@ -355,13 +420,7 @@
       view.innerHTML=`<iframe id="inferenceFrame" class="mindspeed-webview" title="${inference.title}"></iframe>`;
       const iframe=$('inferenceFrame');
       webviewTheme.register(iframe,'inference');
-      iframe.addEventListener('load',()=>{
-        if (iframe.dataset.source!=='local') return;
-        try {
-          const url=iframe.contentWindow.location;
-          if (['http:','https:','file:'].includes(url.protocol)) setInteractiveWebviewAddress(view,url.href);
-        } catch {}
-      });
+      trackWebviewLocation(iframe,view);
       const prepared=nextInferencePage;
       nextInferencePage=undefined;
       mountInference(iframe,{url:inference.url,fallback:inference.frameUrl},prepared);
@@ -397,7 +456,7 @@
     if (!iframe.isConnected || inferenceLoads.get(iframe)!==load) return;
     function mount(source) {
       online.mount(iframe,source,route.fallback,localWebviewSandbox);
-      setInteractiveWebviewAddress(iframe.parentElement,source?route.url:new URL(route.fallback,document.baseURI).href);
+      setInteractiveWebviewAddress(iframe.parentElement,source?route.url:new URL(route.fallback,document.baseURI).href,route.url);
       if (!source && visibleWebview()==='@inference') notify('线上部署评估不可用，已打开随附快照');
     }
     mount(page);
@@ -967,7 +1026,7 @@
   }
   function webviewState(){
     const selected=isWebview(active)?active:lastWebview;
-    const view=[...webviews.children].find(pane=>pane.dataset.demoView===selected);
+    const view=findWebview(selected);
     return {tabs:tabs.filter(isWebview).map(id=>({id,title:label(id)})),selected,...webviewAddress(view?.dataset.pageUrl)};
   }
   window.MS_DEMO=Object.freeze({
@@ -976,7 +1035,7 @@
     openMindspeed:(id,url)=>{if(url)mindspeedViews.set(id,url);openDemoWebview('@mindspeed/'+id);},
     revealSource,reviewDiff:()=>{document.dispatchEvent(new CustomEvent('msi:window-open'));reviewDiff();},
     start:()=>{selectStory('S1');startCheck();},next,exportPackage,chooseCandidate,openEvidence:()=>openDemoWebview('@s1'),
-    setAgentHost,webviewState,openWebview:openDemoWebview,closeWebview:closeTab,reloadWebview,
+    setAgentHost,webviewState,renderWebviewAddress,openWebview:openDemoWebview,closeWebview:closeTab,reloadWebview,
     setAgentTheme:value=>{agentThemeId=value;syncWebviewTheme();},
     chatHistory:chatHistoryEntries,selectChatHistory,
     chatState:()=>({id:chatSessionId,title:chatTopic(),messages,busy,context,taskId:storyState().taskId}),

@@ -935,18 +935,46 @@
     const box = document.createElement('div');
     box.className = 'wzh-chat-think';
     box.innerHTML =
-      '<button class="wzh-chat-think-head" type="button" aria-expanded="false" title="展开/收起思考过程">' +
-        '<span class="wzh-chat-think-head-label">思考中</span>' +
-        '<span class="wzh-chat-think-head-time"></span>' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>' +
-      '</button>' +
-      '<div class="wzh-chat-think-body"></div>';
+      '<div class="wzh-chat-think-body">' +
+        '<div class="wzh-chat-think-leading">' +
+          '<button class="wzh-chat-think-head" type="button" aria-expanded="true" title="展开/收起思考过程">' +
+            '<span class="wzh-chat-think-head-label">思考中</span>' +
+            '<span class="wzh-chat-think-head-time"></span>' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>' +
+          '</button>' +
+        '</div>' +
+        '<div class="wzh-chat-think-steps"></div>' +
+      '</div>';
     container.appendChild(box);
 
-    const bodyEl = box.querySelector('.wzh-chat-think-body');
+    const leading = box.querySelector('.wzh-chat-think-leading');
+    const stepsEl = box.querySelector('.wzh-chat-think-steps');
     const headBtn = box.querySelector('.wzh-chat-think-head');
     const headTimeEl = box.querySelector('.wzh-chat-think-head-time');
     const headLabelEl = box.querySelector('.wzh-chat-think-head-label');
+    const plan = document.createElement('div');
+    plan.className = 'wzh-chat-think-node wzh-chat-think-plan';
+    plan.innerHTML =
+      '<span class="wzh-chat-think-dot" aria-hidden="true"></span>' +
+      '<div class="wzh-chat-think-node-head"><span class="wzh-chat-think-node-title"></span></div>';
+    plan.querySelector('.wzh-chat-think-node-title').textContent = window.MSI_PROFILER_TOPOLOGY.title;
+    const preview = window.MSI_PROFILER_TOPOLOGY.createPreview((trigger) => {
+      openChatVisualization(PROFILER_TOPOLOGY_VISUALIZATION, null, trigger);
+    });
+    plan.appendChild(preview);
+    leading.appendChild(plan);
+    const pinnedQuestion = msgEl?.querySelector('.wzh-chat-qcard.is-pinned');
+    const questionResize = pinnedQuestion && new ResizeObserver(([entry]) => {
+      const height = entry.borderBoxSize[0].blockSize;
+      leading.style.setProperty('--wzh-chat-plan-top', 'calc(' + height + 'px + 8px)');
+    });
+    questionResize?.observe(pinnedQuestion, { box: 'border-box' });
+
+    function completePlan() {
+      questionResize?.disconnect();
+      window.MSI_PROFILER_TOPOLOGY.showCompletedPreview(preview);
+    }
+
     headBtn.addEventListener('click', () => {
       const collapsed = box.classList.toggle('is-collapsed');
       headBtn.setAttribute('aria-expanded', String(!collapsed));
@@ -999,7 +1027,7 @@
           '<div class="wzh-chat-think-node-text"></div>';
         const titleEl = node.querySelector('.wzh-chat-think-node-title');
         titleEl.textContent = c.title || (c.kind === 'usetool' ? '调用工具' : '思考中');
-        bodyEl.appendChild(node);
+        stepsEl.appendChild(node);
         current = {
           el: node,
           titleEl,
@@ -1035,6 +1063,7 @@
       // 整轮被丢弃时(「新建对话」打断)的收场:只停表。DOM 马上就要被整块扔掉,不用补
       // 收束节点、也不用改标题;但秒表是 setInterval,不显式停就会挂在游离节点上一直跑。
       dispose() {
+        questionResize?.disconnect();
         finishNode();
         if (ticker) { clearInterval(ticker); ticker = 0; }
         thinkingActive = false;
@@ -1051,6 +1080,7 @@
         headTimeEl.textContent = fmtDuration(elapsed(startedAt));
         headLabelEl.textContent = '思考已停止';
         box.classList.add('is-done', 'is-collapsed');
+        completePlan();
         headBtn.setAttribute('aria-expanded', 'false');
         thinkingActive = false;
         if (activeThink === api) activeThink = null;
@@ -1068,11 +1098,12 @@
           '<div class="wzh-chat-think-node-head">' +
             '<span class="wzh-chat-think-node-title">思考完成，开始回答：</span>' +
           '</div>';
-        bodyEl.appendChild(last);
+        stepsEl.appendChild(last);
         totalMs = elapsed(startedAt);
         headTimeEl.textContent = fmtDuration(totalMs);
         headLabelEl.textContent = '思考完成';
         box.classList.add('is-done', 'is-collapsed');
+        completePlan();
         headBtn.setAttribute('aria-expanded', 'false');
         thinkingActive = false;
         updateJumpBtn();
@@ -1114,7 +1145,9 @@
 
   // 固定诊断回答与 v15 报告模块之间的语义映射。卡片只负责打开现有图表，
   // 数据和绘制逻辑仍全部来自 v15-report-modules-pto.html。
+  const PROFILER_TOPOLOGY_VISUALIZATION = 'profiler-topology';
   const ANSWER_VISUALIZATIONS = {
+    [PROFILER_TOPOLOGY_VISUALIZATION]: { title: window.MSI_PROFILER_TOPOLOGY.title },
     top1: {
       title: 'Rank 级横向对比',
       desc: '聚焦异常的 Rank 6/7，对齐计算、通信与等待区间',
@@ -1187,6 +1220,9 @@
     if (!tab || !frame) return;
 
     if (trigger) chatVizState.triggers.set(moduleId, trigger);
+    if (trigger && moduleId === PROFILER_TOPOLOGY_VISUALIZATION) {
+      window.MSI_PROFILER_TOPOLOGY.followPreview(frame, trigger);
+    }
     chatVizState.activeModuleId = moduleId;
     chatVizState.trigger = chatVizState.triggers.get(moduleId) || null;
     tabs.querySelectorAll('.wzh-chat-viz-tab').forEach((item) => {
@@ -1208,7 +1244,8 @@
   function createChatVisualizationTab(moduleId, title) {
     const tabs = $('trainChatVizTabs');
     const viewport = $('trainChatVizViewport');
-    const meta = ANSWER_VISUALIZATIONS[moduleId];
+    const isProfilerTopology = moduleId === PROFILER_TOPOLOGY_VISUALIZATION;
+    const meta = isProfilerTopology ? { title: '性能调优规划' } : ANSWER_VISUALIZATIONS[moduleId];
     if (!tabs || !viewport || !meta) return;
 
     const tab = document.createElement('div');
@@ -1250,11 +1287,12 @@
     });
     tabs.appendChild(tab);
 
-    const frame = moduleId === 'code' ? window.MSI_CODE_CHANGE.createCodeChangeView() : document.createElement('iframe');
+    const frame = isProfilerTopology ? window.MSI_PROFILER_TOPOLOGY.createDetail() :
+      moduleId === 'code' ? window.MSI_CODE_CHANGE.createCodeChangeView() : document.createElement('iframe');
     frame.classList.add('wzh-chat-viz-frame');
     frame.dataset.vizModule = moduleId;
     frame.title = title || meta.title;
-    if (moduleId !== 'code') {
+    if (moduleId !== 'code' && !isProfilerTopology) {
       frame.loading = 'lazy';
       frame.src = visualizationFrameSrc(moduleId);
     }

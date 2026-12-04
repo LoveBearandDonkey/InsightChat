@@ -17,8 +17,10 @@
     });
   </script>`;
   let onlineDocumentId = 0;
+  const modelingPages = [assessment, hardware];
+  const modelingSnapshot = url => 'vendor/msmodeling/'+url.pathname.split('/').slice(-2).join('/');
   const knownModelingPage = url => url.origin === base.origin &&
-    [assessment.pathname, hardware.pathname].includes(url.pathname);
+    modelingPages.some(page => page.pathname === url.pathname);
 
   async function read(kind, route, signal) {
     const url = new URL(route);
@@ -82,9 +84,14 @@
   function modelingRoute(relative) {
     if (!URL.canParse(relative, assessment)) return null;
     const url=new URL(relative, assessment);
-    return knownModelingPage(url)
-      ? {url:url.href, fallback:'vendor/msmodeling/'+url.pathname.split('/').at(-1)+url.hash}
-      : null;
+    const page=modelingPages.find(page=>{
+      const snapshot=new URL(modelingSnapshot(page), document.baseURI);
+      return url.origin===page.origin && url.pathname===page.pathname ||
+        url.origin===snapshot.origin && url.pathname===snapshot.pathname;
+    });
+    if (!page) return null;
+    const suffix=url.search+url.hash;
+    return {url:page.href+suffix,fallback:modelingSnapshot(page)+suffix};
   }
 
   window.MS_ONLINE_WEBVIEWS={read,mount,modelingRoute};
