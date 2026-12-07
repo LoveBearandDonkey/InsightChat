@@ -201,6 +201,7 @@
   --foreground:           #E6E6E6;
   --foreground-secondary: #B3B3B3;
   --foreground-muted:     #B3B3B3;
+  --msds-ink-tertiary:     #969696;
   --foreground-disabled:  #808080;
   --foreground-placeholder: #808080;
 
@@ -332,6 +333,7 @@
   --foreground:           #191919;
   --foreground-secondary: #777777;
   --foreground-muted:     #777777;
+  --msds-ink-tertiary:     #6D6D6D;
   --foreground-disabled:  #AEAEAE;
   --foreground-placeholder: #AEAEAE;
 
@@ -367,6 +369,7 @@
   --foreground:             #000000;
   --foreground-secondary:   #4E5865;
   --foreground-muted:       #4E5865;
+  --msds-ink-tertiary:       #626D7C;
   --foreground-placeholder: #8D98AA;
   --foreground-disabled:    #8D98AA;
 
@@ -3969,6 +3972,10 @@ body.pto-is-pane-resizing[data-pto-resize-direction="vertical"] * {
   border-bottom: 0;
 }
 
+html[data-entry-view="overview"] .pto-ide-frame__topbar.pto-ide-frame__standalone-chrome {
+  padding-inline: var(--space-2);
+}
+
 .pto-ide-frame__topbar-left,
 .pto-ide-frame__topbar-center,
 .pto-ide-frame__topbar-right {
@@ -3992,6 +3999,10 @@ body.pto-is-pane-resizing[data-pto-resize-direction="vertical"] * {
 .pto-ide-frame__topbar-right {
   flex: 1 1 0;
   justify-content: flex-end;
+}
+
+html[data-entry-view="overview"] .pto-ide-frame__topbar-right :is(.pto-ide-frame__window-action, .msi-visual-upgrade-entry) {
+  border-radius: var(--radius-md, 8px);
 }
 
 .pto-ide-frame__host-chip {
@@ -5703,6 +5714,7 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
     }
     .wzh-chat-context-chips:has(
       > .wzh-chat-input-bar:is(.is-pop-open, .has-operator-tooltip),
+      .wzh-chat-anchor-pop:not([hidden]),
       .wzh-chat-upload-pop:not([hidden]),
       .wzh-chat-attachment-tooltip:not([hidden])
     ) {
@@ -5724,43 +5736,41 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
       display: inline-flex; align-items: center; gap: 4px;
       padding: 3px 8px;
     }
-    .wzh-chat-code-context { max-width: 300px; }
+    .wzh-chat-code-context { max-width: 300px; padding-left: 12px; }
     .wzh-chat-code-context.is-bound { flex: 0 1 auto; }
-    #trainChatAnchorChip:not([hidden]) + #trainChatCodeContext:not([hidden]) { padding-left: 17px; }
-    #trainChatAnchorChip:not([hidden]) + #trainChatCodeContext.is-bound { padding-left: 12px; }
-    #trainChatAnchorChip:not([hidden]) + #trainChatCodeContext:not([hidden])::before {
+    :is(#trainChatAnchorChip, #trainChatAnchorPlaceholder):not([hidden]) ~ #trainChatCodeContext:not([hidden])::before {
       content: ''; position: absolute; left: 0; top: 50%; height: 12px; transform: translateY(-50%);
       border-left: 1px solid var(--divider-strong);
     }
     .wzh-chat-local-code-add {
       min-width: 0; display: inline-flex; align-items: center; gap: 4px;
       padding: 0; border: 0; background: transparent;
-      color: var(--foreground-muted);
+      color: var(--msds-ink-tertiary);
       font: inherit;
       cursor: pointer;
     }
-    .wzh-chat-local-code-add:hover,
-    .wzh-chat-local-code-add:focus-visible {
-      color: var(--foreground);
-    }
-    .wzh-chat-local-code-add-icon,
-    html[data-entry-view="overview"] .wzh-chat-code-icon {
-      width: 14px; height: 14px; flex-shrink: 0;
-      display: block;
-    }
-    /* 蓝色文件夹的 SVG 留有透明边，放大后与黄色文件夹的可见宽度对齐。 */
-    html[data-entry-view="overview"] #trainChatAnchorChip > img { width: 16px; height: 16px; }
     .wzh-chat-local-code-add-icon {
+      width: 16px; height: 16px; flex-shrink: 0;
+      display: block;
       background: currentColor;
-      mask: url('../src/pic/icon/addfile.svg') center / contain no-repeat;
+      mask: var(--wzh-chat-add-mask) center / contain no-repeat;
     }
+    .wzh-chat-anchor-chip:has(> .wzh-chat-anchor-pop:not([hidden])) {
+      align-self: stretch; overflow: visible;
+    }
+    .wzh-chat-anchor-pop {
+      min-width: 0; width: min(280px, 100%);
+      max-height: min(240px, 40vh); overflow-y: auto; overscroll-behavior: contain;
+    }
+    .wzh-chat-anchor-pop .wzh-chat-agent-pop-title { padding: 4px 8px; }
     .wzh-chat-code-chip {
       position: relative; min-width: 0; max-width: 100%;
       display: inline-flex; align-items: center; gap: 4px;
     }
-    .wzh-chat-code-icon {
-      width: 12px; height: 12px; flex-shrink: 0;
-      display: block;
+    .wzh-chat-code-chip::before {
+      content: ''; width: 16px; height: 16px; flex-shrink: 0;
+      background: var(--foreground);
+      mask: var(--wzh-chat-folder-mask) center / contain no-repeat;
     }
     .wzh-chat-code-path { min-width: 0; flex: 0 1 auto; }
     .wzh-chat-code-popover {
@@ -5785,8 +5795,8 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
       border-color: var(--brand-blue); color: var(--brand-blue);
     }
     .wzh-chat-code-popover-open:focus-visible { outline: 2px solid var(--button-focus-ring); outline-offset: 2px; }
-    .wzh-chat-anchor-chip img {
-      width: 12px; height: 12px; flex-shrink: 0; display: block;
+    #trainChatAnchorChip > img {
+      width: 16px; height: 16px; flex-shrink: 0; display: block;
     }
     .wzh-chat-anchor-chip span {
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;

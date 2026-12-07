@@ -33,7 +33,10 @@ function renderPage(view) {
       ? '<span class="msi-compare-icon" aria-hidden="true"></span>'
       : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.5"></rect><path d="M14 4h7v16h-7z"></path><path d="M14 9h7M14 15h7"></path></svg>',
     __CODE_DIR_LABEL__: overview ? '项目' : '代码',
-    __CODE_DIR_ICON__: overview ? 'localfile.svg' : 'code.svg',
+    __CODE_DIR_ACTION__: overview ? '绑定本地项目' : '代码目录',
+    // Embed masks so they also render when the generated page is opened via file://.
+    __FOLDER_LINE_SVG__: fs.readFileSync(path.join(root, 'src/pic/icon/folder-line.svg')).toString('base64'),
+    __ADDFILE_SVG__: fs.readFileSync(path.join(root, 'src/pic/icon/addfile.svg')).toString('base64'),
   };
   for (const [marker, value] of Object.entries(variants)) html = html.replaceAll(marker, value);
   html = html.replace('  <!-- @overview-script -->', view === 'overview'

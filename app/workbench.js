@@ -126,6 +126,10 @@
   const deletedRanks = new Set();
   const pinnedLaneIds = new Set();
   window.MSI_ANCHOR_NAME = selected.task.name;
+  window.MSI_GET_PROFILING_TASKS = () => ({
+    current: deletedTasks.has(PROF_TASKS.indexOf(selected.task)) ? '' : selected.task.name,
+    names: PROF_TASKS.filter((_, index) => !deletedTasks.has(index)).map((task) => task.name),
+  });
 
   /* ══ 2. 确定性随机:同一个文件名永远画出同一张泳道图 ══════════════ */
   function hashSeed(str) {
@@ -573,6 +577,7 @@
       renderTree();
       renderContentTitle();
     }
+    window.dispatchEvent(new Event('msi:profiling-tasks-changed'));
   }
 
   function selectTask(task) {
@@ -883,8 +888,6 @@
     renderContentTitle();
     syncOverviewTabAvailability();
     window.MSI_ANCHOR_NAME = selected.task.name;
-    const chipName = document.getElementById('trainChatAnchorName');
-    if (chipName) chipName.textContent = selected.task.name;
     window.dispatchEvent(new CustomEvent('msi:task-selected', { detail: { taskName: selected.task.name } }));
     selectedTraceTaskId = null;
     clearTraceTaskFocus();
@@ -2679,8 +2682,9 @@
 
   /* ══ 色块的左键选中 + 右键菜单 ═══════════════════════════════════
      色块使用算子菜单；对比模式叶子泳道的空白处使用置顶菜单。 */
+  const CHAT_MENU_ITEMS = [{ act: 'chat', label: '置入智能对话', icon: true }];
   const CTX_MENU = [
-    [{ act: 'chat', label: '置入智能对话', icon: true }],
+    CHAT_MENU_ITEMS,
     [{ label: '应用时间范围分析' }],
     [{ label: '全屏显示' },
      { label: '撤销缩放(0)', key: 'Backspace', disabled: true },
@@ -2791,11 +2795,17 @@
       }
       return;
     }
-    const { op, dur, lane } = menuCtx;
     const hash = window.WZH_CHIP_HASH || '# ';
-    const ref = hash + (menuCtx.taskName || selected.task.name);
     const gap = window.WZH_CHIP_GAP || '   ';   // 和输入框里 # 标签同一份留白
     if (act === 'chat') {
+      if (menuCtx.memory) {
+        const {label, text} = menuCtx.memory;
+        const token = hash + label;
+        sendToChat(token + gap + text, [{start: 0, end: token.length, token}]);
+        return;
+      }
+      const { op, dur, lane } = menuCtx;
+      const ref = hash + (menuCtx.taskName || selected.task.name);
       const operatorRef = hash + op;
       const title = menuCtx.title || op + ' · ' + dur + 'ms';
       (window.WZH_CHAT_CHIP_NAMES ||= new Set()).add(op);
@@ -2886,7 +2896,7 @@
         closeMenu();
         return;
       }
-      if (!settled(120)) return;
+      if (!menuCtx?.memory && !settled(120)) return;
       closeMenu();
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
@@ -3543,6 +3553,7 @@
     if (overview) overview.hidden = name !== 'overview';
     if (timeline) timeline.hidden = name !== 'timeline';
     if (memory) memory.hidden = name !== 'memory';
+    if (name !== 'memory' && menuCtx?.memory) closeMenu();
     if (operator) operator.hidden = name !== 'operator';
     if (tuningDocument) tuningDocument.hidden = name !== 'tuning-document';
     if (name === 'memory') ensureMemoryFrames();
@@ -3895,6 +3906,20 @@
     window.addEventListener('message', (event) => {
       const view = event.data?.view;
       if (!Object.hasOwn(memoryFrames, view) || event.source !== memoryFrames[view]?.contentWindow) return;
+      if (event.data.type === 'msi-memory-context-menu') {
+        const {x, y, label, text} = event.data;
+        if (memoryPanel?.hidden || !Number.isFinite(x) || !Number.isFinite(y) ||
+            typeof label !== 'string' || typeof text !== 'string') return;
+        const frame = memoryFrames[view];
+        const rect = frame.getBoundingClientRect();
+        openMenu(rect.left + x, rect.top + y, {memory: {label, text}}, frame, [CHAT_MENU_ITEMS]);
+        menuEl.querySelector('button').focus({preventScroll: true});
+        return;
+      }
+      if (event.data.type === 'msi-memory-dismiss-menu') {
+        if (menuCtx?.memory) closeMenu();
+        return;
+      }
       if (event.data.type === 'msi-memory-ready') {
         memoryReady.add(view);
         syncMemoryTheme();

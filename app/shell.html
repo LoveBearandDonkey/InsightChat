@@ -454,7 +454,7 @@
                 </div>
               </div>
             </div>
-            <div class="wzh-chat-anchor-chip" id="trainChatContextGroup">
+            <div class="wzh-chat-anchor-chip" id="trainChatContextGroup" style="--wzh-chat-folder-mask: url('data:image/svg+xml;base64,__FOLDER_LINE_SVG__'); --wzh-chat-add-mask: url('data:image/svg+xml;base64,__ADDFILE_SVG__')">
               <div class="wzh-chat-context-item" id="trainChatAnchorChip" title="当前对话已锚定到该任务，提问无需再报任务名">
                 <img src="../../src/pic/icon/folder.svg" alt="">
                 <span id="trainChatAnchorName"></span>
@@ -462,15 +462,21 @@
                   <img src="../../src/pic/icon/close.svg" alt="">
                 </button>
               </div>
+              <div class="wzh-chat-context-item" id="trainChatAnchorPlaceholder" hidden>
+                <button class="wzh-chat-local-code-add" id="trainChatAnchorAddBtn" type="button" aria-haspopup="listbox" aria-controls="trainChatAnchorList" aria-expanded="false"><span class="wzh-chat-local-code-add-icon" aria-hidden="true"></span>锚定性能数据</button>
+              </div>
               <div class="wzh-chat-context-item wzh-chat-code-context" id="trainChatCodeContext">
-                <button class="wzh-chat-local-code-add" id="trainChatCodeAddBtn" type="button" title="绑定当前工程的__CODE_DIR_LABEL__目录"><span class="wzh-chat-local-code-add-icon" aria-hidden="true"></span>__CODE_DIR_LABEL__目录</button>
+                <button class="wzh-chat-local-code-add" id="trainChatCodeAddBtn" type="button" title="绑定当前工程的__CODE_DIR_LABEL__目录"><span class="wzh-chat-local-code-add-icon" aria-hidden="true"></span>__CODE_DIR_ACTION__</button>
                 <div class="wzh-chat-code-chip" id="trainChatCodeChip" hidden>
-                  <img class="wzh-chat-code-icon" src="../../src/pic/icon/__CODE_DIR_ICON__" alt="">
                   <span class="wzh-chat-code-path" id="trainChatCodePath" data-full-path="D:\Projects\training\openPangu-3.0"></span>
                   <button class="wzh-chat-anchor-close" id="trainChatCodeCloseBtn" type="button" title="移除__CODE_DIR_LABEL__目录" aria-label="移除__CODE_DIR_LABEL__目录">
                     <img src="../../src/pic/icon/close.svg" alt="">
                   </button>
                 </div>
+              </div>
+              <div class="wzh-chat-model-pop wzh-chat-anchor-pop" id="trainChatAnchorPop" hidden>
+                <div class="wzh-chat-agent-list" id="trainChatAnchorList" role="listbox" aria-labelledby="trainChatAnchorAddBtn"></div>
+                <p class="wzh-chat-agent-pop-title" id="trainChatAnchorEmpty" role="status" hidden>暂无可锚定的性能数据</p>
               </div>
             </div>
             <input id="trainChatLocalCodePath" type="hidden" value="">

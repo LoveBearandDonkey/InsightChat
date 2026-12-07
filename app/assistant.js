@@ -4016,12 +4016,13 @@
     appendModelSwitchNote(model);
   }
 
-  // 模式、模型和上传共用输入栏上方的空间。
+  // 输入栏附近的弹层共用空间。
   function closeOtherComposerSelect(activePopId) {
     [
       ['trainChatModePop', 'trainChatModeBtn'],
       ['trainChatModelPop', 'trainChatModelBtn'],
       ['trainChatUploadPop', 'trainChatUploadBtn'],
+      ['trainChatAnchorPop', 'trainChatAnchorAddBtn'],
     ].forEach(([popId, btnId]) => {
       if (popId === activePopId) return;
       const otherPop = $(popId);
@@ -4255,10 +4256,123 @@
     syncAgentUI();
   }
 
-  function initAnchorChip() {
-    const nameEl = $('trainChatAnchorName');
-    const contextGroup = $('trainChatContextGroup');
+  function initPerformanceAnchor() {
     const anchorChip = $('trainChatAnchorChip');
+    const nameEl = $('trainChatAnchorName');
+    const placeholder = $('trainChatAnchorPlaceholder');
+    const addButton = $('trainChatAnchorAddBtn');
+    const pop = $('trainChatAnchorPop');
+    const list = $('trainChatAnchorList');
+    const empty = $('trainChatAnchorEmpty');
+    const getTasks = () => window.MSI_GET_PROFILING_TASKS?.() || {
+      current: window.MSI_ANCHOR_NAME || CHAT_TASK_NAME,
+      names: [],
+    };
+    let autoAnchor = window.MSI_GENERAL_SETTINGS?.getState().locate !== false;
+
+    function closePicker() {
+      pop.hidden = true;
+      addButton.setAttribute('aria-expanded', 'false');
+    }
+
+    function setAnchor(taskName) {
+      closePicker();
+      nameEl.textContent = taskName;
+      anchorChip.hidden = !taskName;
+      placeholder.hidden = !!taskName;
+    }
+
+    function openPicker() {
+      closeOtherComposerSelect(pop.id);
+      const {current, names} = getTasks();
+      const options = current ? [current, ...names.filter(name => name !== current)] : names;
+      list.replaceChildren(...options.map((name) => {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.className = 'wzh-chat-agent-item';
+        option.tabIndex = -1;
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', 'false');
+        const label = document.createElement('span');
+        label.className = 'wzh-chat-agent-item-name';
+        label.textContent = name === current ? `当前打开性能数据（${name}）` : name;
+        option.title = label.textContent;
+        option.append(label);
+        option.addEventListener('click', () => {
+          setAnchor(name);
+          focusChatInput();
+        });
+        return option;
+      }));
+      list.hidden = !options.length;
+      empty.hidden = !!options.length;
+      pop.hidden = false;
+      addButton.setAttribute('aria-expanded', 'true');
+      list.firstElementChild?.focus();
+    }
+
+    addButton.addEventListener('click', () => {
+      if (pop.hidden) openPicker();
+      else closePicker();
+    });
+    addButton.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowDown' || !pop.hidden) return;
+      event.preventDefault();
+      openPicker();
+    });
+    list.addEventListener('keydown', (event) => {
+      const options = Array.from(list.children);
+      const index = options.indexOf(event.target);
+      const last = options.length - 1;
+      let next;
+      if (event.key === 'ArrowDown') next = Math.min(last, index + 1);
+      else if (event.key === 'ArrowUp') next = Math.max(0, index - 1);
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = last;
+      else return;
+      event.preventDefault();
+      options[next]?.focus();
+    });
+    const dismissOutside = (event) => {
+      if (!pop.hidden && !pop.contains(event.target) && !addButton.contains(event.target)) closePicker();
+    };
+    document.addEventListener('pointerdown', dismissOutside);
+    document.addEventListener('focusin', dismissOutside);
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || pop.hidden) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closePicker();
+      addButton.focus();
+    }, { capture: true });
+    $('trainChatAnchorCloseBtn').addEventListener('click', () => {
+      setAnchor('');
+      addButton.focus({ preventScroll: true });
+    });
+
+    const syncAutoAnchor = () => setAnchor(autoAnchor ? getTasks().current : '');
+    const updateAutoAnchor = (enabled) => {
+      if (autoAnchor === enabled) return;
+      autoAnchor = enabled;
+      syncAutoAnchor();
+    };
+    window.addEventListener('msi:task-selected', () => {
+      if (autoAnchor) syncAutoAnchor();
+    });
+    window.addEventListener('msi:profiling-tasks-changed', () => {
+      if (!anchorChip.hidden && !getTasks().names.includes(nameEl.textContent)) setAnchor('');
+    });
+    document.addEventListener('msi:general-settings-apply', (event) => {
+      updateAutoAnchor(event.detail?.locate !== false);
+    });
+    document.addEventListener('msi:general-settings-live', (event) => {
+      if (event.detail?.key === 'locate') updateAutoAnchor(event.detail.value);
+    });
+    return syncAutoAnchor;
+  }
+
+  function initAnchorChip() {
+    const resetAnchor = initPerformanceAnchor();
     const codeContext = $('trainChatCodeContext');
     const codeAddBtn = $('trainChatCodeAddBtn');
     const codeChip = $('trainChatCodeChip');
@@ -4267,10 +4381,6 @@
     const defaultCodePath = codePath?.dataset.fullPath || '';
     const codeBindings = new Map();
     let currentTaskName = window.MSI_ANCHOR_NAME || CHAT_TASK_NAME;
-    const syncContextChips = () => {
-      const empty = !!anchorChip?.hidden && !!codeContext?.hidden;
-      if (contextGroup) contextGroup.hidden = empty;
-    };
     const codePopover = document.createElement('div');
     codePopover.className = 'wzh-chat-code-popover';
     codePopover.id = 'trainChatCodePopover';
@@ -4286,9 +4396,15 @@
     openDirectory.rel = 'noopener noreferrer';
     codePopover.append(popoverPath, openDirectory);
     document.body.append(codePopover);
+    let showCodePopoverTimer;
     let hideCodePopoverTimer;
-    const hideCodePopover = () => { codePopover.hidden = true; };
+    const hideCodePopover = () => {
+      clearTimeout(showCodePopoverTimer);
+      clearTimeout(hideCodePopoverTimer);
+      codePopover.hidden = true;
+    };
     const scheduleHideCodePopover = () => {
+      clearTimeout(showCodePopoverTimer);
       clearTimeout(hideCodePopoverTimer);
       hideCodePopoverTimer = setTimeout(hideCodePopover, 120);
     };
@@ -4302,6 +4418,7 @@
     };
     const showCodePopover = () => {
       if (!codePath || !codeChip || codeChip.hidden) return;
+      clearTimeout(showCodePopoverTimer);
       clearTimeout(hideCodePopoverTimer);
       const fullPath = codePath.dataset.fullPath || '';
       popoverPath.textContent = fullPath;
@@ -4309,7 +4426,10 @@
       codePopover.hidden = false;
       positionCodePopover();
     };
-    codeChip?.addEventListener('mouseenter', showCodePopover);
+    codeChip?.addEventListener('mouseenter', () => {
+      clearTimeout(hideCodePopoverTimer);
+      if (codePopover.hidden) showCodePopoverTimer = setTimeout(showCodePopover, 1000);
+    });
     codeChip?.addEventListener('mouseleave', scheduleHideCodePopover);
     codeChip?.addEventListener('focusin', showCodePopover);
     codeChip?.addEventListener('focusout', scheduleHideCodePopover);
@@ -4324,12 +4444,10 @@
       if (event.key === 'Escape') hideCodePopover();
     });
     const syncCodeBinding = () => {
+      hideCodePopover();
       const boundPath = codeBindings.get(currentTaskName) || '';
       if (codeAddBtn) codeAddBtn.hidden = !!boundPath;
-      if (codeChip) {
-        codeChip.hidden = !boundPath;
-        if (!boundPath) hideCodePopover();
-      }
+      if (codeChip) codeChip.hidden = !boundPath;
       if (codePath) {
         codePath.dataset.fullPath = boundPath || defaultCodePath;
         codePath.textContent = boundPath.split(/[\\/]/).filter(Boolean).pop() || '';
@@ -4338,39 +4456,22 @@
       if (localCodePath) localCodePath.value = boundPath;
       syncCodeInputPlaceholder();
     };
-    restoreChatContext = (taskName = window.MSI_ANCHOR_NAME || CHAT_TASK_NAME) => {
-      currentTaskName = taskName;
-      if (nameEl) nameEl.textContent = taskName;
-      if (anchorChip) anchorChip.hidden = window.MSI_GENERAL_SETTINGS?.getState().locate === false;
-      if (codeContext) codeContext.hidden = false;
+    restoreChatContext = () => {
+      resetAnchor();
+      currentTaskName = window.MSI_ANCHOR_NAME || CHAT_TASK_NAME;
       syncCodeBinding();
-      syncContextChips();
     };
-    window.addEventListener('msi:task-selected', (event) => restoreChatContext(event.detail?.taskName));
-    document.addEventListener('msi:general-settings-apply', (event) => {
-      if (anchorChip) anchorChip.hidden = !event.detail?.locate;
-      syncContextChips();
-    });
-    document.addEventListener('msi:general-settings-live', (event) => {
-      if (event.detail?.key !== 'locate') return;
-      if (anchorChip) anchorChip.hidden = !event.detail.value;
-      syncContextChips();
+    window.addEventListener('msi:task-selected', (event) => {
+      currentTaskName = event.detail.taskName;
+      syncCodeBinding();
     });
     codeAddBtn?.addEventListener('click', () => {
       codeBindings.set(currentTaskName, defaultCodePath);
       syncCodeBinding();
-      syncContextChips();
-    });
-    // 任务锚点可移除；代码路径关闭后回到添加入口。
-    $('trainChatAnchorCloseBtn')?.addEventListener('click', () => {
-      if (anchorChip) anchorChip.hidden = true;
-      syncContextChips();
-      focusChatInput();
     });
     $('trainChatCodeCloseBtn')?.addEventListener('click', () => {
       codeBindings.delete(currentTaskName);
       syncCodeBinding();
-      syncContextChips();
       codeAddBtn?.focus({ preventScroll: true });
     });
     restoreChatContext();
@@ -4380,6 +4481,7 @@
     // Esc 由打开的图片预览优先处理，其次关闭上传菜单或停止回答。
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
+      if ($('trainChatAnchorPop')?.hidden === false) return;
       if ($('trainChatImagePreview')?.open) {
         e.stopPropagation();
         return;

@@ -29,6 +29,18 @@
     }, '*');
   });
 
+  if (window.parent !== window) {
+    window.addEventListener('msi-memory-context-menu', (event) => {
+      window.parent.postMessage({type: 'msi-memory-context-menu', view: viewName, ...event.detail}, '*');
+    });
+    const dismissContextMenu = () => window.parent.postMessage({type: 'msi-memory-dismiss-menu', view: viewName}, '*');
+    document.addEventListener('pointerdown', dismissContextMenu, true);
+    document.addEventListener('wheel', dismissContextMenu, {capture: true, passive: true});
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') dismissContextMenu();
+    });
+  }
+
   let detail = null;
   let lastDetail = null;
   let lastToolbar = null;

@@ -107,6 +107,14 @@ function publishLinkedSelection(selection) {
   window.dispatchEvent(new CustomEvent('msi-memory-link-selection', {detail: selection}));
 }
 
+function requestChatMenu(event, label, fields) {
+  if (window.parent === window) return;
+  event.preventDefault();
+  window.dispatchEvent(new CustomEvent('msi-memory-context-menu', {
+    detail: {x: event.clientX, y: event.clientY, label, text: fields.filter(Boolean).join('，')},
+  }));
+}
+
 // The memory charts share a vivid palette independent of the main timeline.
 const tracePaletteHues = [4, 155, 285, 46, 212, 342, 125, 265, 32, 198, 325, 88, 245, 18, 185, 305, 58, 228];
 const tracePalette = tracePaletteHues.map((hue, index) =>
@@ -367,7 +375,7 @@ function EventSelector(outer, events, stack_info, memory_view) {
     })
     .on('pointerout.msi-memory-jump-hint', function (event) {
       const button = event.target.closest('.msi-memory-event-jump');
-      if (button === activeJump && !button.contains(event.relatedTarget)) hideJumpHint();
+      if (button && button === activeJump && !button.contains(event.relatedTarget)) hideJumpHint();
     })
     .on('focusin.msi-memory-jump-hint', function (event) {
       scheduleJumpHint(event.target.closest('.msi-memory-event-jump'), true);
@@ -387,6 +395,19 @@ function EventSelector(outer, events, stack_info, memory_view) {
     t => eventStack(t.datum()),
     d => es.select(d.datum().idx, true),
   );
+  events_div.on('contextmenu.msi-memory-chat', event => {
+    const row = event.target.closest('.msi-memory-event-row');
+    if (!row) return;
+    const {idx} = d3.select(row).datum();
+    const {action, address, size, bytes, stream, deviceFree} = rows[idx];
+    requestChatMenu(event, '内存池事件', [
+      `第 ${idx + 1} 条 ${action}`,
+      address && `地址 ${address}`,
+      size && `大小 ${size}${bytes ? ' ' + bytes : ''}`,
+      stream,
+      deviceFree,
+    ]);
+  });
 
   let scrollFrame = null;
   events_div.on('scroll.msi-memory-rows', () => {
@@ -814,7 +835,13 @@ function MemoryView(outer, stack_info, snapshot, device, onSelectBlock) {
         .attr('stroke', 'var(--msi-viz-foreground, #24292f)')
         .attr('stroke-width', '1')
         .attr('vector-effect', 'non-scaling-stroke')
-        .attr('fill', 'var(--msi-viz-background, #fff)');
+        .attr('fill', 'var(--msi-viz-background, #fff)')
+        .on('contextmenu.msi-memory-chat', (event, segment) => requestChatMenu(event, '内存段', [
+          `地址 ${formatAddr({...segment, action: 'segment'})}`,
+          `容量 ${formatSize(segment.size)}`,
+          `空闲 ${formatSize(segment.size - segment.occupied)}`,
+          segment.stream != null && `stream ${segment.stream}`,
+        ]));
       drawnSegments = segments_selection;
 
       stack_info.register(
@@ -904,7 +931,14 @@ function MemoryView(outer, stack_info, snapshot, device, onSelectBlock) {
         .style('fill', x => blockPaletteColor(x.addr, x.version))
         .attr('stroke', x => x.free_requested ? 'var(--msi-viz-danger, #d62f35)' : null)
         .attr('stroke-width', x => x.free_requested ? 1.5 : null)
-        .attr('vector-effect', 'non-scaling-stroke');
+        .attr('vector-effect', 'non-scaling-stroke')
+        .on('contextmenu.msi-memory-chat', (event, block) => requestChatMenu(event, '内存块', [
+          `地址 ${formatAddr({...block, action: 'alloc'})}`,
+          `申请大小 ${formatSize(block.requested_size)}`,
+          `块大小 ${formatSize(block.size)}`,
+          block.segment.stream != null && `stream ${block.segment.stream}`,
+          block.free_requested && '等待释放',
+        ]));
       drawnBlocks = block_selection;
 
       stack_info.register(
@@ -967,7 +1001,12 @@ function MemoryView(outer, stack_info, snapshot, device, onSelectBlock) {
         .attr('y', x => yScale(x.segment.row))
         .attr('width', x => xScale(x.size - x.requested_size))
         .attr('height', yScale(4 / 5))
-        .attr('fill', (_x, _i) => 'var(--msi-viz-danger, #d62f35)');
+        .attr('fill', (_x, _i) => 'var(--msi-viz-danger, #d62f35)')
+        .on('contextmenu.msi-memory-chat', (event, block) => requestChatMenu(event, '对齐空闲空间', [
+          `内存块 ${formatAddr({...block, action: 'alloc'})}`,
+          `对齐空闲大小 ${formatSize(block.size - block.requested_size)}`,
+          block.segment.stream != null && `stream ${block.segment.stream}`,
+        ]));
 
       stack_info.register(
         free_selection,
@@ -1055,6 +1094,7 @@ function StackInfo(outer) {
             }, 40);
           })
           .on('mousedown.msi-memory-row', function (event) {
+            if (event.button !== 0) return;
             if (event.target.closest('.msi-memory-event-jump')) {
               hoveredRow = null;
               cancelHover();
@@ -1085,6 +1125,7 @@ function StackInfo(outer) {
             stack_trace.text(enter(d3.select(event.currentTarget)));
           })
           .on('mousedown', function (event) {
+            if (event.button !== 0) return;
             const obj = d3.select(event.currentTarget);
             selected = {
               enter: () => stack_trace.text(enter(obj)),
@@ -1454,10 +1495,33 @@ function MemoryPlot(
       plot_outer.call(thezoom.transform, zoomIdentity);
     },
     set_delegate: delegate => {
-      function timestep_at(event) {
-        if (!data.grouped_segments) return null;
+      function plotStep(event) {
         const x = d3.pointer(event, scrub_group.node())[0];
         return Math.max(0, Math.min(max_timestep - 1, Math.floor(xscale.invert(x))));
+      }
+      const timestep_at = event => data.grouped_segments ? plotStep(event) : null;
+      if (data.allocation_lifetimes) {
+        scrub_group.on('contextmenu.msi-memory-chat', event => {
+          if (!event.target.matches('polygon')) return;
+          const item = d3.select(event.target).datum();
+          if (typeof item.elem === 'number') {
+            const block = data.element_for_id(item.elem);
+            const {start, stop} = data.allocation_lifetimes[item.elem];
+            requestChatMenu(event, '内存生命周期', [
+              `内存块 ${formatAddr({addr: BigInt(block.addr), version: block.version, action: 'alloc'})}`,
+              `分配大小 ${formatSize(block.size)}`,
+              Number.isFinite(stop) ? `图中时间步 ${start} 至 ${stop}` : `从图中时间步 ${start} 持续到图末`,
+            ]);
+            return;
+          }
+          const step = plotStep(event);
+          const index = Math.max(0, d3.bisectRight(item.timesteps, step) - 1);
+          const size = Array.isArray(item.size) ? item.size[index] : item.size;
+          const fields = item.elem === 'summarized'
+            ? [`时间步 ${step} 的合并分配`, `汇总大小 ${formatSize(size)}`]
+            : [`私有内存池 ${item.elem.slice(5)}`, `时间步 ${step} 的容量 ${formatSize(size)}`];
+          requestChatMenu(event, '内存生命周期', fields);
+        });
       }
       if (getTraceInteractionMode() === 'hover') {
         // Hover mode: show on mouseover, pin on click
@@ -1466,6 +1530,7 @@ function MemoryPlot(
             delegate.set_selected(d3.select(this), timestep_at(event));
           })
           .on('mousedown', function (event) {
+            if (event.button !== 0) return;
             delegate.default_selected = d3.select(this);
             delegate.default_timestep = timestep_at(event);
             delegate.default_event = delegate.set_selected(delegate.default_selected, delegate.default_timestep);
@@ -1926,7 +1991,8 @@ function create_trace_view(
   }
   linkedSelectionHandler = selectLinkedTimeline;
 
-  polygons.on('mousedown.msi-memory-link', function () {
+  polygons.on('mousedown.msi-memory-link', function (event) {
+    if (event.button !== 0) return;
     const element = data.element_for_id(d3.select(this).datum().elem);
     publishLinkedSelection({...element, action: 'block'});
   });
