@@ -22,12 +22,6 @@
     const warning = document.getElementById('trainChatSettingsWarning');
     const warningSave = document.getElementById('trainChatSettingsWarningSave');
     const warningDiscard = document.getElementById('trainChatSettingsWarningDiscard');
-    const styleButtons = [...dialog.querySelectorAll('[data-settings-style]')];
-    dialog.dataset.settingsStyle = '1';
-    styleButtons.forEach((button) => button.addEventListener('click', () => {
-      dialog.dataset.settingsStyle = button.dataset.settingsStyle;
-      styleButtons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
-    }));
 
     function moveDialog(left, top) {
       const maxLeft = Math.max(0, overlay.clientWidth - dialog.offsetWidth);
