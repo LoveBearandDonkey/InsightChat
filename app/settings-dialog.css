@@ -203,6 +203,7 @@
 .wzh-general-prompt-card.is-dragging { opacity: .55; }
 .wzh-general-prompt-card.is-drop-target { border-color: var(--brand-blue); }
 .wzh-general-drag { display: grid; place-items: center; width: 36px; height: 100%; min-height: 84px; padding: 0; border: 0; background: transparent; color: color-mix(in srgb, var(--foreground) 50%, transparent); cursor: grab; }
+.wzh-general-drag:not(:disabled) { touch-action: none; user-select: none; }
 .wzh-general-drag svg { display: block; width: 16px; height: 16px; fill: currentColor; }
 .wzh-general-drag:active { cursor: grabbing; }
 .wzh-general-prompt-card.is-empty .wzh-general-drag svg { opacity: .5; }

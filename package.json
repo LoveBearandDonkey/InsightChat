@@ -38,6 +38,7 @@
   },
   "scripts": {
     "preview:demo": "node demo/server.cjs",
+    "record:demo": "node tools/demo-recording.cjs",
     "dev": "remotion studio",
     "build": "remotion bundle",
     "build:chat": "node tools/build-chat-pages.cjs",

@@ -6,6 +6,7 @@
     const section = document.querySelector('[data-settings-panel="general"]');
     const list = document.getElementById('trainChatGeneralPrompts');
     if (!section || !list) return;
+    const scroll = section.closest('.wzh-settings-scroll');
 
     // 固定使用 MS Tools Design System 内存图色板的 18、11、15、17、10 号色。
     const iconColors = {
@@ -118,6 +119,13 @@
       list.hidden = state.promptMode !== 'custom';
     }
 
+    function syncCardState(card, entry) {
+      const hasContent = Boolean(entry?.title || entry?.body);
+      const handle = card.querySelector('.wzh-general-drag');
+      card.classList.toggle('is-empty', !hasContent);
+      handle.disabled = !hasContent;
+    }
+
     function makeField(index, key, placeholder) {
       const wrapper = document.createElement('div');
       const display = document.createElement('button');
@@ -155,7 +163,7 @@
         state.prompts[index][key] = edit.value;
         publish('prompts');
         fitBodyEditor();
-        list.children[index].classList.toggle('is-empty', !state.prompts[index].title && !state.prompts[index].body);
+        syncCardState(list.children[index], state.prompts[index]);
         if (state.prompts.length < 3 && list.children.length === state.prompts.length) {
           list.appendChild(makeCard(state.prompts.length));
         }
@@ -189,9 +197,8 @@
     }
 
     function makeCard(index) {
-      const entry = state.prompts[index];
       const card = document.createElement('div');
-      card.className = 'wzh-general-prompt-card' + (!entry ? ' is-empty' : '');
+      card.className = 'wzh-general-prompt-card';
       card.dataset.promptIndex = String(index);
 
       const drag = document.createElement('button');
@@ -199,8 +206,8 @@
       drag.className = 'wzh-general-drag';
       drag.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5" cy="3" r="1.25"/><circle cx="11" cy="3" r="1.25"/><circle cx="5" cy="8" r="1.25"/><circle cx="11" cy="8" r="1.25"/><circle cx="5" cy="13" r="1.25"/><circle cx="11" cy="13" r="1.25"/></svg>';
       drag.setAttribute('aria-label', '拖动调整 Prompt 顺序');
-      drag.draggable = Boolean(entry);
-      drag.tabIndex = entry ? 0 : -1;
+      drag.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown');
+      drag.title = '拖动或按上下方向键调整顺序';
       const fields = document.createElement('div');
       fields.className = 'wzh-general-prompt-fields';
       const titleRow = document.createElement('div');
@@ -218,6 +225,7 @@
       titleRow.appendChild(remove);
       fields.append(titleRow, makeField(index, 'body', '添加 Prompt，如需要 Agent 做的事、对指定工具/文件的调用和修改…'));
       card.append(drag, fields);
+      syncCardState(card, state.prompts[index]);
       return card;
     }
 
@@ -246,40 +254,94 @@
       });
     });
 
-    let draggedIndex = null;
-    list.addEventListener('dragstart', (event) => {
-      const handle = event.target.closest('.wzh-general-drag');
-      if (!handle || !handle.draggable) { event.preventDefault(); return; }
-      draggedIndex = Number(handle.closest('[data-prompt-index]').dataset.promptIndex);
-      event.dataTransfer.effectAllowed = 'move';
-      event.dataTransfer.setData('text/plain', String(draggedIndex));
-      handle.closest('.wzh-general-prompt-card').classList.add('is-dragging');
-    });
-    list.addEventListener('dragover', (event) => {
-      const target = event.target.closest('[data-prompt-index]');
-      if (draggedIndex === null || !target || Number(target.dataset.promptIndex) >= state.prompts.length) return;
-      event.preventDefault();
-      event.dataTransfer.dropEffect = 'move';
-      list.querySelectorAll('.is-drop-target').forEach((card) => card.classList.remove('is-drop-target'));
-      target.classList.add('is-drop-target');
-    });
-    list.addEventListener('drop', (event) => {
-      const target = event.target.closest('[data-prompt-index]');
-      if (draggedIndex === null || !target) return;
-      const destination = Number(target.dataset.promptIndex);
-      if (destination >= state.prompts.length) return;
-      event.preventDefault();
-      const [moved] = state.prompts.splice(draggedIndex, 1);
-      state.prompts.splice(destination, 0, moved);
-      draggedIndex = null;
+    function movePrompt(from, to) {
+      if (from === to || to < 0 || to >= state.prompts.length) return;
+      const [moved] = state.prompts.splice(from, 1);
+      state.prompts.splice(to, 0, moved);
       renderPrompts();
       publish('prompts');
+      list.children[to].querySelector('.wzh-general-drag').focus();
+    }
+
+    let sorting = null;
+
+    function dropIndex({ clientX, clientY }) {
+      const hit = document.elementFromPoint(clientX, clientY);
+      if (!list.contains(hit)) return sorting.from;
+      const card = hit.closest('[data-prompt-index]');
+      if (card) return Math.min(Number(card.dataset.promptIndex), state.prompts.length - 1);
+
+      // 空隙表示插入位置，移走原卡片后修正其后方的位置。
+      const next = [...list.children].findIndex((item) => clientY < item.getBoundingClientRect().top);
+      const insertion = next < 0 ? state.prompts.length : Math.min(next, state.prompts.length);
+      return insertion > sorting.from ? insertion - 1 : insertion;
+    }
+
+    function highlightDrop(position) {
+      const destination = dropIndex(position);
+      const target = destination === sorting.from ? null : list.children[destination];
+      if (target === sorting.target) return;
+      sorting.target?.classList.remove('is-drop-target');
+      sorting.target = target;
+      target?.classList.add('is-drop-target');
+    }
+
+    function scrollDuringDrag() {
+      sorting.scrollFrame = 0;
+      if (!scroll) return;
+      const { clientX, clientY } = sorting.position;
+      const { top, bottom } = scroll.getBoundingClientRect();
+      const { left, right } = list.getBoundingClientRect();
+      if (clientX < left || clientX > right || clientY < top || clientY > bottom) return;
+      const step = clientY < top + 32 ? -8 : clientY > bottom - 32 ? 8 : 0;
+      if (!step) return;
+      const previous = scroll.scrollTop;
+      scroll.scrollTop += step;
+      if (scroll.scrollTop === previous) return;
+      highlightDrop(sorting.position);
+      sorting.scrollFrame = requestAnimationFrame(scrollDuringDrag);
+    }
+
+    list.addEventListener('pointerdown', (event) => {
+      const handle = event.target.closest('.wzh-general-drag');
+      if (!handle || handle.disabled || event.button !== 0 || sorting || state.prompts.length < 2) return;
+      const entry = state.prompts[Number(handle.closest('[data-prompt-index]').dataset.promptIndex)];
+      event.preventDefault();
+      handle.focus({ preventScroll: true });
+      const from = state.prompts.indexOf(entry);
+      if (from < 0 || state.prompts.length < 2) return;
+      const card = list.children[from];
+      sorting = { from, card, pointerId: event.pointerId, position: event, target: null, scrollFrame: 0 };
+      list.setPointerCapture(event.pointerId);
+      card.classList.add('is-dragging');
     });
-    list.addEventListener('dragend', () => {
-      draggedIndex = null;
-      list.querySelectorAll('.is-dragging, .is-drop-target').forEach((card) => {
-        card.classList.remove('is-dragging', 'is-drop-target');
-      });
+    list.addEventListener('pointermove', (event) => {
+      if (event.pointerId !== sorting?.pointerId) return;
+      sorting.position = event;
+      highlightDrop(event);
+      if (!sorting.scrollFrame) sorting.scrollFrame = requestAnimationFrame(scrollDuringDrag);
+    });
+
+    function endSort(event) {
+      if (event.pointerId !== sorting?.pointerId) return;
+      const { from, card, target, scrollFrame } = sorting;
+      const destination = event.type === 'pointerup' ? dropIndex(event) : from;
+      sorting = null;
+      cancelAnimationFrame(scrollFrame);
+      card.classList.remove('is-dragging');
+      target?.classList.remove('is-drop-target');
+      movePrompt(from, destination);
+    }
+
+    list.addEventListener('pointerup', endSort);
+    list.addEventListener('pointercancel', endSort);
+    list.addEventListener('lostpointercapture', endSort);
+    list.addEventListener('keydown', (event) => {
+      const handle = event.target.closest('.wzh-general-drag');
+      if (!handle || sorting || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+      event.preventDefault();
+      const from = Number(handle.closest('[data-prompt-index]').dataset.promptIndex);
+      movePrompt(from, from + (event.key === 'ArrowUp' ? -1 : 1));
     });
 
     renderPrompts();

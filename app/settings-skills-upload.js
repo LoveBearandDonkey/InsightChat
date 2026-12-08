@@ -26,7 +26,7 @@
     const directoryName = document.getElementById('trainChatSkillsDirectoryName');
     const scroll = dialog.querySelector('.wzh-settings-scroll');
     let entries = [];
-    let expandedKey = null;
+    const expandedKeys = new Set();
     let dragDepth = 0;
     const copiedIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>';
 
@@ -53,7 +53,7 @@
 
     function reset() {
       entries = [];
-      expandedKey = null;
+      expandedKeys.clear();
       dragDepth = 0;
       folderInput.value = '';
       directoryName.textContent = 'D:\\Program\\MindStudio Insight\\skills';
@@ -105,21 +105,12 @@
       entries.forEach((entry) => {
         const card = document.createElement('div');
         card.className = 'wzh-skills-selected-card';
-        card.classList.toggle('is-expanded', expandedKey === entry.key);
         const row = document.createElement('div');
         row.className = 'wzh-skills-selected-row';
-        row.addEventListener('click', (event) => {
-          if (event.target.closest('button')) return;
-          expandedKey = expandedKey === entry.key ? null : entry.key;
-          render();
-        });
         const expand = document.createElement('button');
         expand.type = 'button';
         expand.className = 'wzh-skills-selected-expand';
-        expand.setAttribute('aria-label', `${expandedKey === entry.key ? '收起' : '展开'} ${entry.name}`);
-        expand.setAttribute('aria-expanded', String(expandedKey === entry.key));
         expand.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="m7 4 5 5-5 5"/></svg>';
-        expand.addEventListener('click', () => { expandedKey = expandedKey === entry.key ? null : entry.key; render(); });
         const folder = document.createElement('span');
         folder.className = 'wzh-skills-folder';
         folder.setAttribute('aria-hidden', 'true');
@@ -148,53 +139,75 @@
         remove.innerHTML = '<span class="wzh-skills-selected-action-icon" aria-hidden="true"></span>';
         remove.addEventListener('click', () => {
           entries = entries.filter(item => item.key !== entry.key);
-          if (expandedKey === entry.key) expandedKey = null;
+          expandedKeys.delete(entry.key);
           render();
         });
         actions.append(check, openFile, remove);
         row.append(expand, folder, name, size, actions);
-        card.appendChild(row);
-        if (expandedKey === entry.key) {
-          const preview = document.createElement('div');
-          preview.className = 'wzh-skills-selected-preview';
-          const title = document.createElement('strong');
-          title.textContent = 'Skill.md';
-          const copy = document.createElement('button');
-          copy.type = 'button';
-          copy.className = 'wzh-chat-answer-action wzh-skills-selected-copy';
-          copy.setAttribute('aria-label', `复制 ${entry.name} 的 SKILL.md 内容`);
-          copy.title = '复制内容';
-          copy.innerHTML = '<img src="../../src/pic/icon/Copy.svg" alt="">';
-          copy.addEventListener('click', async () => {
-            if (!(await copyText(entry.text))) { showError('浏览器未允许复制，请手动选取预览内容。'); return; }
-            showError('');
-            clearTimeout(copy._copyTimer);
-            copy.classList.add('is-copied');
-            copy.innerHTML = copiedIcon;
-            copy.title = '已复制';
-            copy.setAttribute('aria-label', '已复制');
-            copy._copyTimer = setTimeout(() => {
-              copy.classList.remove('is-copied');
-              copy.innerHTML = '<img src="../../src/pic/icon/Copy.svg" alt="">';
-              copy.title = '复制内容';
-              copy.setAttribute('aria-label', `复制 ${entry.name} 的 SKILL.md 内容`);
-            }, 1000);
-          });
-          const code = document.createElement('div');
-          code.className = 'wzh-skills-selected-code';
-          const lines = entry.text.split(/\r?\n/).slice(0, 10);
-          const lineNumbers = document.createElement('span');
-          lineNumbers.className = 'wzh-skills-selected-line-numbers';
-          lineNumbers.setAttribute('aria-hidden', 'true');
-          lineNumbers.textContent = lines.map((_, index) => index + 1).join('\n');
-          const body = document.createElement('pre');
-          body.textContent = lines.join('\n') || 'SKILL.md 为空';
-          code.append(lineNumbers, body);
-          preview.append(title, copy, code);
-          card.appendChild(preview);
+        const preview = makePreview(entry);
+
+        function syncExpanded() {
+          const expanded = expandedKeys.has(entry.key);
+          card.classList.toggle('is-expanded', expanded);
+          expand.setAttribute('aria-label', `${expanded ? '收起' : '展开'} ${entry.name}`);
+          expand.setAttribute('aria-expanded', String(expanded));
+          preview.hidden = !expanded;
         }
+
+        function togglePreview() {
+          if (expandedKeys.has(entry.key)) expandedKeys.delete(entry.key);
+          else expandedKeys.add(entry.key);
+          syncExpanded();
+        }
+
+        expand.addEventListener('click', togglePreview);
+        row.addEventListener('click', (event) => {
+          if (!event.target.closest('button')) togglePreview();
+        });
+        syncExpanded();
+        card.append(row, preview);
         list.appendChild(card);
       });
+    }
+
+    function makePreview(entry) {
+      const preview = document.createElement('div');
+      preview.className = 'wzh-skills-selected-preview';
+      const title = document.createElement('strong');
+      title.textContent = 'Skill.md';
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'wzh-chat-answer-action wzh-skills-selected-copy';
+      copy.setAttribute('aria-label', `复制 ${entry.name} 的 SKILL.md 内容`);
+      copy.title = '复制内容';
+      copy.innerHTML = '<img src="../../src/pic/icon/Copy.svg" alt="">';
+      copy.addEventListener('click', async () => {
+        if (!(await copyText(entry.text))) { showError('浏览器未允许复制，请手动选取预览内容。'); return; }
+        showError('');
+        clearTimeout(copy._copyTimer);
+        copy.classList.add('is-copied');
+        copy.innerHTML = copiedIcon;
+        copy.title = '已复制';
+        copy.setAttribute('aria-label', '已复制');
+        copy._copyTimer = setTimeout(() => {
+          copy.classList.remove('is-copied');
+          copy.innerHTML = '<img src="../../src/pic/icon/Copy.svg" alt="">';
+          copy.title = '复制内容';
+          copy.setAttribute('aria-label', `复制 ${entry.name} 的 SKILL.md 内容`);
+        }, 1000);
+      });
+      const code = document.createElement('div');
+      code.className = 'wzh-skills-selected-code';
+      const lines = entry.text.split(/\r?\n/).slice(0, 10);
+      const lineNumbers = document.createElement('span');
+      lineNumbers.className = 'wzh-skills-selected-line-numbers';
+      lineNumbers.setAttribute('aria-hidden', 'true');
+      lineNumbers.textContent = lines.map((_, index) => index + 1).join('\n');
+      const body = document.createElement('pre');
+      body.textContent = lines.join('\n') || 'SKILL.md 为空';
+      code.append(lineNumbers, body);
+      preview.append(title, copy, code);
+      return preview;
     }
 
     async function addFiles(fileRecords) {
@@ -213,7 +226,7 @@
         return { key: `${record.path}:${record.file.size}:${record.file.lastModified}`, name, description, size, text };
       }));
       next.forEach((entry) => { if (!entries.some(item => item.key === entry.key)) entries.push(entry); });
-      if (next.length) expandedKey = next.at(-1).key;
+      if (next.length) expandedKeys.add(next.at(-1).key);
       render();
     }
 
@@ -241,7 +254,7 @@
         { key: 'demo-memory', name: '内存分析', description: '分析内存使用与性能瓶颈。', size: 936000,
           text: demoDocument('内存分析', '分析内存使用与性能瓶颈。', '内存占用偏高、频繁分配或出现溢出时使用。', '汇总峰值占用、分配记录与释放时序。', '识别异常增长并给出内存优化建议。') },
       ];
-      expandedKey = 'demo-memory';
+      expandedKeys.add('demo-memory');
       showError('');
       render();
     }

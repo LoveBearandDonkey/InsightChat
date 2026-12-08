@@ -3813,7 +3813,7 @@
     // 这里只抢焦点、不 preventDefault——keydown 阶段换焦点后,这个字符本身会落到新的焦点上,
     // 首字母不会丢。功能键(Tab/Esc/方向键,key.length>1)和带修饰键的快捷键一律放行。
     document.addEventListener('keydown', (e) => {
-      if (!isChatPanelOpen()) return;
+      if (!isChatPanelOpen() || $('trainChatSettingsDialog')?.open) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (!e.key || e.key.length !== 1) return;
       const t = e.target;
