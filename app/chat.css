@@ -4804,13 +4804,13 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
       transform: translateX(0);
       pointer-events: auto;
     }
-    /* 回答里的「信息可视化」展开后覆盖工作区，左右各留 8px。 */
+    /* 回答里的「信息可视化」展开后覆盖工作区。 */
     .wzh-chat-panel.is-open.is-visualizing {
       position: fixed;
       top: var(--wzh-viz-top, 48px);
       right: var(--wzh-viz-right, 8px);
       bottom: var(--wzh-viz-bottom, 8px);
-      left: var(--wzh-viz-left, 8px);
+      left: var(--wzh-viz-left, var(--wzh-viz-docked-left, 8px));
       z-index: 1950;
       width: auto;
       max-width: none;
@@ -6451,10 +6451,19 @@ body.chat-shell-page {
    两列之间那 8px 不再用 gap,而是交给可拖动的 .msi-resizer--v ——面板收起或切成悬浮窗时
    分隔条跟着一起隐藏,内容区照样铺满。 */
 .chat-shell-workarea {
+  --wzh-viz-docked-left: 0px;
   padding: 0 8px 8px 0;
   flex-direction: row;
   align-items: stretch;
   gap: 0;
+}
+/* 以工作区定位停靠的扩展区，并让临时工程树覆盖整个工作区。 */
+.chat-shell-workarea:has(> .wzh-chat-panel.is-open.is-visualizing:not(.is-floating)) {
+  position: relative;
+  z-index: 0;
+}
+.chat-shell-workarea > .wzh-chat-panel.is-open.is-visualizing:not(.is-floating) {
+  position: absolute;
 }
 .chat-shell-pane { flex: 1 1 auto; min-width: 0; border-color: var(--divider-strong); border-radius: var(--radius-xl); }
 
@@ -6603,7 +6612,10 @@ body.is-pane-resizing[data-pane-resize-axis="x"] * { cursor: col-resize !importa
   padding: 8px 6px 8px 8px;
   overflow: hidden;
 }
-.pto-ide-frame.is-sidebar-collapsed .chat-shell-workarea { padding-left: 8px; }
+.pto-ide-frame.is-sidebar-collapsed .chat-shell-workarea {
+  --wzh-viz-docked-left: 8px;
+  padding-left: var(--wzh-viz-docked-left);
+}
 .pto-ide-frame.is-sidebar-collapsed > .pto-ide-frame__topbar { z-index: 31; }
 .pto-ide-frame.is-sidebar-collapsed .msi-sidebar {
   --msi-drawer-pink-alpha: .06;

@@ -127,8 +127,8 @@
         if (panel.classList.contains('is-visualizing')) {
           panel.style.setProperty('--wzh-viz-top', '0px');
           panel.style.setProperty('--wzh-viz-bottom', '8px');
-          panel.style.setProperty('--wzh-viz-left', '8px');
-          panel.style.setProperty('--wzh-viz-right', '8px');
+          panel.style.removeProperty('--wzh-viz-left');
+          panel.style.removeProperty('--wzh-viz-right');
         }
         anchor.after(panel);
         activateWindow('main');

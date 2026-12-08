@@ -389,7 +389,6 @@ body.is-desktop-dragging .msi-desktop > .pto-ide-frame { pointer-events: none; }
 body.is-chat-window-dragging,
 body.is-chat-window-dragging * { user-select: none !important; }
 
-.msi-desktop .wzh-chat-panel.is-open.is-visualizing,
 .msi-desktop .pto-ide-frame.is-sidebar-collapsed .msi-sidebar { position: absolute; }
 .msi-desktop .pto-ide-frame.is-sidebar-collapsed .pto-ide-frame__body { overflow: visible; }
 .msi-desktop .pto-ide-frame.is-sidebar-collapsed .msi-sidebar {

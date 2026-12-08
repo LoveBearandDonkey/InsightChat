@@ -1309,12 +1309,13 @@
     if (!panel.classList.contains('is-visualizing')) {
       const rect = panel.getBoundingClientRect();
       const floating = panel.classList.contains('is-floating') && panel.parentElement?.id === 'msiDesktop';
-      const frameRect = (floating ? panel.parentElement :
-        panel.closest('.pto-ide-frame__body') || panel.closest('.pto-ide-frame'))?.getBoundingClientRect() ||
+      const workarea = panel.closest('.chat-shell-workarea');
+      const frameRect = (floating ? panel.parentElement : workarea)?.getBoundingClientRect() ||
         { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight, width: window.innerWidth };
       const startWidth = panel.clientWidth;
-      const fullWidth = frameRect.width - 16 - (rect.width - startWidth);
-      const availableWidth = fullWidth - (floating ? 184 : 8);
+      const leftInset = workarea ? parseFloat(getComputedStyle(workarea).paddingLeft) : 8;
+      const horizontalInsets = floating ? 200 : leftInset + 8;
+      const availableWidth = frameRect.width - horizontalInsets - (rect.width - startWidth) - 8;
       const targetWidth = Math.min(Math.max(startWidth, availableWidth * .25), availableWidth * .75);
       const state = chatVizState = {
         widthValue: panel.style.getPropertyValue('--wzh-chat-w'),
@@ -1327,7 +1328,7 @@
         ? Math.max(8, Math.round(rect.top - frameRect.top)) + 'px'
         : '0px');
       panel.style.setProperty('--wzh-viz-bottom', Math.max(8, Math.round(frameRect.bottom - rect.bottom)) + 'px');
-      panel.style.setProperty('--wzh-viz-left', Math.max(8, Math.round(rect.left - frameRect.left)) + 'px');
+      panel.style.setProperty('--wzh-viz-left', Math.max(leftInset, Math.round(rect.left - frameRect.left)) + 'px');
       panel.style.setProperty('--wzh-viz-right', Math.max(8, Math.round(frameRect.right - rect.right)) + 'px');
       panel.style.setProperty('--wzh-viz-chat-w', startWidth + 'px');
       panel.classList.add('is-visualizing', 'is-viz-expanding');
@@ -1337,7 +1338,7 @@
       state.expandFrame = requestAnimationFrame(() => {
         if (chatVizState !== state) return;
         const nowFloating = panel.classList.contains('is-floating') && panel.parentElement?.id === 'msiDesktop';
-        panel.style.setProperty('--wzh-viz-left', nowFloating ? '100px' : '8px');
+        panel.style.setProperty('--wzh-viz-left', nowFloating ? '100px' : 'var(--wzh-viz-docked-left, 8px)');
         panel.style.setProperty('--wzh-viz-right', nowFloating ? '100px' : '8px');
         if (nowFloating) {
           panel.style.setProperty('--wzh-viz-top', '48px');

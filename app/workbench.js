@@ -789,6 +789,7 @@
     const sidebar = document.getElementById('msiSidebar');
     const menu = document.getElementById('msiSidebarMenu');
     const content = document.getElementById('contentCard');
+    const chat = document.getElementById('trainChatPanel');
     if (!frame || !sidebar || !menu || !content) return;
     const AUTO_COLLAPSE_WIDTH = 800;
     let closeTimer;
@@ -863,6 +864,8 @@
       menu.focus({ preventScroll: true });
     });
     const syncWidth = () => {
+      // 扩展区覆盖内容卡片时，内容卡片的宽度不再影响工程树的展开状态。
+      if (chat?.matches('.is-open.is-visualizing:not(.is-floating)')) return;
       const width = content.getBoundingClientRect().width;
       if (!width) return;
       if (isCollapsed()) {
