@@ -952,17 +952,20 @@
     const headBtn = box.querySelector('.wzh-chat-think-head');
     const headTimeEl = box.querySelector('.wzh-chat-think-head-time');
     const headLabelEl = box.querySelector('.wzh-chat-think-head-label');
-    const plan = document.createElement('div');
-    plan.className = 'wzh-chat-think-node wzh-chat-think-plan';
-    plan.innerHTML =
-      '<span class="wzh-chat-think-dot" aria-hidden="true"></span>' +
-      '<div class="wzh-chat-think-node-head"><span class="wzh-chat-think-node-title"></span></div>';
-    plan.querySelector('.wzh-chat-think-node-title').textContent = window.MSI_PROFILER_TOPOLOGY.title;
-    const preview = window.MSI_PROFILER_TOPOLOGY.createPreview((trigger) => {
-      openChatVisualization(PROFILER_TOPOLOGY_VISUALIZATION, null, trigger);
-    });
-    plan.appendChild(preview);
-    leading.appendChild(plan);
+    let preview;
+    if (o.showPlan !== false) {
+      const plan = document.createElement('div');
+      plan.className = 'wzh-chat-think-node wzh-chat-think-plan';
+      plan.innerHTML =
+        '<span class="wzh-chat-think-dot" aria-hidden="true"></span>' +
+        '<div class="wzh-chat-think-node-head"><span class="wzh-chat-think-node-title"></span></div>';
+      plan.querySelector('.wzh-chat-think-node-title').textContent = window.MSI_PROFILER_TOPOLOGY.title;
+      preview = window.MSI_PROFILER_TOPOLOGY.createPreview((trigger) => {
+        openChatVisualization(PROFILER_TOPOLOGY_VISUALIZATION, null, trigger);
+      });
+      plan.appendChild(preview);
+      leading.appendChild(plan);
+    }
     const pinnedQuestion = msgEl?.querySelector('.wzh-chat-qcard.is-pinned');
     const questionResize = pinnedQuestion && new ResizeObserver(([entry]) => {
       const height = entry.borderBoxSize[0].blockSize;
@@ -970,9 +973,9 @@
     });
     questionResize?.observe(pinnedQuestion, { box: 'border-box' });
 
-    function completePlan() {
+    function completeLeading() {
       questionResize?.disconnect();
-      window.MSI_PROFILER_TOPOLOGY.showCompletedPreview(preview);
+      if (preview) window.MSI_PROFILER_TOPOLOGY.showCompletedPreview(preview);
     }
 
     headBtn.addEventListener('click', () => {
@@ -1080,7 +1083,7 @@
         headTimeEl.textContent = fmtDuration(elapsed(startedAt));
         headLabelEl.textContent = '思考已停止';
         box.classList.add('is-done', 'is-collapsed');
-        completePlan();
+        completeLeading();
         headBtn.setAttribute('aria-expanded', 'false');
         thinkingActive = false;
         if (activeThink === api) activeThink = null;
@@ -1103,7 +1106,7 @@
         headTimeEl.textContent = fmtDuration(totalMs);
         headLabelEl.textContent = '思考完成';
         box.classList.add('is-done', 'is-collapsed');
-        completePlan();
+        completeLeading();
         headBtn.setAttribute('aria-expanded', 'false');
         thinkingActive = false;
         updateJumpBtn();
@@ -2228,7 +2231,7 @@
     chatStopped = false;
     setChatBusy(true);
     const epoch = chatEpoch;
-    const think = createThinkBlock(bodyEl, {});
+    const think = createThinkBlock(bodyEl, { showPlan: false });
     const markdown = CODE_CHANGE_ANSWER_MARKDOWN;
     scrollChatToBottom(msgEl);
 
@@ -2762,8 +2765,8 @@
     });
   }
 
-  function restoreCompletedThinkBlock(bodyEl, steps) {
-    const think = createThinkBlock(bodyEl, {});
+  function restoreCompletedThinkBlock(bodyEl, steps, options) {
+    const think = createThinkBlock(bodyEl, options);
     steps.forEach((step) => {
       think.startNode(step).setText(step.text);
       think.finishNode();
@@ -2785,7 +2788,7 @@
     });
     const { el, bodyEl } = createAiMessageShell();
     if (options.thinkSteps) {
-      restoreCompletedThinkBlock(bodyEl, options.thinkSteps);
+      restoreCompletedThinkBlock(bodyEl, options.thinkSteps, options.thinkOptions);
     }
     const answer = document.createElement('div');
     answer.className = 'wzh-chat-answer';
@@ -2813,6 +2816,7 @@
         '流水线末级过载 · 模型代码调整', CODE_CHANGE_ANSWER_MARKDOWN, {
           codeChange: true,
           thinkSteps: CODE_CHANGE_THINK_STEPS,
+          thinkOptions: { showPlan: false },
           context: {
             directory: PROFILING_DATA_DIR,
             codePath: $('trainChatCodePath')?.dataset.fullPath || '',

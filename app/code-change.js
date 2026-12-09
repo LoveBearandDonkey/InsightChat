@@ -153,14 +153,12 @@
       button.type = 'button';
       button.className = 'wzh-code-changed-file';
       button.dataset.path = path;
-      button.setAttribute('aria-expanded', 'false');
       button.innerHTML = '<img class="wzh-code-file-icon" src="' + pythonIcon + '" alt="">' +
         '<span class="wzh-code-changed-name"></span><span class="wzh-code-line-stats"><b>+' + file.added + '</b> <em>−' + file.removed + '</em></span>' +
         '<span class="wzh-code-expand-icon" aria-hidden="true">' + ANSWER_VIZ_ARROW + '</span>';
       button.querySelector('.wzh-code-changed-name').textContent = path;
       const diff = document.createElement('div');
       diff.className = 'wzh-code-diff-body';
-      diff.hidden = true;
       diff.innerHTML = '<div class="wzh-code-hunk">@@ ' +
         (path.endsWith('config.py') ? '-16,4 +16,6' : '-38,4 +38,6') + ' @@</div>' +
         file.lines.map(([kind, line, source]) =>
@@ -171,26 +169,30 @@
       strip.appendChild(entry);
     });
 
-    let openPath = null;
+    const expandedPaths = new Set(Object.keys(CODE_CHANGE_FILES));
+    let selectedPath = null;
+    const note = view.querySelector('.wzh-code-no-change');
     const selectFile = (path, toggle = false) => {
-      const file = CODE_CHANGE_FILES[path];
-      openPath = toggle && openPath === path ? null : path;
-      view.querySelectorAll('.wzh-code-file-entry').forEach((entry) => {
-        const expanded = entry.dataset.path === openPath;
-        entry.classList.toggle('is-selected', expanded);
+      const hasChanges = Object.hasOwn(CODE_CHANGE_FILES, path);
+      if (toggle && expandedPaths.has(path)) {
+        expandedPaths.delete(path);
+        if (selectedPath === path) selectedPath = null;
+      } else {
+        selectedPath = path;
+        if (hasChanges) expandedPaths.add(path);
+        else expandedPaths.clear();
+      }
+      strip.querySelectorAll('.wzh-code-file-entry').forEach((entry) => {
+        const expanded = expandedPaths.has(entry.dataset.path);
+        entry.classList.toggle('is-selected', entry.dataset.path === selectedPath);
         entry.querySelector('.wzh-code-changed-file').setAttribute('aria-expanded', String(expanded));
         entry.querySelector('.wzh-code-diff-body').hidden = !expanded;
       });
-      view.querySelectorAll('.wzh-code-tree-file').forEach((node) => {
-        node.classList.toggle('is-selected', node.dataset.path === openPath);
+      tree.querySelectorAll('.wzh-code-tree-file').forEach((node) => {
+        node.classList.toggle('is-selected', node.dataset.path === selectedPath);
       });
-      const note = view.querySelector('.wzh-code-no-change');
-      if (!file) {
-        note.textContent = path + ' 没有本轮代码变更。';
-        note.hidden = false;
-        return;
-      }
-      note.hidden = true;
+      note.hidden = hasChanges;
+      if (!hasChanges) note.textContent = path + ' 没有本轮代码变更。';
     };
     view.addEventListener('click', (event) => {
       const file = event.target.closest('.wzh-code-tree-file, .wzh-code-changed-file');

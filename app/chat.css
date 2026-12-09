@@ -6121,7 +6121,8 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
       content: ''; position: absolute; width: 1px; background: var(--divider-strong);
     }
     .wzh-chat-think-plan::before { left: -14.5px; top: 5px; bottom: 0; }
-    .wzh-chat-think-steps::before { left: 3.5px; top: -16px; bottom: 5px; }
+    .wzh-chat-think-steps::before { left: 3.5px; top: 8px; bottom: 5px; }
+    .wzh-chat-think-leading:has(> .wzh-chat-think-plan) + .wzh-chat-think-steps::before { top: -16px; }
     .wzh-chat-think-node { position: relative; }
     .wzh-chat-plan-frame {
       display: block;
@@ -7786,6 +7787,10 @@ html[data-entry-view="overview"] .msi-compare-icon {
   flex: 0 0 0; width: 0; height: 0;
 }
 .msi-tuning-toc-trigger { display: none; }
+.msi-tuning-toc-trigger > .msi-sidebar-menu-bars {
+  width: 18px; height: 18px;
+  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round;
+}
 .msi-tuning-toolbar {
   position: sticky; top: calc(0px - var(--msi-tuning-pad-top)); z-index: 5;
   display: flex; align-items: center; flex-wrap: wrap; gap: 2px;
