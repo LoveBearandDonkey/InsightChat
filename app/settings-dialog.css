@@ -173,7 +173,8 @@
 .wzh-settings-session[open] .msi-tree-caret { transform: rotate(90deg); }
 .wzh-settings-session p { margin: 6px 0 0 14px; }
 .wzh-settings-empty { padding-top: 16px; color: var(--foreground-secondary); }
-.wzh-settings-general { padding-bottom: 16px; font: 400 14px/1.4 var(--font-sans); }
+.wzh-settings-general { padding-bottom: 16px; }
+.wzh-settings-general, .wzh-general-prompt-drag-preview { font: 400 14px/1.4 var(--font-sans); }
 .wzh-general-group, .wzh-general-prompt-group { overflow: hidden; border: 1px solid var(--divider-strong); border-radius: 16px; background: var(--surface-1); }
 .wzh-general-row { position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; height: 60px; padding: 0 16px; gap: 12px; }
 .wzh-general-row + .wzh-general-row::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; height: 1px; background: var(--divider-weak); pointer-events: none; }
@@ -200,8 +201,23 @@
 .wzh-general-prompt-list[hidden] { display: none; }
 .wzh-general-prompt-card { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr); min-height: 84px; overflow: hidden; border: 1px solid var(--divider-strong); border-radius: 8px; background: var(--surface-1); }
 .wzh-general-prompt-card.is-empty { color: var(--foreground-placeholder); }
-.wzh-general-prompt-card.is-dragging { opacity: .55; }
-.wzh-general-prompt-card.is-drop-target { border-color: var(--brand-blue); }
+.wzh-general-prompt-list.is-sorting > .wzh-general-prompt-card { transition: transform 160ms var(--easing-default); }
+.wzh-general-prompt-card.is-sort-placeholder {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--brand-blue) var(--brand-tint), transparent);
+}
+.wzh-general-prompt-card.is-sort-placeholder > * { opacity: 0; pointer-events: none; }
+.wzh-general-prompt-drag-preview {
+  position: fixed; top: 0; left: 0; z-index: 2100;
+  box-sizing: border-box; pointer-events: none;
+  border-color: var(--brand-blue);
+  background: rgb(from var(--surface-1) r g b / 96%);
+  box-shadow: var(--shadow-md);
+}
+.wzh-general-prompt-drag-preview .wzh-general-delete { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .wzh-general-prompt-list.is-sorting > .wzh-general-prompt-card { transition: none; }
+}
 .wzh-general-drag { display: grid; place-items: center; width: 36px; height: 100%; min-height: 84px; padding: 0; border: 0; background: transparent; color: color-mix(in srgb, var(--foreground) 50%, transparent); cursor: grab; }
 .wzh-general-drag:not(:disabled) { touch-action: none; user-select: none; }
 .wzh-general-drag svg { display: block; width: 16px; height: 16px; fill: currentColor; }

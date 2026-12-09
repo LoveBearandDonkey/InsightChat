@@ -7,6 +7,7 @@
     const list = document.getElementById('trainChatGeneralPrompts');
     if (!section || !list) return;
     const scroll = section.closest('.wzh-settings-scroll');
+    const dialog = section.closest('dialog');
 
     // 固定使用 MS Tools Design System 内存图色板的 18、11、15、17、10 号色。
     const iconColors = {
@@ -230,6 +231,7 @@
     }
 
     function renderPrompts() {
+      cancelSort();
       list.replaceChildren();
       const count = Math.min(3, state.prompts.length + 1);
       for (let index = 0; index < count; index += 1) list.appendChild(makeCard(index));
@@ -268,22 +270,45 @@
     function dropIndex({ clientX, clientY }) {
       const hit = document.elementFromPoint(clientX, clientY);
       if (!list.contains(hit)) return sorting.from;
-      const card = hit.closest('[data-prompt-index]');
-      if (card) return Math.min(Number(card.dataset.promptIndex), state.prompts.length - 1);
-
-      // 空隙表示插入位置，移走原卡片后修正其后方的位置。
-      const next = [...list.children].findIndex((item) => clientY < item.getBoundingClientRect().top);
-      const insertion = next < 0 ? state.prompts.length : Math.min(next, state.prompts.length);
-      return insertion > sorting.from ? insertion - 1 : insertion;
+      // 用移动前的卡片中点判断目标，避免卡片避让后反复切换位置。
+      const center = clientY - sorting.grabY + sorting.height / 2 - list.getBoundingClientRect().top;
+      const next = sorting.slots.findIndex((slot) => center < (slot.top + slot.bottom) / 2);
+      if (next < 0) return sorting.slots.length - 1;
+      return next > sorting.from ? next - 1 : next;
     }
 
-    function highlightDrop(position) {
+    function previewOrder(position) {
       const destination = dropIndex(position);
-      const target = destination === sorting.from ? null : list.children[destination];
-      if (target === sorting.target) return;
-      sorting.target?.classList.remove('is-drop-target');
-      sorting.target = target;
-      target?.classList.add('is-drop-target');
+      if (destination === sorting.to) return;
+      const { from, slots, stride } = sorting;
+      sorting.to = destination;
+      slots.forEach((slot, index) => {
+        let shift = 0;
+        if (index === from) {
+          const target = slots[destination];
+          shift = destination < from ? target.top - slot.top : target.bottom - slot.bottom;
+        } else if (from < index && index <= destination) {
+          shift = -stride;
+        } else if (destination <= index && index < from) {
+          shift = stride;
+        }
+        slot.card.style.transform = shift ? `translateY(${shift}px)` : '';
+      });
+    }
+
+    function liftCard() {
+      const { from, slots, width, height } = sorting;
+      const card = slots[from].card;
+      const preview = card.cloneNode(true);
+      preview.classList.add('wzh-general-prompt-drag-preview');
+      preview.removeAttribute('data-prompt-index');
+      preview.inert = true;
+      preview.style.width = width + 'px';
+      preview.style.height = height + 'px';
+      document.body.appendChild(preview);
+      list.classList.add('is-sorting');
+      card.classList.add('is-sort-placeholder');
+      sorting.preview = preview;
     }
 
     function scrollDuringDrag() {
@@ -298,7 +323,7 @@
       const previous = scroll.scrollTop;
       scroll.scrollTop += step;
       if (scroll.scrollTop === previous) return;
-      highlightDrop(sorting.position);
+      previewOrder(sorting.position);
       sorting.scrollFrame = requestAnimationFrame(scrollDuringDrag);
     }
 
@@ -310,32 +335,66 @@
       handle.focus({ preventScroll: true });
       const from = state.prompts.indexOf(entry);
       if (from < 0 || state.prompts.length < 2) return;
-      const card = list.children[from];
-      sorting = { from, card, pointerId: event.pointerId, position: event, target: null, scrollFrame: 0 };
+      const listTop = list.getBoundingClientRect().top;
+      const slots = [...list.children].slice(0, state.prompts.length).map((card) => {
+        const { top, bottom } = card.getBoundingClientRect();
+        return { card, top: top - listTop, bottom: bottom - listTop };
+      });
+      const { top, left, width, height } = slots[from].card.getBoundingClientRect();
+      sorting = {
+        from, to: from, slots, width, height,
+        stride: height + parseFloat(getComputedStyle(list).rowGap),
+        grabX: event.clientX - left, grabY: event.clientY - top,
+        startX: event.clientX, startY: event.clientY, pointerId: event.pointerId,
+        position: event, preview: null, scrollFrame: 0,
+      };
       list.setPointerCapture(event.pointerId);
-      card.classList.add('is-dragging');
     });
     list.addEventListener('pointermove', (event) => {
       if (event.pointerId !== sorting?.pointerId) return;
+      if (!sorting.preview) {
+        if (Math.hypot(event.clientX - sorting.startX, event.clientY - sorting.startY) < 4) return;
+        liftCard();
+      }
+      const { preview, grabX, grabY } = sorting;
+      preview.style.transform = `translate(${event.clientX - grabX}px, ${event.clientY - grabY}px)`;
       sorting.position = event;
-      highlightDrop(event);
+      previewOrder(event);
       if (!sorting.scrollFrame) sorting.scrollFrame = requestAnimationFrame(scrollDuringDrag);
     });
 
-    function endSort(event) {
-      if (event.pointerId !== sorting?.pointerId) return;
-      const { from, card, target, scrollFrame } = sorting;
-      const destination = event.type === 'pointerup' ? dropIndex(event) : from;
+    function cancelSort() {
+      if (!sorting) return;
+      const { pointerId, from, slots, preview, scrollFrame } = sorting;
       sorting = null;
       cancelAnimationFrame(scrollFrame);
-      card.classList.remove('is-dragging');
-      target?.classList.remove('is-drop-target');
+      preview?.remove();
+      list.classList.remove('is-sorting');
+      slots[from].card.classList.remove('is-sort-placeholder');
+      slots.forEach(({ card }) => card.style.removeProperty('transform'));
+      if (list.hasPointerCapture(pointerId)) list.releasePointerCapture(pointerId);
+    }
+
+    function endSort(event) {
+      if (event.pointerId !== sorting?.pointerId) return;
+      const { from, preview } = sorting;
+      const destination = preview && event.type === 'pointerup' ? dropIndex(event) : from;
+      cancelSort();
       movePrompt(from, destination);
     }
 
     list.addEventListener('pointerup', endSort);
     list.addEventListener('pointercancel', endSort);
     list.addEventListener('lostpointercapture', endSort);
+    dialog?.addEventListener('close', cancelSort);
+    window.addEventListener('blur', cancelSort);
+    window.addEventListener('resize', cancelSort);
+    window.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !sorting) return;
+      event.preventDefault();
+      event.stopPropagation();
+      cancelSort();
+    }, true);
     list.addEventListener('keydown', (event) => {
       const handle = event.target.closest('.wzh-general-drag');
       if (!handle || sorting || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
