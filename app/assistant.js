@@ -4238,6 +4238,17 @@
       closePop();
       focusChatInput();
     });
+    document.addEventListener('settings:agent-removed', ({ detail: { id } }) => {
+      const index = CHAT_AGENTS.findIndex(agent => agent.id === id);
+      if (index < 0 || id === 'insight') return;
+      CHAT_AGENTS.splice(index, 1);
+      if (currentAgentId === id) {
+        currentAgentId = 'insight';
+        currentModel = currentAgent().models[0];
+      }
+      renderAgentList();
+      syncAgentUI();
+    });
     // 刷新:重新拉一遍 Agent 名单(原型里就是按 CHAT_AGENTS 重建),弹层不关——
     // 用户点刷新是想接着在这张列表里挑,关掉再点开反而多一步。
     const refreshBtn = $('trainChatAgentRefreshBtn');

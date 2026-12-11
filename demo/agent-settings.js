@@ -36,6 +36,11 @@
     unsupported(dialog.querySelector('[data-settings-agent="custom"]'));
     dialog.querySelectorAll('[data-skills-filter="stats"],[data-mcp-filter="stats"],[data-knowledge-filter="stats"]').forEach(unsupported);
     const drop=$('trainChatSkillsDropzone');drop.setAttribute('aria-disabled','true');drop.tabIndex=-1;drop.title='暂未启用';
+    window.mountAgentRemoval(dialog, card => {
+      if (card.classList.contains('is-selected')) {
+        dialog.querySelector('[data-settings-agent="insight"]').click();
+      }
+    });
     function renderCatalog(name){
       const prefix={skills:'Skills',mcp:'Mcp',knowledge:'Knowledge'}[name],host=$('trainChat'+prefix+'Content');
       host.innerHTML=source.catalogs[name][filters[name]];
