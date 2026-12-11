@@ -118,6 +118,19 @@
     const navItems = [...dialog.querySelectorAll('[data-settings-section]')];
     const panels = [...dialog.querySelectorAll('[data-settings-panel]')];
     const cards = [...dialog.querySelectorAll('[data-settings-agent]')];
+    window.mountAgentRemoval(dialog, (card) => {
+      const id = card.dataset.settingsAgent;
+      cards.splice(cards.indexOf(card), 1);
+      delete saved.agents[id];
+      delete draft.agents[id];
+      if (saved.agentId === id) saved.agentId = 'insight';
+      if (draft.agentId === id) {
+        draft.agentId = 'insight';
+        renderAgent();
+      }
+      updateDirty();
+      document.dispatchEvent(new CustomEvent('settings:agent-removed', { detail: { id } }));
+    }, id => document.querySelector('#trainChatAgentList [aria-selected="true"]')?.dataset.agent === id);
     const tabs = [...dialog.querySelectorAll('[data-settings-mode]')];
     let saved = { agentId: 'insight', agents: initialAgents };
     let draft = null;

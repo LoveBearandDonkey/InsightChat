@@ -118,6 +118,8 @@ html = html.replace('</head>', `<style>
   .msi-taskbar-start { cursor: default; }
 </style></head>`);
 html = html.replaceAll('href="chat.html"', 'href=""');
+html = html.replace('<link rel="stylesheet" href="../../demo/agent-removal.css">', '')
+  .replace('<script defer src="../../demo/agent-removal.js"></script>', '');
 for (const file of ['settings-dialog.css', 'settings-skills.css']) {
   html = html.replace('<link rel="stylesheet" href="../' + file + '">', '');
 }
