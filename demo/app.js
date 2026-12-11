@@ -112,10 +112,14 @@
   function edited(path,value){workspace.files[path]=value;dirty.add(path);focusLine=0;renderTabs();if((stage>0||busy)&&fixturePaths.includes(path)){cancelResponse();stage=0;applied=false;exported=false;validationPlan=null;messages=[];say('<p>配置来源已变更，之前的检查结果已失效。固定故事不会继续生成自定义配置结论；可在演示设置中恢复初始工程。</p>');updateGuide();}}
   function webviewAddress(source) {
     if (!source) return {address:'',displayAddress:''};
-    const url=new URL(source, document.baseURI);
-    let displayAddress=url.href.split('#')[0];
+    const {href:address,hostname,port,pathname,search}=new URL(source, document.baseURI);
+    const hostParts=hostname.split('.');
+    const pathOnly=hostParts.length===1 || hostParts.at(-1)==='localhost' || /^\d+(?:\.\d+){3}$/.test(hostname);
+    const displayHost=hostParts.slice(hostParts.length>2 ? 1 : 0).join('.');
+    const displayPort=port ? ':'+port : '';
+    let displayAddress=(pathOnly ? pathname.replace(/^\//,'') : displayHost+displayPort+pathname)+search;
     try { displayAddress=decodeURI(displayAddress); } catch {}
-    return {address:url.href,displayAddress};
+    return {address,displayAddress};
   }
   const webviewHistory = new WeakMap();
   function findWebview(tab) {
@@ -130,10 +134,10 @@
         <button type="button" class="webview-address-button webview-reload" data-webview-nav="reload"${bar===$('breadcrumbs')?' id="reloadWebview"':''} aria-label="刷新" title="刷新">${icon('refresh')}</button>
       </div><span class="webview-address-text"></span>`;
     }
-    const {address,displayAddress}=webviewAddress(view?.dataset.pageUrl);
+    const {displayAddress}=webviewAddress(view?.dataset.pageUrl);
     const text=bar.querySelector('.webview-address-text');
     text.textContent=displayAddress||label(tab);
-    text.title=address||text.textContent;
+    text.title=text.textContent;
     const [back,forward,reload]=bar.querySelectorAll('[data-webview-nav]');
     const focused=bar.contains(document.activeElement) ? document.activeElement : null;
     const history=webviewHistory.get(view);

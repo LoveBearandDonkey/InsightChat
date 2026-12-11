@@ -30,7 +30,7 @@
 /* Semantic theme roles: shared by all three source themes. */
 .agent-brand{font-size:14px;font-weight:600;letter-spacing:.01em;white-space:nowrap}
 .agent-brand-lockup{display:flex;align-items:center;gap:8px;margin-right:6px;flex-shrink:0}
-.agent-brand-logo{display:block;width:28px;height:28px;flex-shrink:0;object-fit:contain;border-radius:6px}
+.agent-brand-logo{display:block;width:24px;height:24px;flex-shrink:0;object-fit:contain;border-radius:6px}
 .agent-client.is-window-dragging{will-change:transform}
 .agent-svg-icon{display:inline-block;width:18px;height:18px;flex-shrink:0;background-color:currentColor;-webkit-mask-image:var(--agent-icon-url);mask-image:var(--agent-icon-url);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
 .agent-mode-switch>button>.agent-svg-icon{width:16px;height:16px}

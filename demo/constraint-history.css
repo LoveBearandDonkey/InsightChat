@@ -17,3 +17,23 @@
 #chatMessages .constraint-inline-card[data-theme=dark] iframe{background:#161616;color-scheme:dark}
 #chatMessages .constraint-inline-card[data-theme=dark] .constraint-inline-heading{background:#1C1C1C;color:#B3B3B3}
 #chatMessages .constraint-inline-card[data-theme=dark] .constraint-inline-heading a{color:#317AF7}
+
+.agent-client[data-ms-theme] #chatMessages .constraint-inline-card {
+  border-color:var(--divider-strong);
+  border-radius:16px;
+}
+.agent-client[data-ms-theme] #chatMessages .constraint-inline-card,
+.agent-client[data-ms-theme] #chatMessages .constraint-inline-card iframe {
+  background:var(--surface-1);
+}
+.agent-client[data-ms-theme] #chatMessages .constraint-inline-card .constraint-inline-heading {
+  padding:8px 16px;
+  gap:8px;
+  background:var(--surface-2);
+  color:var(--foreground-secondary);
+}
+.agent-client[data-ms-theme] #chatMessages :is(.constraint-tool-call>summary,.constraint-inline-heading a):focus-visible {
+  outline:2px solid var(--brand-blue);
+  outline-offset:2px;
+  border-radius:4px;
+}
