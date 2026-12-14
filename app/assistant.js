@@ -1303,61 +1303,69 @@
     viewport.appendChild(frame);
   }
 
-  function openChatVisualization(moduleId, title, trigger) {
+  function updateChatVisualizationToggle(open) {
+    const toggle = $('msiPreviewToggle');
+    if (!toggle) return;
+    toggle.title = open ? '收起右侧拓展栏' : '展开右侧拓展栏';
+    toggle.setAttribute('aria-label', toggle.title);
+    toggle.setAttribute('aria-expanded', String(open));
+  }
+
+  function showChatVisualization() {
     const panel = $('trainChatPanel');
     const pane = $('trainChatVizPane');
-    const tabs = $('trainChatVizTabs');
-    if (!panel || !pane || !tabs || !ANSWER_VISUALIZATIONS[moduleId]) return;
+    if (!panel || !pane || panel.classList.contains('is-visualizing')) return;
 
-    if (!panel.classList.contains('is-visualizing')) {
-      const rect = panel.getBoundingClientRect();
-      const floating = panel.classList.contains('is-floating') && panel.parentElement?.id === 'msiDesktop';
-      const workarea = panel.closest('.chat-shell-workarea');
-      const frameRect = (floating ? panel.parentElement : workarea)?.getBoundingClientRect() ||
-        { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight, width: window.innerWidth };
-      const startWidth = panel.clientWidth;
-      const leftInset = workarea ? parseFloat(getComputedStyle(workarea).paddingLeft) : 8;
-      const horizontalInsets = floating ? 200 : leftInset + 8;
-      const availableWidth = frameRect.width - horizontalInsets - (rect.width - startWidth) - 8;
-      const targetWidth = Math.min(Math.max(startWidth, availableWidth * .25), availableWidth * .75);
-      const state = chatVizState = {
-        widthValue: panel.style.getPropertyValue('--wzh-chat-w'),
-        trigger: trigger || null,
-        activeModuleId: null,
-        triggers: new Map(),
-      };
-      panel.style.setProperty('--wzh-chat-w', Math.round(rect.width) + 'px');
-      panel.style.setProperty('--wzh-viz-top', floating
-        ? Math.max(8, Math.round(rect.top - frameRect.top)) + 'px'
-        : '0px');
-      panel.style.setProperty('--wzh-viz-bottom', Math.max(8, Math.round(frameRect.bottom - rect.bottom)) + 'px');
-      panel.style.setProperty('--wzh-viz-left', Math.max(leftInset, Math.round(rect.left - frameRect.left)) + 'px');
-      panel.style.setProperty('--wzh-viz-right', Math.max(8, Math.round(frameRect.right - rect.right)) + 'px');
-      panel.style.setProperty('--wzh-viz-chat-w', startWidth + 'px');
-      panel.classList.add('is-visualizing', 'is-viz-expanding');
-      pane.hidden = false;
-      // 先按原位置、原宽度绘制对话；下一帧再向左铺开，右栏随空出的空间露出。
-      void panel.offsetWidth;
-      state.expandFrame = requestAnimationFrame(() => {
+    const rect = panel.getBoundingClientRect();
+    const floating = panel.classList.contains('is-floating') && panel.parentElement?.id === 'msiDesktop';
+    const workarea = panel.closest('.chat-shell-workarea');
+    const frameRect = (floating ? panel.parentElement : workarea)?.getBoundingClientRect() ||
+      { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight, width: window.innerWidth };
+    const startWidth = panel.clientWidth;
+    const leftInset = workarea ? parseFloat(getComputedStyle(workarea).paddingLeft) : 8;
+    const horizontalInsets = floating ? 200 : leftInset + 8;
+    const availableWidth = frameRect.width - horizontalInsets - (rect.width - startWidth) - 8;
+    const targetWidth = Math.min(Math.max(startWidth, availableWidth * .25), availableWidth * .75);
+    const state = chatVizState ??= { trigger: null, activeModuleId: null, triggers: new Map() };
+    state.widthValue = panel.style.getPropertyValue('--wzh-chat-w');
+    panel.style.setProperty('--wzh-chat-w', Math.round(rect.width) + 'px');
+    panel.style.setProperty('--wzh-viz-top', floating
+      ? Math.max(8, Math.round(rect.top - frameRect.top)) + 'px'
+      : '0px');
+    panel.style.setProperty('--wzh-viz-bottom', Math.max(8, Math.round(frameRect.bottom - rect.bottom)) + 'px');
+    panel.style.setProperty('--wzh-viz-left', Math.max(leftInset, Math.round(rect.left - frameRect.left)) + 'px');
+    panel.style.setProperty('--wzh-viz-right', Math.max(8, Math.round(frameRect.right - rect.right)) + 'px');
+    panel.style.setProperty('--wzh-viz-chat-w', startWidth + 'px');
+    panel.classList.add('is-visualizing', 'is-viz-expanding');
+    pane.hidden = false;
+    updateChatVisualizationToggle(true);
+    // 先按原位置、原宽度绘制对话；下一帧再向左铺开，右栏随空出的空间露出。
+    void panel.offsetWidth;
+    state.expandFrame = requestAnimationFrame(() => {
+      if (chatVizState !== state) return;
+      const nowFloating = panel.classList.contains('is-floating') && panel.parentElement?.id === 'msiDesktop';
+      panel.style.setProperty('--wzh-viz-left', nowFloating ? '100px' : 'var(--wzh-viz-docked-left, 8px)');
+      panel.style.setProperty('--wzh-viz-right', nowFloating ? '100px' : '8px');
+      if (nowFloating) {
+        panel.style.setProperty('--wzh-viz-top', '48px');
+        panel.style.setProperty('--wzh-viz-bottom', '90px');
+      }
+      panel.style.setProperty('--wzh-viz-chat-w', targetWidth + 'px');
+      const settleDelay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 340;
+      state.expandTimer = setTimeout(() => {
         if (chatVizState !== state) return;
-        const nowFloating = panel.classList.contains('is-floating') && panel.parentElement?.id === 'msiDesktop';
-        panel.style.setProperty('--wzh-viz-left', nowFloating ? '100px' : 'var(--wzh-viz-docked-left, 8px)');
-        panel.style.setProperty('--wzh-viz-right', nowFloating ? '100px' : '8px');
-        if (nowFloating) {
-          panel.style.setProperty('--wzh-viz-top', '48px');
-          panel.style.setProperty('--wzh-viz-bottom', '90px');
-        }
-        panel.style.setProperty('--wzh-viz-chat-w', targetWidth + 'px');
-        const settleDelay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 340;
-        state.expandTimer = setTimeout(() => {
-          if (chatVizState !== state) return;
-          panel.classList.remove('is-viz-expanding');
-          panel.style.removeProperty('--wzh-viz-left');
-          panel.style.removeProperty('--wzh-viz-right');
-        }, settleDelay);
-      });
-    }
+        panel.classList.remove('is-viz-expanding');
+        panel.style.removeProperty('--wzh-viz-left');
+        panel.style.removeProperty('--wzh-viz-right');
+      }, settleDelay);
+    });
+    scheduleFadeUpdate();
+  }
 
+  function openChatVisualization(moduleId, title, trigger) {
+    const tabs = $('trainChatVizTabs');
+    if (!tabs || !$('trainChatPanel') || !$('trainChatVizPane') || !ANSWER_VISUALIZATIONS[moduleId]) return;
+    showChatVisualization();
     if (!tabs.querySelector('.wzh-chat-viz-tab[data-viz-module="' + moduleId + '"]')) {
       createChatVisualizationTab(moduleId, title);
     }
@@ -1395,25 +1403,31 @@
   function closeChatVisualization(opts) {
     const panel = $('trainChatPanel');
     const pane = $('trainChatVizPane');
-    if (!panel || !panel.classList.contains('is-visualizing')) return false;
+    const open = panel?.classList.contains('is-visualizing');
+    if (!open && !chatVizState) return false;
     const trigger = chatVizState?.trigger;
     if (chatVizState?.expandFrame) cancelAnimationFrame(chatVizState.expandFrame);
     if (chatVizState?.expandTimer) clearTimeout(chatVizState.expandTimer);
-    panel.classList.remove('is-visualizing', 'is-viz-expanding');
-    panel.style.removeProperty('--wzh-viz-top');
-    panel.style.removeProperty('--wzh-viz-bottom');
-    panel.style.removeProperty('--wzh-viz-left');
-    panel.style.removeProperty('--wzh-viz-right');
-    panel.style.removeProperty('--wzh-viz-chat-w');
-    if (chatVizState?.widthValue) panel.style.setProperty('--wzh-chat-w', chatVizState.widthValue);
-    else panel.style.removeProperty('--wzh-chat-w');
+    if (open) {
+      panel.classList.remove('is-visualizing', 'is-viz-expanding');
+      panel.style.removeProperty('--wzh-viz-top');
+      panel.style.removeProperty('--wzh-viz-bottom');
+      panel.style.removeProperty('--wzh-viz-left');
+      panel.style.removeProperty('--wzh-viz-right');
+      panel.style.removeProperty('--wzh-viz-chat-w');
+      if (chatVizState?.widthValue) panel.style.setProperty('--wzh-chat-w', chatVizState.widthValue);
+      else panel.style.removeProperty('--wzh-chat-w');
+    }
     if (pane) pane.hidden = true;
-    $('trainChatVizTabs')?.replaceChildren();
-    $('trainChatVizViewport')?.replaceChildren();
-    document.querySelectorAll('.wzh-chat-viz-card.is-active').forEach((card) => card.classList.remove('is-active'));
-    chatVizState = null;
+    updateChatVisualizationToggle(false);
+    if (!opts?.keepTabs) {
+      $('trainChatVizTabs')?.replaceChildren();
+      $('trainChatVizViewport')?.replaceChildren();
+      document.querySelectorAll('.wzh-chat-viz-card.is-active').forEach((card) => card.classList.remove('is-active'));
+      chatVizState = null;
+    }
     scheduleFadeUpdate();
-    if (opts?.restoreFocus !== false && trigger?.isConnected) trigger.focus();
+    if (opts?.restoreFocus !== false) (trigger?.isConnected ? trigger : $('msiPreviewToggle'))?.focus();
     return true;
   }
 
@@ -3005,6 +3019,18 @@
         return;
       }
       setOpen(!panel.classList.contains('is-open'));
+    });
+    $('msiPreviewToggle')?.addEventListener('click', (event) => {
+      if (panel.classList.contains('is-visualizing')) {
+        closeChatVisualization({ keepTabs: true, restoreFocus: false });
+        return;
+      }
+      if (!panel.classList.contains('is-open')) {
+        setOpen(true);
+        event.currentTarget.focus({ preventScroll: true });
+      }
+      if (panel.classList.contains('is-floating')) document.dispatchEvent(new Event('msi:focus-chat-window'));
+      showChatVisualization();
     });
     closeBtn?.addEventListener('click', () => setOpen(false));
     document.addEventListener('keydown', (e) => {

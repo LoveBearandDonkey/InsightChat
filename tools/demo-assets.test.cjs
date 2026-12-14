@@ -26,7 +26,7 @@ function fixture(t){
     put(path.join(project,'tools',file),fs.readFileSync(path.join(__dirname,file)));
   }
   put(path.join(project,'demo/fsdp-webview-source.js'),fs.readFileSync(path.join(__dirname,'../demo/fsdp-webview-source.js')));
-  for(const file of ['code-change.js','code-change.css'])put(path.join(project,'app',file),fs.readFileSync(path.join(__dirname,'../app',file)));
+  for(const file of ['code-change.js','code-change.css','preview-toggle.css'])put(path.join(project,'app',file),fs.readFileSync(path.join(__dirname,'../app',file)));
   const tabs=['worldsize-v2','heads','layers','compatibility','capacity'];
   const lens='mindspeed-constraint-lens/v1\n'+tabs.map(id=>`<button role="tab" data-case="${id}">${id}</button>\n'${id}':{question:'test question'}\n`).join('');
   put(path.join(source,'apps/web/prototypes/constraint-lens.html'),lens);
@@ -99,7 +99,7 @@ test('publish gate accepts fresh snapshots and refuses both kinds of stale input
   const f=fixture(t);
   assert.equal(f.run('demo-assets.cjs','--check').status,0);
   const packageResult=f.run('package-demo.cjs');assert.equal(packageResult.status,0,packageResult.stderr);
-  for(const file of ['code-change.js','code-change.css'])assert.ok(fs.existsSync(path.join(f.project,'dist/demo-pages/app',file)));
+  for(const file of ['code-change.js','code-change.css','preview-toggle.css'])assert.ok(fs.existsSync(path.join(f.project,'dist/demo-pages/app',file)));
   const output=path.join(f.project,'dist/demo-pages/index.html');
   fs.writeFileSync(output,'previous valid package');
   fs.appendFileSync(path.join(f.source,'apps/web/prototypes/constraint-lens.html'),'\nchanged lens');

@@ -123,7 +123,7 @@
 .agent-client #chatMessages .wzh-chat-answer :is(a,.source-link){color:var(--brand-blue)}
 .agent-client #chatMessages .constraint-tool-call>summary{color:var(--foreground-secondary)}
 .agent-client #chatMessages .wzh-chat-guide-card:focus-visible{outline:2px solid var(--brand-blue);outline-offset:2px}
-.agent-client .wzh-chat-welcome-text{font-size:20px;font-weight:400}
+.agent-client .wzh-chat-welcome-text{font-size:20px}
 
 .agent-client #agentQuickActions{flex:none;min-width:0}
 .agent-client #agentQuickActions .chat-quick-actions{margin:0 16px 8px}
