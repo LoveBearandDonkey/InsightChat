@@ -54,7 +54,7 @@
           <button type="button" data-agent-page aria-controls="agentTopicPage">${icon('library')}<span>案例&amp;资产库</span></button>
           <button type="button" data-agent-page aria-controls="agentTopicPage">${icon('type-hierarchy')}<span>自动工作流</span></button>
           <button id="agentModeling" type="button" data-agent-page aria-controls="agentTopicPage">${icon('tools')}<span>工具集</span></button>
-          <button type="button" data-agent-page aria-controls="agentTopicPage">${icon('dashboard')}<span>监控大盘</span></button>
+          <button id="agentMonitoring" type="button" data-agent-page aria-controls="agentTopicPage">${icon('dashboard')}<span>监控大盘</span></button>
           <button type="button" data-agent-page aria-controls="agentTopicPage">${icon('account')}<span>我与昇腾</span></button>
         </div>
         <section class="agent-project-group" aria-labelledby="agentProjectGroup">
@@ -74,6 +74,7 @@
       </aside>
       <section id="agentTopicPage" class="agent-topic-page" aria-labelledby="agentTopicPageTitle" hidden>
         <h1 id="agentTopicPageTitle" tabindex="-1"></h1>
+        <div id="agentMonitoringContent" class="agent-topic-webview" hidden></div>
       </section>
       ${CHAT.template}
       <div id="agentPreviewResize" class="agent-preview-resize" role="separator" aria-label="调整对话与预览宽度" aria-orientation="vertical" tabindex="0" hidden></div><section id="agentPreview" class="agent-preview" aria-label="预览区" hidden><header><div id="agentPreviewTabs" role="tablist" aria-label="Webview 页签"></div><button id="agentPreviewClose" title="收起拓展窗口" aria-label="收起拓展窗口">${icon('close')}</button></header><div class="agent-preview-address" id="agentPreviewAddress" role="group" aria-label="Webview 地址栏" hidden></div><div id="agentPreviewContent" class="agent-preview-content" role="tabpanel"></div></section>
@@ -266,8 +267,11 @@
     activeTopicPage=button;
     const open=Boolean(button);
     const title=$('agentTopicPageTitle');
+    const monitoring=$('agentMonitoringContent');
     frame.classList.toggle('has-topic-page',open);
     $('agentTopicPage').hidden=!open;
+    monitoring.hidden=button!==$('agentMonitoring');
+    if(!monitoring.hidden&&!monitoring.firstElementChild)window.MS_TRAINING_MONITORING.render(monitoring);
     frame.querySelector('.agent-conversation').hidden=open;
     updatePreviewVisibility();
     if(open){

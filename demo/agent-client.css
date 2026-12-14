@@ -59,10 +59,15 @@
 .agent-client.has-topic-page{--agent-chat-min-width:0px}
 .agent-topic-page{
   grid-area:1/2/2/-1;min-width:0;min-height:0;padding:24px;
+  display:flex;flex-direction:column;gap:12px;
   background:var(--surface-1);border:1px solid var(--divider-strong);border-radius:16px;
   color:var(--foreground);font-family:var(--font-sans);
 }
 .agent-topic-page>h1{margin:0;font-size:20px;font-weight:700;line-height:32px}
+.agent-topic-page:has(>.agent-topic-webview:not([hidden])){border:0}
+.agent-topic-webview{position:relative;flex:1;min-height:0;overflow:hidden}
+.agent-topic-webview :is(.mindspeed-webview,.webview-status){background:var(--surface-1);color:var(--foreground)}
+.agent-topic-webview iframe.is-loading{visibility:hidden}
 @media(prefers-reduced-motion:reduce){.agent-client,.agent-gui{transition:none!important}.agent-topic-running{animation:none}}
 .agent-client{--font-mono:Consolas,monospace;--agent-sidebar-width:240px}
 
