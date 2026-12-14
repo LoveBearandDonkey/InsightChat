@@ -18,19 +18,22 @@ permissions:
 
 jobs:
   verify:
+    if: github.event_name != 'schedule' || github.repository == 'LoveBearandDonkey/InsightChat'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           path: InsightChat
+      # Only the scheduled check follows upstream main. Update the pinned refs with the snapshots.
       - uses: actions/checkout@v4
         with:
           repository: LoveBearandDonkey/mindspeed-config-mcp
-          ref: main
+          ref: ${{ github.event_name == 'schedule' && 'main' || '20af899e3f8086f47c74f3302e5193dbe1ad348f' }}
           path: mindspeed-config-mcp
       - uses: actions/checkout@v4
         with:
           repository: LoveBearandDonkey/AI-Development-Toolchain
+          ref: ${{ github.event_name == 'schedule' && 'main' || '4e21b59a31aadc8305b6e79b301cdeb1e12d570d' }}
           path: AI-Development-Toolchain
       - uses: actions/setup-node@v4
         with:

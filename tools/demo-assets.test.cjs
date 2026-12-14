@@ -45,16 +45,25 @@ function fixture(t){
   const page='<html><head></head><body><header class="flow-header"></header><button id="download-plan">Export</button><script>function plan(){}</script><script src="prototype-flow.js"></script></body></html>';
   put(modelingPage,page);
   put(path.join(modeling,'msModeling/硬件画像.html'),page);
-  put(strategyPage,`<!doctype html><html><head><style>
-.live-capacity-apply{display:block;width:100%;min-height:36px;margin-top:16px}
-</style></head><body><script>
-const fineCapacityApply='<button type="button" class="primary live-capacity-apply">应用方案</button>';
+  put(strategyPage,`<!doctype html><html><head></head><body><script>
+function capacityAction(showApply) {
+ const action=showApply?'':' data-optimize-first';
+ return '<footer class="live-capacity-actions"><button type="button" class="msds-button live-capacity-apply"'+action+'>'+(showApply?'应用方案':'一键寻优')+'</button></footer>';
+}
 class StrategyLab {
  get canCompare(){return true;}
 }
 function onClick(t){
  if(t.dataset.step!==void 0){this.goToStep(Number(t.dataset.step));return;}
 }
+function switchWorkspace(hash,recordHistory=true){
+ history.pushState(null,'',hash);
+ if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  return document.startViewTransition(() => {});
+ }
+}
+if(location.hash==='#strategy-simulation')launchAssessment(false);
+const strategyToolbar = document.querySelector('.strategy-toolbar');
 faqDialog.addEventListener('close', () => faqToggle.focus({preventScroll: true}));
 </script></body></html>`);
   const env={...process.env,MINDSPEED_CONFIG_MCP_ROOT:source,AI_DEVELOPMENT_TOOLCHAIN_ROOT:modeling};
@@ -129,6 +138,8 @@ test('FSDP source changes invalidate the package and sync refreshes the adapted 
   const generated=fs.readFileSync(output,'utf8');
   assert.match(generated,/Changed FSDP strategy map/);
   assert.match(generated,/insightchat:fsdp-plan/);
+  assert.match(generated,/\.live-capacity-apply:not\(\[data-optimize-first\]\)/);
+  assert.match(generated,/await initialAssessment;[\s\S]*lab\.selectInitialRecommendation\(\)/);
   assert.equal(f.run('package-demo.cjs').status,0);
 });
 test('constraint snapshot remains valid across Windows and Linux source checkouts',t=>{
