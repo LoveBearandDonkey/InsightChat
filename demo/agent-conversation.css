@@ -38,6 +38,7 @@
 .agent-client[data-theme='dark'] .wzh-chat-session-pen{filter:invert(1)}
 .agent-client .agent-chat-heading>small{font-size:var(--agent-font-caption);color:var(--foreground-secondary);white-space:nowrap}
 .agent-client #chatMessages{font-size:var(--agent-font-body);scrollbar-width:thin;scrollbar-color:var(--divider-strong) transparent}
+.agent-client .agent-topics,
 .agent-client .agent-topics>nav,
 .agent-client .agent-preview-content,
 .agent-client .agent-preview-content *{scrollbar-width:thin;scrollbar-color:var(--divider-strong) transparent}
@@ -45,6 +46,7 @@
    Use explicit parts there so native Windows arrow buttons cannot return. */
 @supports selector(::-webkit-scrollbar){
   .agent-client #chatMessages,
+  .agent-client .agent-topics,
   .agent-client .agent-topics>nav,
   .agent-client .agent-preview-content,
   .agent-client .agent-preview-content *,
@@ -58,7 +60,7 @@
 .agent-client ::-webkit-scrollbar-button{display:none!important;width:0!important;height:0!important;background:none!important;border:0!important}
 /* Sidebar controls share one icon column and one left-aligned text column. */
 .agent-client .agent-topic-bottom{display:flex;flex-direction:column;gap:4px}
-.agent-client .agent-topic-bottom>:is(button,.agent-user-profile){display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;justify-items:start;gap:8px;height:34px;padding:0 5px;font-size:var(--agent-font-body)}
+.agent-client .agent-topic-bottom>:is(button,.agent-user-profile){display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;justify-items:start;gap:8px;height:34px;padding:0 5px;font-size:var(--agent-sidebar-font-size)}
 .agent-client .agent-topic-bottom>.agent-mcp-status{width:100%;height:34px;margin:0;border:0;border-radius:5px;background:transparent;color:var(--foreground);text-align:left}
 .agent-client .agent-topic-bottom>.agent-mcp-status>i{justify-self:center;width:6px;height:6px;background:var(--brand-green)}
 .agent-client .agent-topic-bottom>.agent-mcp-status>span{justify-self:start}
@@ -70,19 +72,13 @@
 .agent-user-avatar{display:grid;place-items:center;justify-self:center;width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--brand-blue),var(--brand-purple));color:#fff;font-size:12px;font-weight:600;line-height:1}
 .agent-user-name{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .agent-client .agent-topic-search::placeholder{color:var(--foreground)}
-.agent-client .agent-topic-actions .agent-shortcut{align-items:center;gap:4px;color:var(--foreground-secondary);font-size:var(--agent-font-caption)}
-.agent-client .agent-topic-actions .agent-shortcut:not([hidden]){display:inline-flex}
-.agent-client .agent-topic-actions kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:22px;padding:0 4px;border:0;border-bottom:3px solid var(--divider-weak);border-radius:4px;background:var(--surface-1);box-shadow:none;font:inherit;line-height:1;color:inherit}
-.agent-client .agent-topic-group>button{display:grid;place-items:center;flex-shrink:0;width:28px;height:28px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--foreground)}
-.agent-client .agent-topic-group>button:hover{background:var(--state-hover)}
-.agent-client .agent-topic-group>button>.codicon{font-size:15px}
 .msi-desktop[data-active-window=main]>.ide{z-index:8}
 .agent-client.is-sidebar-collapsed>.agent-titlebar{position:relative;z-index:31}
 .agent-client.is-sidebar-collapsed .agent-topics{
   --drawer-pink:.06;
   --drawer-purple:.025;
   position:absolute;z-index:30;inset:0 auto 0 0;
-  box-sizing:border-box;width:min(300px,90%);padding-top:8px;
+  box-sizing:border-box;width:min(300px,90%);
   border-right:1px solid var(--divider-weak);border-radius:0 16px 16px 0;
   background:
     radial-gradient(ellipse at 0% 12%,rgb(var(--ide-glow-bottom) / var(--drawer-pink)),transparent 78%),
@@ -127,12 +123,10 @@
 .agent-client #chatMessages .wzh-chat-answer :is(a,.source-link){color:var(--brand-blue)}
 .agent-client #chatMessages .constraint-tool-call>summary{color:var(--foreground-secondary)}
 .agent-client #chatMessages .wzh-chat-guide-card:focus-visible{outline:2px solid var(--brand-blue);outline-offset:2px}
+.agent-client .wzh-chat-welcome-text{font-size:20px;font-weight:400}
 
-.agent-client #agentComposer{
-  display:flex;flex:none;flex-direction:column;align-items:stretch;
-  max-width:none;margin:0 16px 16px;gap:8px;
-}
-.agent-client #agentQuickActions .chat-quick-actions{margin:0}
+.agent-client #agentQuickActions{flex:none;min-width:0}
+.agent-client #agentQuickActions .chat-quick-actions{margin:0 16px 8px}
 .agent-client #agentQuickActions .chat-quick-action{
   color:var(--foreground-secondary);
   background:var(--card-neutral-bg);
@@ -140,35 +134,7 @@
 }
 .agent-client #agentQuickActions .chat-quick-action:hover{background:var(--state-hover)}
 .agent-client #agentQuickActions .chat-quick-action:focus-visible{outline:2px solid var(--brand-blue);outline-offset:-2px}
-.agent-client #agentChatForm{
-  margin:0;
-  --wzh-input-border-w:1px;
-  --wzh-input-focus-border:linear-gradient(90deg,var(--mi-brand-blue),var(--brand-purple));
-  border-color:var(--input-border,var(--divider-strong));
-  background:var(--surface-1) padding-box;
-}
-.agent-client[data-theme='dark'] #agentChatForm{
-  --wzh-input-focus-border:linear-gradient(90deg,
-    color-mix(in srgb,var(--mi-brand-blue) 60%,var(--surface-1)),
-    color-mix(in srgb,var(--brand-purple) 60%,var(--surface-1)));
-}
-.agent-client #agentChatForm:has(.wzh-chat-input:focus){border-color:transparent}
-.agent-client #agentChatForm:has(.wzh-chat-input:focus)::before{
-  content:"";position:absolute;inset:calc(-1 * var(--wzh-input-border-w));
-  padding:1.5px;border-radius:inherit;pointer-events:none;
-  background:var(--wzh-input-focus-border);
-  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-  mask-composite:exclude;
-}
-.agent-client #agentChatForm:has(.wzh-chat-input:focus) .wzh-chat-input-glow{display:none}
-.agent-client .agent-compose-file{
-  max-width:100%;margin:0 0 8px 8px;padding:2px 6px;
-  border:1px dashed var(--divider-strong);border-radius:8px;
-  color:var(--foreground-secondary);font:12px/1.4 var(--font-sans);
-}
-.agent-client .agent-compose-file>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.agent-client .agent-compose-file img{width:14px;height:14px;flex-shrink:0}
-.agent-client[data-theme='dark'] .agent-compose-file>img{filter:invert(1)}
+.agent-client[data-theme='dark'] #agentContextFile>img{filter:invert(1)}
 .agent-client #agentAttachContext{
   display:inline-grid;place-items:center;width:32px;height:32px;padding:0;
   border:0;border-radius:50%;color:var(--foreground);background:transparent;
@@ -189,10 +155,10 @@
 #nativeMenu.agent-composer-menu>button:is(:hover,:focus-visible){background:var(--state-hover)}
 @container agent-window (max-width:1000px){
   .agent-client .wzh-chat-guide-list{padding-inline:16px}
-  .agent-client .wzh-chat-welcome-text{font-size:22px}
+  .agent-client .wzh-chat-welcome-text{font-size:18px}
 }
 @container agent-window (max-width:760px){
   .agent-client .wzh-chat-guide-list{padding-inline:8px}
-  .agent-client .wzh-chat-welcome-text{font-size:20px}
+  .agent-client .wzh-chat-welcome-text{font-size:16px}
   .agent-client .wzh-chat-tool{padding-inline:8px}
 }

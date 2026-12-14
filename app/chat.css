@@ -5218,10 +5218,12 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
       --wzh-input-focus-border: linear-gradient(90deg, var(--mi-brand-blue), var(--brand-purple));
       border: var(--wzh-input-border-w) solid var(--input-border); border-radius: 24px;
       background: var(--surface-1) padding-box;
+      box-shadow: var(--wzh-input-context-shadow, none);
       transition: box-shadow var(--duration-fast) var(--easing-default);
     }
     /* 深色主题把渐变描边与面板底色混合，减弱描边亮度。 */
     :root[data-theme='dark'] .wzh-chat-input-bar {
+      --wzh-input-context-shadow-opacity: 32%;
       --wzh-input-focus-border: linear-gradient(90deg,
         color-mix(in srgb, var(--mi-brand-blue) 60%, var(--surface-1)),
         color-mix(in srgb, var(--brand-purple) 60%, var(--surface-1)));
@@ -5229,7 +5231,8 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
     /* 聚焦描边独立绘制，输入框的边框宽度始终保持 1px。 */
     .wzh-chat-input-bar:has(.wzh-chat-input:focus) {
       border-color: transparent;
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--mi-brand-blue) 8%, transparent);
+      box-shadow: var(--wzh-input-context-shadow, 0 0 transparent),
+        0 0 0 3px color-mix(in srgb, var(--mi-brand-blue) 8%, transparent);
     }
     .wzh-chat-input-bar:has(.wzh-chat-input:focus)::before {
       content: ''; position: absolute; inset: calc(-1 * var(--wzh-input-border-w));
@@ -5711,6 +5714,9 @@ html[data-embed-preview="true"][data-frame-ratio="wide"] .pto-ide-frame {
     .wzh-chat-context-chips:has(> .wzh-chat-anchor-chip:not([hidden])) {
       border-radius: 24px;
       background: var(--card-neutral-bg);
+    }
+    .wzh-chat-context-chips:has(> .wzh-chat-anchor-chip:not([hidden])) > .wzh-chat-input-bar {
+      --wzh-input-context-shadow: 0 8px 16px -8px rgb(0 0 0 / var(--wzh-input-context-shadow-opacity, 16%));
     }
     .wzh-chat-context-chips:has(
       > .wzh-chat-input-bar:is(.is-pop-open, .has-operator-tooltip),

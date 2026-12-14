@@ -1,8 +1,7 @@
 /* History navigation and shared Webview chrome in the agent window. */
-.agent-client .agent-topic-group{color:var(--foreground-secondary)}
 .agent-client .agent-topics>nav>button{height:36px;min-height:36px;align-items:center;padding:0 9px;white-space:nowrap;gap:0}
 .agent-client .agent-topics>nav>button>.agent-topic-copy{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.55}
-.agent-newchat-icon{display:block;width:18px;height:18px;flex-shrink:0}
+.agent-newchat-icon{display:block;width:20px;height:20px;justify-self:center}
 .agent-client[data-theme='dark'] .agent-newchat-icon{filter:invert(1)}
 .agent-topic-tooltip{position:absolute;z-index:30;pointer-events:none;box-sizing:border-box;width:max-content;max-width:min(480px,calc(100% - 24px));padding:10px 13px;border:1px solid var(--divider-strong);border-radius:8px;background:var(--surface-1);color:var(--foreground);box-shadow:0 6px 22px color-mix(in srgb,var(--foreground) 12%,transparent);font-size:12px;line-height:1.65}
 .agent-topic-tooltip{overflow-wrap:anywhere}
