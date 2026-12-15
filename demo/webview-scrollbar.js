@@ -4,7 +4,12 @@
   const lab = document.querySelector('strategy-lab');
   const scriptUrl = document.currentScript?.src;
   const preset = document.currentScript?.dataset.scrollbars;
+  const agentFrame = preset === 'agent' ? document.getElementById('agentClient') : null;
+  const agentTask = preset === 'agent-task';
+  const hoverOnly = Boolean(agentFrame || agentTask);
   const panels = {
+    agent: '#agentTopics,#agentTopicList,#chatMessages,#editorWebviews,.wzh-code-review .pto-ide-frame__pane-body,.wzh-code-diff-body',
+    'agent-task': '',
     training: '#timeline-viewport,.event-popover',
     precision: [
       '.term-body', '.codeblock', '.drill-right', '.fmt-scroll', '.vtabs', '.gridwrap',
@@ -14,13 +19,13 @@
       '.mig-arch-insp-b', '.algo-drawer-b', '#launcher', '.cfg-body', '[style*="overflow-x:auto"]',
     ].join(','),
     'precision-graph': '.detail-body,.legend,.nav-pill-menu,.nav-timeline-wrap,.cf-columns,.flow-viewport,.pto-model-graphviz-code-surface,.opv-code,.opv-node-popover-body pre,.opv-node-popover-body code',
-  }[preset] || '#croBoard,.crop-left__body,.crop-right__body,.cro-import__body,.cro-import__report,.mcp-missing-pane,#draft-task';
+  }[preset] ?? '#croBoard,.crop-left__body,.crop-right__body,.cro-import__body,.cro-import__report,.mcp-missing-pane,#draft-task';
   const axes = preset ? ['vertical', 'horizontal'] : ['vertical'];
   const viewportStyle = `
     [data-webview-scroller] { scrollbar-width:none !important; scrollbar-gutter:auto !important }
     [data-webview-scroller]::-webkit-scrollbar { display:none !important; width:0; height:0 }
   `;
-  if (!root || document.head.querySelector('[data-webview-scroll-style]')) return;
+  if (!root || (preset === 'agent' && !agentFrame) || document.head.querySelector('[data-webview-scroll-style]')) return;
 
   function style(container, css) {
     const element = document.createElement('style');
@@ -30,6 +35,7 @@
   }
   style(document.head, viewportStyle + `
     .webview-scroll-track { position:fixed; z-index:20; opacity:0; pointer-events:none }
+    .agent-client > .webview-scroll-track { position:absolute }
     .webview-scroll-track.is-visible { opacity:1 }
     .webview-scroll-track[data-axis="vertical"] { width:8px }
     .webview-scroll-track[data-axis="horizontal"] { height:8px }
@@ -65,14 +71,16 @@
     if (!frame) frame = requestAnimationFrame(refresh);
   }
   const resize = new ResizeObserver(schedule);
-  resize.observe(document.body);
+  const scope = agentFrame || document.body;
+  resize.observe(scope);
   const changes = new MutationObserver(schedule);
-  changes.observe(document.body, {childList:true, subtree:true});
+  changes.observe(scope, {childList:true, subtree:true, attributeFilter:agentFrame ? ['inert'] : undefined});
+  if (agentTask) changes.observe(root, {attributeFilter:['data-agent-theme']});
   let shadow;
 
   function attach(viewport) {
     const events = new AbortController();
-    const portal = viewport.closest('.cro-import,dialog,.event-popover,.modal') || document.body;
+    const portal = agentFrame || viewport.closest('.cro-import,dialog,.event-popover,.modal') || document.body;
     viewport.dataset.webviewScroller = '';
     resize.observe(viewport);
     const extent = preset && viewport !== root ? viewport.firstElementChild : null;
@@ -113,7 +121,8 @@
         thumb.addEventListener('lostpointercapture', () => {
           drag = null;
           dragging = false;
-          reveal();
+          if (hoverOnly && !hovering && !thumb.matches(':hover')) setVisible(false);
+          else reveal();
         }, {signal});
         thumb.addEventListener('pointerenter', reveal, {signal});
       }
@@ -130,15 +139,23 @@
         if (!hovering && !dragging && !tracks.some(({thumb}) => thumb.matches(':hover'))) setVisible(false);
       }, 800);
     }
-    (viewport === root ? window : viewport).addEventListener('scroll', reveal, {signal, passive:true});
+    (viewport === root ? window : viewport).addEventListener('scroll', () => {
+      if (!hoverOnly || hovering || dragging || viewport.matches(':focus-within') || !matchMedia('(hover: hover)').matches) reveal();
+      else schedule();
+    }, {signal, passive:true});
     viewport.addEventListener('pointerenter', () => { hovering = true; reveal(); }, {signal});
-    viewport.addEventListener('pointerleave', () => {
+    viewport.addEventListener('pointerleave', ({relatedTarget}) => {
       hovering = false;
-      if (preset) reveal();
+      if (hoverOnly) {
+        if (!dragging && !tracks.some(({thumb}) => thumb === relatedTarget)) setVisible(false);
+      } else if (preset) reveal();
       else setVisible(false);
     }, {signal});
     for (const {thumb} of tracks) {
-      if (preset) thumb.addEventListener('pointerleave', reveal, {signal});
+      if (preset) thumb.addEventListener('pointerleave', () => {
+        if (hoverOnly && !hovering && !dragging) setVisible(false);
+        else reveal();
+      }, {signal});
     }
     bars.set(viewport, {tracks, dispose:() => {
       events.abort();
@@ -157,7 +174,16 @@
       changes.observe(shadow, {childList:true, subtree:true});
     }
     if (shadow && !shadow.querySelector('[data-webview-scroll-style]')) style(shadow, viewportStyle);
-    const viewports = new Set([root, ...document.querySelectorAll(panels), ...(shadow?.querySelectorAll('.live-capacity-panel .live-capacity-scroll') || [])]);
+    const viewports = new Set();
+    if (!agentFrame && (!agentTask || root.hasAttribute('data-agent-theme'))) viewports.add(root);
+    if (panels) {
+      const container = agentFrame || document;
+      for (const viewport of container.querySelectorAll(panels)) viewports.add(viewport);
+    }
+    for (const viewport of shadow?.querySelectorAll('.live-capacity-panel .live-capacity-scroll') || []) viewports.add(viewport);
+    const agentBounds = agentFrame?.getBoundingClientRect();
+    const originX = agentBounds ? agentBounds.left + agentFrame.clientLeft : 0;
+    const originY = agentBounds ? agentBounds.top + agentFrame.clientTop : 0;
     for (const [viewport, bar] of bars) {
       if (!viewports.has(viewport) || bar.tracks.some(({track}) => !track.isConnected)) {
         bar.dispose();
@@ -172,9 +198,12 @@
       const rect = viewport.getBoundingClientRect();
       const x = isRoot ? 0 : rect.left + viewport.clientLeft;
       const y = isRoot ? 0 : rect.top + viewport.clientTop;
-      const left = Math.max(0, x), top = Math.max(0, y);
-      const right = Math.min(root.clientWidth, x + viewport.clientWidth);
-      const bottom = Math.min(root.clientHeight, y + viewport.clientHeight);
+      // The history list scrolls inside the sidebar when the drawer itself also overflows.
+      const clip = agentFrame && viewport.id === 'agentTopicList' ? viewport.parentElement.getBoundingClientRect() : agentBounds;
+      const left = Math.max(0, x, clip?.left ?? 0), top = Math.max(0, y, clip?.top ?? 0);
+      const right = Math.min(root.clientWidth, x + viewport.clientWidth, clip?.right ?? Infinity);
+      const bottom = Math.min(root.clientHeight, y + viewport.clientHeight, clip?.bottom ?? Infinity);
+      const inactive = agentFrame && (Boolean(viewport.closest('[inert]')) || overflow.visibility === 'hidden');
       for (const {axis, track, thumb} of tracks) {
         const vertical = axis === 'vertical';
         const client = vertical ? viewport.clientHeight : viewport.clientWidth;
@@ -183,15 +212,15 @@
         const overflowMode = vertical ? overflow.overflowY : overflow.overflowX;
         const scrollable = isRoot ? overflowMode !== 'hidden' && overflowMode !== 'clip' : /auto|scroll|overlay/.test(overflowMode);
         const length = vertical ? bottom - top : right - left;
-        track.hidden = !scrollable || right - left <= 1 || bottom - top <= 1 || range <= 1;
+        track.hidden = inactive || !scrollable || right - left <= 1 || bottom - top <= 1 || range <= 1;
         if (track.hidden) continue;
 
         const size = Math.min(length, Math.max(28, length * client / total));
         const offset = vertical ? viewport.scrollTop : viewport.scrollLeft;
         const progress = Math.min(1, Math.max(0, offset / range));
         const dimension = vertical ? 'height' : 'width';
-        track.style.top = `${vertical ? top : bottom - 8}px`;
-        track.style.left = `${vertical ? right - 8 : left}px`;
+        track.style.top = `${(vertical ? top : bottom - 8) - originY}px`;
+        track.style.left = `${(vertical ? right - 8 : left) - originX}px`;
         track.style[dimension] = `${length}px`;
         thumb.style[dimension] = `${size}px`;
         thumb.style[vertical ? 'top' : 'left'] = `${(length - size) * progress}px`;

@@ -1,8 +1,9 @@
-/* Adapt the published workspaces to the VS Code editor area. */
+/* Adapt the published workspaces for the demo. */
 (() => {
   const upstream = 'https://yinyucheng0601.github.io/compute-graph-viewer/';
   const scrollbarScript = new URL('webview-scrollbar.js', document.currentScript.src).href;
   const readyMessage = 'insightchat:preset-webview-ready';
+  const errorMessage = 'insightchat:preset-webview-error';
   const centerStyles = `
     .ide-topbar, .ide-rail, .ide-status, #sidePane, #splitSide, #inspector, #splitInsp {
       display: none !important;
@@ -85,8 +86,34 @@
     return '<!doctype html>' + page.documentElement.outerHTML;
   }
 
+  function monitoringDocument(html, url) {
+    const page = new DOMParser().parseFromString(html, 'text/html');
+    const topbar = page.querySelector('.train-twin-page > .pto-ide-frame > .pto-ide-frame__topbar');
+    const rail = page.querySelector('.train-twin-page .pto-ide-frame__activity-rail');
+    const actions = page.querySelector('#opvHost .opv-actions');
+    const logToggle = topbar?.querySelector('#trainLogToggle');
+    if (!rail || !actions || !logToggle || !page.getElementById('dockPanelLog')) {
+      throw new Error('Training monitoring layout changed');
+    }
+
+    actions.append(logToggle);
+    // Keep the source controls in the DOM for its native scripts and theme bridge.
+    topbar.hidden = true;
+    rail.hidden = true;
+    // The standalone chat launcher is in the hidden topbar. Its API settings
+    // require localStorage, which is unavailable in this opaque iframe.
+    page.querySelector('script[src$="/training-chat-panel.js"]')?.remove();
+    page.head.insertAdjacentHTML('afterbegin', `<base href="${url}">`);
+    page.head.insertAdjacentHTML('beforeend', `<style>
+      .train-twin-page .pto-ide-frame__topbar[hidden],
+      .train-twin-page .pto-ide-frame__activity-rail[hidden] { display: none !important; }
+      #opvHost .opv-actions { flex-wrap: wrap; }
+    </style>`);
+    return '<!doctype html>' + page.documentElement.outerHTML;
+  }
+
   async function render(view, options) {
-    const {title, url, adapt, scrollbars} = options;
+    const {title, url, adapt, scrollbars, theme, initialize} = options;
     const status = document.createElement('div');
     status.className = 'webview-status';
     status.setAttribute('role', 'status');
@@ -106,22 +133,30 @@
       if (!endOfDocument.test(html) || !html.includes('<base ')) throw new Error('Webview document format changed');
       if (!view.isConnected) return;
 
+      const scrollbar = scrollbars ? `<script src="${scrollbarScript}" data-scrollbars="${scrollbars}"></script>` : '';
       const embedded = html
-        .replace(endOfDocument, `<script src="${scrollbarScript}" data-scrollbars="${scrollbars}"></script>
-        ${window.MS_WEBVIEW_THEME.script(scrollbars==='training'?'timeline':'precision')}
+        .replace(endOfDocument, `${scrollbar}
+        ${window.MS_WEBVIEW_THEME.script(theme)}
         <script>addEventListener('DOMContentLoaded', () => {
-          parent.postMessage('${readyMessage}', '*');
+          try {
+            ${initialize ? `(${initialize.toString()})();` : ''}
+            parent.postMessage('${readyMessage}', '*');
+          } catch {
+            parent.postMessage('${errorMessage}', '*');
+          }
         }, { once: true });</script></body></html>`);
       await new Promise((resolve, reject) => {
         load.signal.addEventListener('abort', reject, { once: true });
         window.addEventListener('message', event => {
-          if (event.source === frame.contentWindow && event.origin === 'null' && event.data === readyMessage) resolve();
+          if (event.source !== frame.contentWindow || event.origin !== 'null') return;
+          if (event.data === readyMessage) resolve();
+          if (event.data === errorMessage) reject(new Error('Webview initialization failed'));
         }, { signal: load.signal });
         frame.addEventListener('load', () => frame.contentWindow?.postMessage(embedded, '*'), {
           once: true, signal: load.signal,
         });
         frame.src = bootstrap;
-        window.MS_WEBVIEW_THEME.register(frame,scrollbars==='training'?'timeline':'precision');
+        window.MS_WEBVIEW_THEME.register(frame,theme);
         view.append(frame);
       });
       frame.classList.remove('is-loading');
@@ -142,10 +177,19 @@
   }
 
   window.MS_PRESET_WEBVIEWS = new Map([
-    ['@precision-debug', '精度对齐', 'precision-debugger/index-v2.html', precisionDocument, 'precision'],
-    ['@training-timeline', '训练结构与执行时序', 'pangu-moe-trainviz/分布式泳道/training-structure-time-v3.html', timelineDocument, 'training'],
-  ].map(([tab, title, path, adapt, scrollbars]) => {
-    const options = {title, url:new URL(path, upstream).href, adapt, scrollbars};
+    ['@precision-debug', '精度对齐', 'precision-debugger/index-v2.html', precisionDocument, 'precision', 'precision'],
+    ['@training-timeline', '训练结构与执行时序', 'pangu-moe-trainviz/分布式泳道/training-structure-time-v3.html', timelineDocument, 'training', 'timeline'],
+  ].map(([tab, title, path, adapt, scrollbars, theme]) => {
+    const options = {title, url:new URL(path, upstream).href, adapt, scrollbars, theme};
     return [tab, {title, url:options.url, render:view => render(view, options)}];
   }));
+
+  const monitoring = {
+    title: '训练监控',
+    url: new URL('Profiling_Insight_and_Tool/training-run-twin-standalone/training-monitoring-v2.html', upstream).href,
+    adapt: monitoringDocument,
+    theme: 'monitoring',
+    initialize: () => window.PtoTrainingLogDrawer.show(),
+  };
+  window.MS_TRAINING_MONITORING = {render: view => render(view, monitoring)};
 })();

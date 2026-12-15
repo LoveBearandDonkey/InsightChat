@@ -398,25 +398,35 @@
     .agent-client .wzh-chat-table th { background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--foreground-secondary); font-weight: 600; white-space: nowrap; }
     .agent-client .wzh-chat-table td { color: var(--foreground-secondary); }
     .agent-client .wzh-chat-input-bar {
-      /* 排队卡片收起时要沉到输入框背后,这里必须压在它上面且底不透明(见 .wzh-chat-queue) */
-      position: relative; z-index: 2; flex-shrink: 0;
-      margin: 0 16px 16px; padding: 8px; box-sizing: border-box;
+      position: relative; flex-shrink: 0;
+      margin: 0; padding: 8px; box-sizing: border-box;
       /* 描边粗细只在这里改一处:跑马光的外撑量也是按它算的(见 .wzh-chat-input-glow) */
-      --wzh-input-border-w: 1.5px;
-      border: var(--wzh-input-border-w) solid transparent; border-radius: 24px;
-      background:
-        linear-gradient(var(--surface-1), var(--surface-1)) padding-box,
-        linear-gradient(90deg, var(--mi-brand-blue) 0%, var(--brand-purple) 100%) border-box;
+      --wzh-input-border-w: 1px;
+      --wzh-input-focus-border: linear-gradient(90deg, var(--mi-brand-blue), var(--brand-purple));
+      border: var(--wzh-input-border-w) solid var(--input-border, var(--border-line)); border-radius: 24px;
+      background: var(--surface-1) padding-box;
+      box-shadow: var(--wzh-input-context-shadow, none);
       transition: box-shadow var(--duration-fast) var(--easing-default);
     }
     .agent-client[data-theme='dark'] .wzh-chat-input-bar {
-      background:
-        linear-gradient(var(--surface-1), var(--surface-1)) padding-box,
-        linear-gradient(90deg,
-          color-mix(in srgb, var(--mi-brand-blue) 60%, var(--surface-1)) 0%,
-          color-mix(in srgb, var(--brand-purple) 60%, var(--surface-1)) 100%) border-box;
+      --input-border: rgb(255 255 255 / 12%);
+      --wzh-input-context-shadow-opacity: 32%;
+      --wzh-input-focus-border: linear-gradient(90deg,
+        color-mix(in srgb, var(--mi-brand-blue) 60%, var(--surface-1)),
+        color-mix(in srgb, var(--brand-purple) 60%, var(--surface-1)));
     }
-    .agent-client .wzh-chat-input-bar:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--mi-brand-blue) 8%, transparent); }
+    .agent-client .wzh-chat-input-bar:has(.wzh-chat-input:focus) {
+      border-color: transparent;
+      box-shadow: var(--wzh-input-context-shadow, 0 0 transparent),
+        0 0 0 3px color-mix(in srgb, var(--mi-brand-blue) 8%, transparent);
+    }
+    .agent-client .wzh-chat-input-bar:has(.wzh-chat-input:focus)::before {
+      content: ''; position: absolute; inset: calc(-1 * var(--wzh-input-border-w));
+      padding: 1.5px; border-radius: inherit; pointer-events: none;
+      background: var(--wzh-input-focus-border);
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      mask-composite: exclude;
+    }
     .agent-client .wzh-chat-input-glow {
       /* SVG 是替换元素,width/height 为 auto 时不会被 inset 撑开(会退回 300×150 的固有尺寸),
          所以这里必须显式给尺寸。absolute 的 inset 是从 padding box 起算的,往外各撑半个
@@ -429,6 +439,7 @@
       pointer-events: none; opacity: 0;
       transition: opacity var(--duration-base) var(--easing-default);
     }
+    .agent-client .wzh-chat-input-bar:has(.wzh-chat-input:focus) .wzh-chat-input-glow { display: none; }
     .agent-client .wzh-chat-input-glow rect { fill: none; stroke: #FFF; stroke-linecap: round; }
     .agent-client .wzh-chat-input-glow-halo { stroke-width: 5; opacity: .09; stroke-dasharray: 22 28; }
     .agent-client .wzh-chat-input-glow-core { stroke-width: 1.6; opacity: .44; stroke-dasharray: 10 40; }
@@ -447,11 +458,11 @@
       .agent-client .wzh-chat-input-bar.is-flowing .wzh-chat-input-glow rect { animation: none; }
     }
     .agent-client .wzh-chat-input-bar.is-pop-open { z-index: 6; }
-    .agent-client .wzh-chat-input-wrap { position: relative; width: calc(100% - 4px); margin: 0; }
+    .agent-client .wzh-chat-input-wrap { display: flow-root; position: relative; width: calc(100% - 4px); margin: 0; }
     .agent-client .wzh-chat-input {
       display: block; width: calc(100% - 8px); box-sizing: border-box;
       background: transparent; border: none; border-radius: 0;
-      margin: 0 0 0 8px; padding: 0;
+      margin: 4px 0 0 8px; padding: 0;
       color: transparent; caret-color: var(--foreground);
       font-size: 14px; font-family: var(--font-sans); resize: none;
       min-height: 44px; max-height: 126px; overflow-y: auto; line-height: 1.5;
@@ -460,7 +471,7 @@
     .agent-client .wzh-chat-input { scrollbar-width: none; }
     .agent-client .wzh-chat-input::-webkit-scrollbar { width: 0; height: 0; }
     .agent-client .wzh-chat-input-hl {
-      position: absolute; inset: 0 -4px 0 4px; overflow: hidden; pointer-events: none;
+      position: absolute; inset: 4px -4px 0 4px; overflow: hidden; pointer-events: none;
       padding: 0 4px; margin: 0; border: none;
       font-size: 14px; font-family: var(--font-sans); line-height: 1.5;
       color: var(--foreground);
@@ -529,10 +540,10 @@
     .agent-client .wzh-chat-input::placeholder { color: var(--foreground-placeholder); }
     .agent-client .wzh-chat-composer-toolbar { display: flex; align-items: center; gap: 0; }
     .agent-client .wzh-chat-tool {
-      box-sizing: border-box; height: 32px;
+      box-sizing: border-box; height: 32px; min-width: 0;
       display: inline-flex; align-items: center; gap: 6px; padding: 0 10px;
       border: none; border-radius: 999px; background: transparent; cursor: pointer;
-      font: 14px/1.4 var(--font-sans); color: var(--foreground);
+      font: 12px/1.4 var(--font-sans); color: var(--foreground);
       transition: background var(--duration-fast) var(--easing-default);
     }
     .agent-client .wzh-chat-tool:hover,
@@ -541,7 +552,8 @@
       outline: none;
       background: var(--state-hover);
     }
-    .agent-client .wzh-chat-tool img { width: 16px; height: 16px; display: block; }
+    .agent-client .wzh-chat-tool img { width: 16px; height: 16px; display: block; flex: none; }
+    .agent-client .wzh-chat-tool > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .agent-client .wzh-chat-model-wrap { position: relative; display: inline-flex; }
     .agent-client .wzh-chat-model-pop {
       position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 30;
@@ -567,7 +579,7 @@
       -webkit-mask-position: center; mask-position: center;
       --wzh-wave: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8' viewBox='0 0 16 8'><path d='M0 4 Q 4 0.9 8 4 T 16 4' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round'/></svg>");
     }
-    .agent-client .wzh-chat-composer-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+    .agent-client .wzh-chat-composer-actions { display: flex; flex: none; align-items: center; gap: 4px; margin-left: auto; }
     .agent-client .wzh-chat-clean-btn {
       width: 24px; height: 24px; margin-right: 4px; padding: 0;
       display: inline-flex; align-items: center; justify-content: center;
@@ -653,9 +665,16 @@
       40% { opacity: .9; transform: scale(1); }
     }
     .agent-client .wzh-chat-context-chips {
-      display: flex; align-items: center; gap: 6px;
-      max-width: calc(100% - 4px);
-      margin: 4px 0 8px 4px;
+      position: relative; z-index: 2; flex: none; min-width: 0;
+      display: flex; flex-direction: column;
+      margin: 0 16px 16px;
+    }
+    .agent-client .wzh-chat-context-chips:has(> .wzh-chat-anchor-chip:not([hidden])) {
+      border-radius: 24px;
+      background: var(--card-neutral-bg);
+    }
+    .agent-client .wzh-chat-context-chips:has(> .wzh-chat-anchor-chip:not([hidden])) > .wzh-chat-input-bar {
+      --wzh-input-context-shadow: 0 8px 16px -8px rgb(0 0 0 / var(--wzh-input-context-shadow-opacity, 16%));
     }
     .agent-client .wzh-chat-context-chips[hidden] { display: none; }
     .agent-client .wzh-chat-anchor-chip[hidden],
@@ -664,12 +683,10 @@
     .agent-client .wzh-chat-local-code-add[hidden],
     .agent-client .wzh-chat-anchor-close[hidden] { display: none; }
     .agent-client .wzh-chat-anchor-chip {
-      position: relative; min-width: 0; flex: 0 1 auto;
-      display: inline-flex; align-items: stretch;
-      max-width: 100%; overflow: hidden;
-      border: 1px dashed var(--border-line); border-radius: 8px;
-      background: transparent;
-      color: var(--foreground); font-size: 14px; font-weight: 400;
+      position: relative; min-width: 0; flex: none; align-self: flex-start;
+      display: inline-flex; align-items: stretch; column-gap: 4px;
+      max-width: calc(100% - 26px); margin: 0 16px 0 10px; padding: 6px 0; overflow: hidden;
+      color: var(--foreground); font-size: 12px; font-weight: 400;
     }
     .agent-client .wzh-chat-context-item {
       position: relative; min-width: 0; flex: 0 1 auto;
@@ -735,8 +752,8 @@
       border-color: var(--brand-blue); color: var(--brand-blue);
     }
     .agent-client .wzh-chat-code-popover-open:focus-visible { outline: 2px solid var(--button-focus-ring); outline-offset: 2px; }
-    .agent-client .wzh-chat-anchor-chip img {
-      width: 12px; height: 12px; flex-shrink: 0; display: block;
+    .agent-client .wzh-chat-anchor-chip > .wzh-chat-context-item > img {
+      width: 16px; height: 16px; flex-shrink: 0; display: block;
     }
     .agent-client .wzh-chat-anchor-chip span {
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;

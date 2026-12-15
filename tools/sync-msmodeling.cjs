@@ -7,6 +7,7 @@ const output = path.join(root, 'demo/vendor/msmodeling');
 const assessment = 'msModeling/部署方案评估.html';
 const hardware = 'msModeling/硬件画像.html';
 const bridge = '<script src="../../../inference-webview.js"></script>';
+const scrollbars = '<script src="../../../webview-scrollbar.js"></script>';
 const files = [
   assessment, hardware, 'msModeling/文档.html',
   ...[
@@ -23,14 +24,15 @@ function assets() {
     const original = fs.readFileSync(path.join(source, file));
     if (file !== assessment && file !== hardware) return [file, original];
     const html = original.toString('utf8').replace(/\r\n/g, '\n');
-    if (!html.includes('<header class="flow-header"') || !html.includes('</head>') ||
-        (file === assessment && (!html.includes('</body>') || !html.includes('id="download-plan"') || !html.includes('function plan(') ||
+    if (!html.includes('<header class="flow-header"') || !html.includes('</head>') || !html.includes('</body>') ||
+        (file === assessment && (!html.includes('id="download-plan"') || !html.includes('function plan(') ||
           !html.includes('<script src="prototype-flow.js"></script>')))) {
       throw new Error('msModeling 嵌入接口已变更：' + file);
     }
     const style = '<style>.flow-header{display:none}</style>';
     const page = html.replace('</head>', style + '\n</head>');
-    return [file, Buffer.from(file === assessment ? page.replace('</body>', bridge + '\n</body>') : page)];
+    const script = file === assessment ? bridge : scrollbars;
+    return [file, Buffer.from(page.replace('</body>', script + '\n</body>'))];
   });
 }
 

@@ -7,6 +7,7 @@
   const adapters = {
     precision: {key:'theme', toggle:'#themeBtn'},
     timeline: {key:'theme', toggle:'#theme', nested:'#model-graph'},
+    monitoring: {key:'theme', toggle:'#themeToggle'},
     mindspeed: {key:'theme', toggle:'#themeToggle', event:'cro:theme'},
     constraint: {key:'theme', event:'constraint-lens-theme'},
     fsdp: {key:'msTheme', choices:'input[name="strategy-theme"]', nativeThemes:true},

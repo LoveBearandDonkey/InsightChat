@@ -65,9 +65,9 @@ VS Code 工程树将 `01_…` 至 `06_…` 六组样本放在 `ConfigTest/` 下�
 - 原生聊天区结构：文件上下文附件、用户/回答区域、可折叠工具调用、复制/反馈操作、Agent/Auto 选择器、发送按钮的禁用/启用态及执行中的停止按钮。
 - 工程树、聊天区和终端支持拖动分隔线调整大小。
 - 两个独立应用窗口：VS Code 保留原生 Copilot 对话；msAgent 首屏默认打开并位于 VS Code 后方，右侧露出 20px，两窗上下对齐。msAgent 默认宽度优先增至 1560px，并受 IDE 初始宽度及桌面边界约束。点击露出的窗口边缘、桌面图标或任务栏即可将 msAgent 切到前台。窗口可独立拖动、缩放、最大化、最小化、恢复和切换前后层级。
-- msAgent 左上角切换 **GUI / TUI**。GUI 的左栏列出与 VS Code 相同的对话历史，支持搜索。中间沿用 InsightChat 助手的点阵欢迎区、引导卡、问题卡、回答操作和输入框，读取与 VS Code 相同的消息、文件附件、快捷提问和草稿。右侧默认展开，依次显示 **页签栏、地址栏、嵌入区**，两个窗口均可在地址栏重新加载当前页。可拖动分隔条调整宽度，或用方向键切换页签、Delete 关闭当前页签。TUI 以文本显示同一会话。
+- msAgent 左上角切换 **GUI / TUI**。GUI 的左栏列出与 VS Code 相同的对话历史，支持搜索。中间沿用 InsightChat 助手的点阵欢迎区、引导卡、问题卡、回答操作和输入框，读取与 VS Code 相同的消息、文件附件、快捷提问和草稿。右侧预览默认收起，可通过标题栏按钮或对话中的工作台链接打开。展开后依次显示 **页签栏、地址栏、嵌入区**，两个窗口均可在地址栏重新加载当前页。可拖动分隔条调整宽度，或用方向键切换页签、Delete 关闭当前页签。TUI 以文本显示同一会话。
 - msAgent 外壳复用 InsightChat 的窗口与主题样式。当前对话和 Webview 由两个窗口共用，回答中的工作台链接在当前窗口打开。支持状态保留 DOM 移动的浏览器会在切换窗口时延续已打开页面的交互状态。
-- msAgent 支持 [MS Tools Design System](https://github.com/LoveBearandDonkey/MS-Tools-DesignSystem) 中的 **计算 / 新无限 / 追光**，首次默认 **计算**。顶栏月亮/太阳图标按钮按“计算 → 新无限 → 追光”循环，悬停显示当前主题，记住手动选择。`?agentTheme=calc|infinite|chase` 可指定客户端主题；不改变 VS Code 或桌面壁纸。
+- msAgent 支持 [MS Tools Design System](https://github.com/LoveBearandDonkey/MS-Tools-DesignSystem) 中的 **追光 / 计算 / 新无限**，首次默认 **追光**。顶栏月亮/太阳图标按钮按“追光 → 计算 → 新无限”循环，悬停显示当前主题，记住手动选择。`?agentTheme=calc|infinite|chase` 可指定客户端主题；不改变 VS Code 或桌面壁纸。
 - msAgent 的历史、对话区、输入区和右侧导航跟随客户端主题。精度对齐、训练结构与时序（包含模型结构图）、MindSpeed 工作台、约束卡片、FSDP 策略地图、推理部署评估与硬件画像、内置配置任务随客户端切换深浅模式。只支持两套配色的页面将计算和新无限映射为浅色，将追光映射为深色。FSDP 策略地图随当前窗口切换主题，支持计算、新无限和追光。其他嵌入页在返回 VS Code 后恢复原主题。演示设置中的任意外部 URL 由目标页面决定主题。
 - msAgent 的外壳沿用本地主题的字号和语义色。msAgent 对话区沿用 InsightChat 助手的字号和组件，随客户端主题切换文字色、表面色与品牌色。
 - msAgent 侧栏底部依次为 **MCP已就绪 / 设置 / 用户信息**。MCP 状态点与设置齿轮共用居中的 18px 图标列，文字共用左对齐的一列。用户信息使用 24×24 彩色渐变底、白色首字母头像，中心与设置齿轮对齐，用户名与“设置”对齐；示例名称来自 `data.js` 的 `DEMO.user.name`，当前为 LinLan_AscendLab（16 个字符），点击无操作。两者打开同一个 **助手设置** 弹窗：“设置”每次默认选中“通用”；MCP 状态入口默认选中“msAgent MCP → 外部Agent接入”。对外只提供 **1 个 MindStudio MCP**，配置标识 `mindstudio`，演示地址 `http://127.0.0.1:20270/mcp`。状态只表示该入口已开启，不代表外部客户端已连接；关闭后显示“MCP未开启”。“MCP 设置”页用 7 个内部分组管理 40 项工具草案，默认启用任务、训练、性能 3 组共 19 项；各宿主配置始终只有一个 `mindstudio` 条目。领域开关改变工具范围，关闭入口保留能力选择和已有任务。TUI 同样只显示一个 MCP。连接、工具数量及端口均为演示状态。
@@ -137,7 +137,7 @@ S1–S6 历史分别覆盖缩卡约束/容量、精度可比与映射纠正、OO
 | `vendor/insight-settings/` | 原始助手设置模板、目录只读快照及限定客户端作用域的原始样式 |
 | `vendor/insight-chat.css` / `vendor/insight-chat-dots.js` | 从 InsightChat 原始文件提取的对话样式与欢迎点阵动画 |
 | `assets/insight-chat/` | 原始对话头像、引导卡与工具栏图标 |
-| `agent-themes.css` | 来自 InsightChat 的三套配色 token，与语义色映射；默认计算 |
+| `agent-themes.css` | 来自 InsightChat 的三套配色 token，与语义色映射 |
 | `task-theme.css` | 内置任务预览的主题样式，只在独立客户端传入主题时启用 |
 | `task.html` / `task.css` / `task.js` | 内置配置任务 UI |
 | `vendor/desktop.js` / `vendor/desktop.css` | 复用的 InsightChat 桌面代码 |

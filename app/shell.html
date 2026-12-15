@@ -31,6 +31,9 @@
   </script>
   <!-- 公共页面外壳。样式与脚本在 app/ 中；单文件交付版由 npm run build:standalone 生成。 -->
   <link rel="stylesheet" href="../chat.css">
+  <!-- @overview-only -->
+  <link rel="stylesheet" href="../preview-toggle.css">
+  <!-- @end-overview-only -->
   <link rel="stylesheet" href="../msds-scrollbar.css">
   <link rel="stylesheet" href="../../demo/agent-removal.css"><link rel="stylesheet" href="../settings-dialog.css">
   <link rel="stylesheet" href="../settings-skills.css">
@@ -60,6 +63,9 @@
         <!-- @visual-upgrade-entry -->
         <div class="pto-ide-frame__window-actions" data-ide-slot="window-controls" aria-label="Window controls">
           <!-- @overview-only -->
+          <button class="preview-toggle" id="msiPreviewToggle" type="button" aria-controls="trainChatVizPane" aria-expanded="false" aria-label="展开右侧拓展栏" title="展开右侧拓展栏">
+            <span class="preview-toggle-icon" aria-hidden="true"></span>
+          </button>
           <button class="pto-ide-frame__window-action" id="msiHelpToggle" type="button" title="帮助" aria-label="帮助" popovertarget="msiHelpMenu">
             <svg class="pto-ide-frame__window-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-.9.6-1.6 1.3-1.6 2.6m0 2.7v.2"></path></svg>
           </button>

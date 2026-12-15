@@ -24,14 +24,13 @@
             <span class="wzh-chat-jump-dots" aria-hidden="true"><i></i><i></i><i></i></span>
           </button>
         </div>
+        <div id="agentQuickActions"></div>
         <div id="agentComposer" class="wzh-chat-context-chips">
-          <div id="agentQuickActions"></div>
           <form id="agentChatForm" class="wzh-chat-input-bar">
             <svg class="wzh-chat-input-glow" aria-hidden="true" focusable="false">
               <rect class="wzh-chat-input-glow-halo" width="100%" height="100%" rx="23.5" pathLength="100"></rect>
               <rect class="wzh-chat-input-glow-core" width="100%" height="100%" rx="23.5" pathLength="100"></rect>
             </svg>
-            <div id="agentContext"></div>
             <div class="wzh-chat-input-wrap">
               <textarea id="agentChatInput" class="wzh-chat-input" rows="2" autocomplete="off" aria-label="聊天输入" placeholder="描述接下来要构建的内容"></textarea>
               <div id="agentChatHighlight" class="wzh-chat-input-hl" aria-hidden="true"></div>
@@ -49,6 +48,13 @@
               </div>
             </div>
           </form>
+          <div id="agentContext" class="wzh-chat-anchor-chip" hidden>
+            <div id="agentContextFile" class="wzh-chat-context-item">
+              ${img('localfile.svg')}
+              <span id="agentContextName"></span>
+              <button id="agentContextRemove" class="wzh-chat-anchor-close" type="button" aria-label="移除文件上下文" title="移除文件上下文">${img('close.svg')}</button>
+            </div>
+          </div>
         </div>
       </div>
     </main>`;
@@ -63,7 +69,7 @@
       <div class="wzh-chat-welcome-hero">
         <canvas class="wzh-chat-welcome-dots" aria-hidden="true"></canvas>
         ${img('msinsightbotAvatar.png','wzh-chat-welcome-logo')}
-        <div class="wzh-chat-welcome-text">你好，我是 MindStudio Agent</div>
+        <div class="wzh-chat-welcome-text">MS Agent 与你一起开发和调优</div>
       </div>
       <div class="wzh-chat-guide-list">${suggestions.map(({action,label})=>{
         const {art,tag,description}=guidance[action];
@@ -75,6 +81,33 @@
         </button>`;
       }).join('')}</div>
     </div>`;
+  }
+  function playWelcome(hero){
+    const dots=window.MS_INSIGHT_CHAT_DOTS.create(hero.querySelector('.wzh-chat-welcome-dots'));
+    dots?.ripple();
+
+    const title=hero.querySelector('.wzh-chat-welcome-text');
+    const greeting=title.textContent;
+    let timer;
+    if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const cursor=document.createElement('span');
+      cursor.className='wzh-chat-typewriter-cursor';
+      cursor.setAttribute('aria-hidden','true');
+      const typed=document.createTextNode('');
+      title.replaceChildren(typed,cursor);
+      let index=0;
+      function typeNext(){
+        typed.appendData(greeting[index++]);
+        if(index<greeting.length)timer=setTimeout(typeNext,32);
+        else timer=setTimeout(()=>cursor.remove(),1200);
+      }
+      typeNext();
+    }
+    return ()=>{
+      dots?.destroy();
+      clearTimeout(timer);
+      title.textContent=greeting;
+    };
   }
   function questionToggle(){
     return `<button type="button" class="agent-chat-only wzh-chat-qcard-toggle" aria-expanded="true" aria-label="收起提问" title="收起提问">${chevron}</button>`;
@@ -101,5 +134,5 @@
     input.style.height=Math.min(126,Math.max(44,input.scrollHeight))+'px';
     highlight.scrollTop=input.scrollTop;
   }
-  window.MS_AGENT_CHAT=Object.freeze({template,img,welcome,questionToggle,updateQuestionToggle,resizeQuestions,updateInput});
+  window.MS_AGENT_CHAT=Object.freeze({template,img,welcome,playWelcome,questionToggle,updateQuestionToggle,resizeQuestions,updateInput});
 })();
