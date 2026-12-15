@@ -32,7 +32,9 @@ npm run verify:demo-assets
 
 `npm run package:demo` 先核对快照的内容与上游源码。遇到过期、缺失或内容损坏会返回非零退出码，并保留上一次有效输出。检查通过后生成 `dist/demo-pages/`，包含 `/demo/index.html`、本地 iframe 资源和图标。用该目录作为静态站点发布根目录。
 
-`.github/workflows/demo-assets.yml` 在 main 推送、PR、手动执行和每日定时检查时，检出两个上游仓库的默认分支并执行同一发布检查。检查成功后上传 `verified-demo-pages`。涉及上游与 InsightChat 的修改时，先推送上游，再同步并推送 InsightChat。
+`.github/workflows/demo-assets.yml` 在 main 推送、PR 和手动执行时，检出工作流里固定的两个上游 Git 提交并执行发布检查。检查成功后上传 `verified-demo-pages`。主仓库的每日定时检查使用两个上游仓库的 `main` 分支，用于发现快照过期或适配器不兼容。
+
+升级上游依赖时，先推送上游修改，在本地检出准备使用的上游提交，再运行 `npm run sync:demo-assets` 和 `npm run verify:demo-assets`。用各上游仓库 `git rev-parse HEAD` 的完整提交 SHA 更新工作流里的固定版本，将版本、生成的快照及需要的适配器改动提交到同一个 PR。
 
 默认只检查和制备产物，不自动部署。需要发布时，在 Actions 手动运行此工作流并勾选 `publish`：部署 job 必须等待检查成功，只消费验证后的产物。仓库 Settings → Pages → Source 需使用 GitHub Actions；此代码修改不会擅自更改线上设置。若继续使用 GitHub 的“从分支部署”，它不会等待这个自定义检查，不能宣称已强制拦截旧的分支发布流程。
 

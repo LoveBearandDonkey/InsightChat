@@ -157,7 +157,7 @@
       changes.observe(shadow, {childList:true, subtree:true});
     }
     if (shadow && !shadow.querySelector('[data-webview-scroll-style]')) style(shadow, viewportStyle);
-    const viewports = new Set([root, ...document.querySelectorAll(panels), ...(shadow?.querySelectorAll('.live-capacity-panel') || [])]);
+    const viewports = new Set([root, ...document.querySelectorAll(panels), ...(shadow?.querySelectorAll('.live-capacity-panel .live-capacity-scroll') || [])]);
     for (const [viewport, bar] of bars) {
       if (!viewports.has(viewport) || bar.tracks.some(({track}) => !track.isConnected)) {
         bar.dispose();

@@ -11,20 +11,19 @@
     html = html.slice(0, start) + replacement + html.slice(start + original.length);
   }
 
-  replaceOnce('</head>', `<style>
-  .strategy-toolbar-band { display: none; }
-  </style>
-  </head>`);
-  replaceOnce('.live-capacity-apply{display:block;width:100%;min-height:36px;margin-top:16px}', `.live-capacity-apply{display:block;width:100%;min-height:36px;margin-top:16px}
-  @container strategy-layout (width > 790px){
-   .live-capacity-apply-dock{position:sticky;bottom:-16px;background:var(--surface-1);margin-top:16px;padding:8px 0 4px}
-   .live-capacity-apply-dock .live-capacity-apply{margin:0}
-  }`);
-  replaceOnce('const fineCapacityApply=\'<button type="button" class="primary live-capacity-apply">应用方案</button>\';',
-    'const fineCapacityApply=\'<div class="live-capacity-apply-dock"><button type="button" class="primary live-capacity-apply">应用方案</button></div>\';');
+  if (!/<button\b[^>]*\blive-capacity-apply\b[^>]*>/.test(html) || !html.includes('data-optimize-first')) {
+    throw new Error('FSDP strategy map integration point changed: live capacity action');
+  }
+  // The embedded page's base URL points to GitHub Pages. History stays in the frame.
+  replaceOnce("history.pushState(null,'',hash);", "history.pushState(null,'',new URL(hash,location.href));");
+  // Chat replies also run the initial assessment in a hidden frame.
+  replaceOnce("if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){",
+    "if(recordHistory&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){");
+  replaceOnce("if(location.hash==='#strategy-simulation')launchAssessment(false);\nconst strategyToolbar",
+    "const initialAssessment = window.parent !== window || location.hash === '#strategy-simulation' ? launchAssessment(false) : null;\nconst strategyToolbar");
 
   const clickHandler = ' if(t.dataset.step!==void 0){this.goToStep(Number(t.dataset.step));return;}';
-  replaceOnce(clickHandler, ` if(t.matches('.live-capacity-apply')&&!this.busy){
+  replaceOnce(clickHandler, ` if(t.matches('.live-capacity-apply:not([data-optimize-first])')&&!this.busy){
     const d=fineState(),context=fineCapacityPreview(),preview=finePreviewRecommendation();
     const custom=fineCustomOpen&&fineDraftReady(d)&&!context.draftUnassessed;
     if(context.error||(!preview&&!custom)){
@@ -50,7 +49,13 @@
    }
   ${clickHandler}`);
 
-  replaceOnce(' get canCompare(){', ` recommendationSummary(){
+  replaceOnce(' get canCompare(){', ` selectInitialRecommendation(){
+  const [first]=fineVisibleRecommendations(fineRecommendations()).visible;
+  if (!first || finePreviewRecommendation()) return;
+  fineSelectRecommendation(first);
+  this.draw();
+ }
+ recommendationSummary(){
   const model=fineRecommendations();
   if(!model.base||!model.rows)return null;
   const describe=candidate=>({id:candidate.id,name:candidate.name,peakGiB:finePeak(candidate.memory)/P,
@@ -64,16 +69,14 @@
  get canCompare(){`);
 
   replaceOnce('</body>', `<script>
-  (() => {
+  (async () => {
     const lab = document.querySelector('strategy-lab');
     if (!lab || window.parent === window) return;
-    function announceEmbeddedStrategyReady() {
-      if (!lab.shadowRoot?.querySelector('[data-recommend-preview]')) return;
-      lab.removeEventListener('strategy-step-state', announceEmbeddedStrategyReady);
-      window.parent.postMessage({type:'insightchat:fsdp-ready',summary:lab.recommendationSummary()}, location.origin==='null'?'*':location.origin);
-    }
-    lab.addEventListener('strategy-step-state', announceEmbeddedStrategyReady);
-    announceEmbeddedStrategyReady();
+    document.querySelector('.strategy-toolbar-band')?.remove();
+    document.documentElement.style.setProperty('--strategy-toolbar-height', '0px');
+    await initialAssessment;
+    if (lab.shadowRoot?.querySelector('[data-recommend-preview]')) lab.selectInitialRecommendation();
+    window.parent.postMessage({type:'insightchat:fsdp-ready',summary:lab.recommendationSummary()}, location.origin==='null'?'*':location.origin);
   })();
   </script>
   <script src="${scrollbarUrl}"></script>

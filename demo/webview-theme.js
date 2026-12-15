@@ -9,7 +9,7 @@
     timeline: {key:'theme', toggle:'#theme', nested:'#model-graph'},
     mindspeed: {key:'theme', toggle:'#themeToggle', event:'cro:theme'},
     constraint: {key:'theme', event:'constraint-lens-theme'},
-    fsdp: {key:'msTheme', choices:'input[name="strategy-theme"]'},
+    fsdp: {key:'msTheme', choices:'input[name="strategy-theme"]', nativeThemes:true},
     inference: {key:'msTheme', choices:'.modeling-theme-picker input', event:'modeling:theme-change'},
   };
   const defaults = new WeakMap();
@@ -29,7 +29,8 @@
     }
     const original = defaults.get(doc);
     const mode = themeId === 'chase' ? 'dark' : 'light';
-    const theme = themeId ? (adapter.key === 'theme' ? mode : mode === 'dark' ? 'chase' : 'calc') : original.theme;
+    const adaptedTheme = adapter.key === 'theme' ? mode : mode === 'dark' ? 'chase' : 'calc';
+    const theme = themeId ? (adapter.nativeThemes ? themeId : adaptedTheme) : original.theme;
     original.overridden = Boolean(themeId);
     if (current === theme) return;
 
@@ -74,12 +75,14 @@
     return;
   }
 
-  let themeId = null;
+  let clientTheme = null;
   const registered = new WeakMap();
   const embeddedScript = document.currentScript.src;
   function sync(frame) {
     const kind = registered.get(frame);
     if (!kind || !frame.isConnected) return;
+    const ideTheme = document.documentElement.dataset.theme === 'dark' ? 'chase' : 'calc';
+    const themeId = clientTheme ?? (kind === 'fsdp' ? ideTheme : null);
     try {
       const doc = frame.contentDocument;
       if (doc && doc.URL !== 'about:blank' && doc.readyState !== 'loading') {
@@ -104,6 +107,11 @@
     if (frame) sync(frame);
   });
 
+  function syncRegisteredFrames() {
+    for (const frame of document.querySelectorAll('iframe')) sync(frame);
+  }
+  new MutationObserver(syncRegisteredFrames).observe(document.documentElement, {attributeFilter:['data-theme']});
+
   window.MS_WEBVIEW_THEME = Object.freeze({
     register(frame,kind) {
       if (registered.has(frame)) return sync(frame);
@@ -112,8 +120,8 @@
       sync(frame);
     },
     set(value) {
-      themeId = themes.includes(value) ? value : null;
-      for (const frame of document.querySelectorAll('iframe')) sync(frame);
+      clientTheme = themes.includes(value) ? value : null;
+      syncRegisteredFrames();
     },
     script(kind) {
       return `<script src="${embeddedScript}" data-webview-theme="${kind}"></script>`;
