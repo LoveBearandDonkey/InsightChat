@@ -272,7 +272,7 @@ try {
     } else {
         if (!kitUrl) {
             document.querySelector('#capture-source').hidden = false;
-            startReview.textContent = '查看诊断';
+            document.querySelector('#start-review-label').textContent = '查看诊断';
             staticPreview = fetch('./sample/capture.json').then(response => {
                 if (!response.ok) throw new Error('无法读取合成采集。');
                 return response.json();

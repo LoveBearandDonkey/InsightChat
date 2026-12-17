@@ -74,6 +74,8 @@ body {
   justify-self: end;
 }
 .workbench-actions > .msds-button { white-space: nowrap; }
+#start-review { gap: 4px; }
+#start-review img { flex: none; object-fit: contain; }
 .workbench[data-view="native"] :is(#open-original, #theme) { display: none; }
 .workbench[data-view="diagnosis"] #native-theme { display: none; }
 .workbench-theme {
@@ -330,7 +332,7 @@ nav a { text-decoration: none; }
 .filters [aria-pressed="true"] { border-color: var(--brand-blue); color: var(--brand-blue); }
 .rule-dot, .rule-all, .rule-off { flex: 0 0 8px; height: 8px; margin-right: 6px; border-radius: 50%; }
 .rule-dot { background: var(--mark); }
-.rule-off { border: 1px solid currentColor; }
+.rule-off { border: 1px solid var(--foreground-placeholder); }
 .rule-all {
   background: conic-gradient(
     color-mix(in srgb, var(--violet) 74%, white),
