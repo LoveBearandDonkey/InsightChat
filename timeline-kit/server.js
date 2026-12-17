@@ -251,8 +251,7 @@ function serve(vendor, config, profiler, capturePath, alignedClocks) {
                 return;
             }
             const vendorPrefix = '/vendor/Timeline/';
-            const sharedAvatar = pathname === '/src/pic/icon/agentAvatar.png';
-            const root = pathname.startsWith(vendorPrefix) ? vendor : sharedAvatar ? dirname(kitRoot) : kitRoot;
+            const root = pathname.startsWith(vendorPrefix) ? vendor : kitRoot;
             const path = resolve(root, pathname.startsWith(vendorPrefix) ? pathname.slice(vendorPrefix.length) : `.${pathname === '/' ? '/index.html' : pathname}`);
             if (!isInside(root, path) || (root === kitRoot && !kitEntries.has(pathname)) || !(await stat(path)).isFile()) {
                 response.writeHead(404).end();
