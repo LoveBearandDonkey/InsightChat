@@ -197,6 +197,7 @@ async function openOriginal(trace, range, link) {
     if (link && location.hash !== link) history.pushState(null, '', link);
     const request = ++locationRequest;
     const interaction = nativeInteraction;
+    const canCenter = () => request === locationRequest && interaction === nativeInteraction;
     locationStatus.hidden = false;
     locationStatus.textContent = '正在定位诊断事件…';
     try {
@@ -208,13 +209,13 @@ async function openOriginal(trace, range, link) {
         }
         const confirmed = entry.outcome?.location;
         if (confirmed) {
-            timeline.showLocation(confirmed);
+            timeline.showLocation(confirmed, canCenter);
             locationStatus.hidden = true;
             return;
         }
         const contextMessage = context && `已定位到「${context.lane}」泳道的时间范围。`;
         if (context) {
-            timeline.showLocation(context);
+            timeline.showLocation(context, canCenter);
             locationStatus.textContent = `${contextMessage}正在匹配原始事件…`;
         }
 
@@ -223,7 +224,7 @@ async function openOriginal(trace, range, link) {
         if (interaction !== nativeInteraction) {
             locationStatus.hidden = true;
         } else if (location) {
-            timeline.showLocation(location);
+            timeline.showLocation(location, canCenter);
             locationStatus.hidden = true;
         } else if (context) {
             const message = error?.name === 'TimeoutError' ? '精确事件匹配超时。' :
@@ -273,7 +274,6 @@ try {
     } else {
         if (!kitUrl) {
             document.querySelector('#capture-source').hidden = false;
-            document.querySelector('#start-review-label').textContent = '查看诊断';
             staticPreview = fetch('./sample/replay.json').then(response => {
                 if (!response.ok) throw new Error('无法读取合成采集。');
                 return response.json();
@@ -318,14 +318,9 @@ try {
         });
         startReview.addEventListener('click', () => {
             if (currentView !== 0 || scanTimer !== undefined) return;
-            if (staticPreview) {
-                showView(1, { focus: true });
-                void showDiagnosis();
-                return;
-            }
             startReview.disabled = true;
             timelineScan.hidden = false;
-            scanStatus.textContent = '正在诊断时间线…';
+            scanStatus.textContent = staticPreview ? '正在打开诊断全景…' : '正在诊断时间线…';
             void showDiagnosis();
             scanTimer = setTimeout(() => showView(1, { focus: true, restoreFocus: true }), 3000);
         });

@@ -11,6 +11,7 @@ export function mountTimeline(container, {
     let events;
     let stopRankExpansion;
     let stopKeepingBottomPanelClosed;
+    let stopCenteringLocation;
     const interactionEvents = ['pointerdown', 'click', 'wheel', 'keydown'];
 
     function onFrameInput(event) {
@@ -268,15 +269,18 @@ export function mountTimeline(container, {
         return { context: lanes.context && location(lanes.context), match };
     }
 
-    function showLocation(location) {
+    function showLocation(location, canCenter) {
         pendingRanks.clear();
         stopRankExpansion?.();
         preserveCollapsedBottomPanel();
+        stopCenteringLocation?.();
         send('locateUnit', location.target);
+        stopCenteringLocation = centerLocatedOperator(frame, location.target, canCenter);
     }
 
     function dispose() {
         stopRankExpansion?.();
+        stopCenteringLocation?.();
         releaseBottomPanelGuard();
         events?.close();
         frame.contentDocument?.removeEventListener('scroll', onFrameScroll, true);
@@ -285,6 +289,43 @@ export function mountTimeline(container, {
         frame.remove();
     }
     return { ready, dispose, prepareLocation, showLocation, setTheme };
+}
+
+function centerLocatedOperator(frame, target, canCenter) {
+    const doc = frame.contentDocument;
+    const view = frame.contentWindow;
+    if (!doc || !view) return;
+    const laneClass = `${target.processId}_${target.threadId}`.replace(/\s+/g, '_');
+    const expires = view.performance.now() + 1800;
+    let previousChart;
+    let scheduled = view.requestAnimationFrame(update);
+
+    function update(now) {
+        if (now >= expires || !canCenter()) return;
+        scheduled = view.requestAnimationFrame(update);
+
+        // The native locator opens parent lanes and scrolls to the selected row first.
+        const scroller = doc.getElementById('unitWrapperScroller');
+        const chart = scroller?.querySelector(`.chart-selected.${CSS.escape(laneClass)}`);
+        if (!chart || previousChart !== chart) {
+            previousChart = chart;
+            return;
+        }
+
+        const bounds = (chart.querySelector('canvas.drawCanvas') ?? chart).getBoundingClientRect();
+        if (!bounds.height) return;
+        // Expanded native charts draw each stack depth into a 20px row.
+        const rowHeight = 20;
+        const sliceBottom = (target.depth + 1) * rowHeight;
+        const offset = target.showSelectedData && Number.isInteger(target.depth) && sliceBottom <= bounds.height
+            ? sliceBottom - rowHeight / 2 : bounds.height / 2;
+        const viewportTop = scroller.getBoundingClientRect().top + scroller.clientTop;
+        const centered = scroller.scrollTop + bounds.top + offset - viewportTop - scroller.clientHeight / 2;
+        const scrollTop = Math.min(Math.max(centered, 0), scroller.scrollHeight - scroller.clientHeight);
+        if (Math.abs(scroller.scrollTop - scrollTop) > 1) scroller.scrollTop = scrollTop;
+    }
+
+    return () => view.cancelAnimationFrame(scheduled);
 }
 
 function expandInitialRanks(frame, pending) {
