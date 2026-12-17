@@ -52,8 +52,7 @@ async function resolveKitUrl() {
 }
 
 function loadCapture() {
-    if (staticPreview) return staticPreview.then(({ capture }) => capture);
-    captureRequest ??= fetch('./api/diagnosis').then(async response => {
+    captureRequest ??= fetch(staticPreview ? './sample/capture.json' : './api/diagnosis').then(async response => {
         if (!response.ok) throw new Error('诊断数据不可用。');
         const data = await response.json();
         if (data.error) throw new Error(data.error);
@@ -68,8 +67,10 @@ function loadCapture() {
 async function mountOriginalTimeline(options) {
     const container = document.querySelector('#timeline');
     if (staticPreview) {
-        const [data, { mountStaticTimeline }] = await Promise.all([staticPreview, import('./static-timeline.js')]);
-        return mountStaticTimeline(container, data, options);
+        const [data, { createReplayBackend }] = await Promise.all([staticPreview, import('./replay.js')]);
+        const timeline = mountTimeline(container, { ...data.config, ...options, replay: createReplayBackend(data) });
+        await timeline.ready;
+        return timeline;
     }
     const response = await fetch('./config.json');
     if (!response.ok) throw new Error(`读取配置失败（HTTP ${response.status}）`);
@@ -273,7 +274,7 @@ try {
         if (!kitUrl) {
             document.querySelector('#capture-source').hidden = false;
             document.querySelector('#start-review-label').textContent = '查看诊断';
-            staticPreview = fetch('./sample/capture.json').then(response => {
+            staticPreview = fetch('./sample/replay.json').then(response => {
                 if (!response.ok) throw new Error('无法读取合成采集。');
                 return response.json();
             });

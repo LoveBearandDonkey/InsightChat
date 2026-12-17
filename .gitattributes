@@ -13,3 +13,4 @@
 # Generated iframe snapshots and checksums must survive checkout byte for byte.
 demo/vendor/mindspeed/** -text whitespace=cr-at-eol
 demo/vendor/constraint-lens/** -text whitespace=cr-at-eol
+timeline-kit/original/** -text whitespace=cr-at-eol

@@ -1,27 +1,32 @@
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { analyzeCapture } from '../src/diagnosis-analysis.js';
 
 // Synthetic Ascend Trace events. Times are relative microseconds on a shared clock.
 const processes = ['Overlap Analysis', 'Ascend Hardware', 'Communication', 'CANN', 'Python'];
 const laneInfo = {
-    compute: [1, 'compute'], comm: [1, 'comm'], exposure: [1, 'comm', '未掩盖通信'], free: [1, 'device'],
-    device: [2, 'device'], wait: [3, 'comm', '通信等待'], cann: [4, 'cann'], host: [5, 'host'],
+    compute: [1, 1, 'Computing'], comm: [1, 2, 'Communication'],
+    exposure: [1, 3, 'Communication(Not Overlapped)'], free: [1, 4, 'Free'],
+    device: [2, 1, 'Stream 1'], wait: [3, 1, 'Communication'], cann: [4, 1, 'Runtime API'],
+    host: [5, 1, 'CPU'],
 };
 const tempRoot = await realpath(tmpdir());
-const scratch = await mkdtemp(join(tempRoot, 'timeline-sample-'));
-const events = [];
+const traceOutput = process.argv[2];
+const scratch = traceOutput ? resolve(traceOutput) : await mkdtemp(join(tempRoot, 'timeline-sample-'));
+if (traceOutput) await mkdir(scratch);
 
 try {
     for (const rank of [0, 1]) {
         const directory = join(scratch, `rank${rank}`);
         await mkdir(directory);
         const trace = processes.map((name, index) => ({ ph: 'M', name: 'process_name', pid: index + 1, args: { name } }));
+        for (const [pid, tid, name] of Object.values(laneInfo)) {
+            trace.push({ ph: 'M', name: 'thread_name', pid, tid, args: { name } });
+        }
         function add(kind, name, start, end, args, cat) {
-            const [pid, track, lane] = laneInfo[kind];
-            trace.push({ ph: 'X', name, ts: start, dur: end - start, pid, tid: 1, args, cat });
-            events.push({ event: name, start, end, track: `trace-${rank}:${track}`, lane });
+            const [pid, tid] = laneInfo[kind];
+            trace.push({ ph: 'X', name, ts: start, dur: end - start, pid, tid, args, cat });
         }
         for (let step = 0; step < 4; step++) {
             const start = step * 24000;
@@ -53,10 +58,9 @@ try {
     const capture = await analyzeCapture(scratch, true);
     if (capture.error || !capture.findings.length) throw new Error(capture.error ?? '合成采集缺少诊断标注。');
     capture.name = 'Ascend 合成训练采集';
-    const rows = events.map(event => `    ${JSON.stringify(event)}`).join(',\n');
     const file = new URL('../sample/capture.json', import.meta.url);
     await mkdir(new URL('.', file), { recursive: true });
-    await writeFile(file, `{"capture": ${JSON.stringify(capture, null, 2)},\n  "events": [\n${rows}\n  ]\n}\n`);
+    await writeFile(file, `${JSON.stringify(capture, null, 2)}\n`);
 } finally {
-    if (dirname(scratch) === tempRoot) await rm(scratch, { recursive: true, force: true });
+    if (!traceOutput && dirname(scratch) === tempRoot) await rm(scratch, { recursive: true, force: true });
 }

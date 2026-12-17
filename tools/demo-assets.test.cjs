@@ -27,10 +27,14 @@ function fixture(t){
   }
   put(path.join(project,'demo/fsdp-webview-source.js'),fs.readFileSync(path.join(__dirname,'../demo/fsdp-webview-source.js')));
   for(const file of ['code-change.js','code-change.css','preview-toggle.css'])put(path.join(project,'app',file),fs.readFileSync(path.join(__dirname,'../app',file)));
-  for(const file of ['index.html','diagnosis.html','sample/capture.json','src/main.js','src/render.js','src/diagnosis.js',
-    'src/diagnosis.css','src/static-timeline.js','src/msds/tokens.css','src/msds/calculate.css','src/msds/chase.css','src/msds/buttons.css']){
+  for(const file of ['index.html','diagnosis.html','sample/capture.json','sample/replay.json','src/main.js','src/render.js','src/diagnosis.js',
+    'src/diagnosis.css','src/replay.js','src/msds/tokens.css','src/msds/calculate.css','src/msds/chase.css','src/msds/buttons.css']){
     put(path.join(project,'timeline-kit',file),fs.readFileSync(path.join(__dirname,'../timeline-kit',file)));
   }
+  put(path.join(project,'timeline-kit/original/asset-manifest.json'),' {"files":{"main":"./static/main.js"}}');
+  put(path.join(project,'timeline-kit/original/index.html'),'<script src="./static/main.js"></script>');
+  put(path.join(project,'timeline-kit/original/LICENSE'),'fixture license');
+  put(path.join(project,'timeline-kit/original/static/main.js'),'fixture bundle');
   put(path.join(project,'timeline-kit/timeline.local.json'),'local session metadata');
   put(path.join(project,'timeline-kit/vendor/Timeline/index.html'),'local installation');
   const tabs=['worldsize-v2','heads','layers','compatibility','capacity'];
@@ -107,7 +111,8 @@ test('publish gate accepts fresh snapshots and refuses both kinds of stale input
   const packageResult=f.run('package-demo.cjs');assert.equal(packageResult.status,0,packageResult.stderr);
   for(const file of ['code-change.js','code-change.css','preview-toggle.css'])assert.ok(fs.existsSync(path.join(f.project,'dist/demo-pages/app',file)));
   const timeline=path.join(f.project,'dist/demo-pages/timeline-kit');
-  for(const file of ['index.html','diagnosis.html','sample/capture.json','src/static-timeline.js'])assert.ok(fs.existsSync(path.join(timeline,file)));
+  for(const file of ['index.html','diagnosis.html','sample/capture.json','sample/replay.json','src/replay.js',
+    'original/index.html','original/static/main.js','original/LICENSE'])assert.ok(fs.existsSync(path.join(timeline,file)));
   for(const file of ['timeline.local.json','vendor','server.js'])assert.ok(!fs.existsSync(path.join(timeline,file)));
   const output=path.join(f.project,'dist/demo-pages/index.html');
   fs.writeFileSync(output,'previous valid package');

@@ -117,45 +117,6 @@ body {
 #diagnosis-panel { inset-block-start: calc(-1 * var(--workbench-bar-height)); }
 #timeline, #Timeline { display: block; width: 100%; height: 100%; border: 0; }
 #Timeline { background-color: var(--surface-1); }
-#timeline:has(.static-timeline) { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
-.static-timeline { overflow: auto; padding: 0 24px 24px; }
-.static-timeline:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: -2px; }
-.static-chart { min-inline-size: 640px; }
-.static-row {
-  display: grid;
-  grid-template-columns: 160px minmax(0, 1fr);
-  align-items: center;
-  gap: 16px;
-  min-block-size: 32px;
-  border-block-end: 1px solid var(--divider-weak);
-  color: var(--foreground-secondary);
-}
-.static-axis { position: sticky; inset-block-start: 0; z-index: 1; background: var(--surface-1); }
-.static-ticks { display: flex; justify-content: space-between; font: 12px/1.5 var(--font-mono); }
-.static-group { margin-block-start: 16px; }
-.static-bars { position: relative; min-block-size: 32px; }
-.static-event {
-  --event-color: var(--brand-blue);
-  position: absolute;
-  inset-block: 4px;
-  overflow: hidden;
-  min-inline-size: 4px;
-  padding-inline: 4px;
-  border: 1px solid color-mix(in srgb, var(--event-color) 56%, transparent);
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--event-color) 24%, var(--surface-1));
-  color: var(--foreground);
-  font: 12px var(--font-mono);
-  text-align: start;
-  text-overflow: clip;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.static-event[data-kind="comm"] { --event-color: var(--brand-purple); }
-.static-event[data-kind="compute"] { --event-color: var(--brand-green); }
-.static-event[data-kind="host"], .static-event[data-kind="cann"] { --event-color: var(--warning); }
-.static-event:is(:focus-visible, [aria-pressed="true"]) { z-index: 1; outline: 2px solid var(--brand-blue); }
-.static-event-detail { margin: 0; padding: 8px 24px; border-block-start: 1px solid var(--divider-strong); }
 #status {
   position: absolute;
   inset: 0;

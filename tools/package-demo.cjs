@@ -4,14 +4,19 @@ const path=require('node:path');
 const {root}=require('./demo-assets-common.cjs');
 const {verify}=require('./demo-assets.cjs');
 const timelineFiles=[
-  'index.html','diagnosis.html','sample/capture.json',
-  'src/main.js','src/render.js','src/diagnosis.js','src/diagnosis.css','src/static-timeline.js',
+  'index.html','diagnosis.html','sample/capture.json','sample/replay.json',
+  'src/main.js','src/render.js','src/diagnosis.js','src/diagnosis.css','src/replay.js',
   'src/msds/tokens.css','src/msds/calculate.css','src/msds/chase.css','src/msds/buttons.css',
 ];
 async function pack(){
   await verify(); // Fail before touching the output if any snapshot is stale.
   const timeline=path.join(root,'timeline-kit');
   const timelineAssets=timelineFiles.map(file=>[file,fs.readFileSync(path.join(timeline,file))]);
+  const bundle=path.join(timeline,'original');
+  const manifest=JSON.parse(fs.readFileSync(path.join(bundle,'asset-manifest.json'),'utf8'));
+  for(const file of ['index.html','LICENSE',...Object.values(manifest.files)]){
+    if(!fs.statSync(path.join(bundle,file)).isFile())throw new Error(`Missing native Timeline file: ${file}`);
+  }
   const output=path.join(root,'dist/demo-pages');
   if(fs.existsSync(output)){
     // A fixed, checked path: never remove user-selected output directories.
@@ -29,6 +34,7 @@ async function pack(){
     fs.mkdirSync(path.dirname(destination),{recursive:true});
     fs.writeFileSync(destination,content);
   }
+  fs.cpSync(bundle,path.join(output,'timeline-kit','original'),{recursive:true});
   fs.writeFileSync(path.join(output,'index.html'),'<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=demo/"><a href="demo/">Open demo</a>\n');
   fs.writeFileSync(path.join(output,'.nojekyll'),'');
   console.log('Verified static demo package: '+output);

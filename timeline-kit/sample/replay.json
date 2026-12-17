@@ -1,0 +1,4087 @@
+{
+  "config": {
+    "dataSource": {
+      "remote": "sample",
+      "port": 0,
+      "projectName": "sample",
+      "dataPath": [
+        "sample"
+      ],
+      "projectPath": [
+        "sample"
+      ],
+      "children": [
+        {
+          "clusterPath": "",
+          "rankId": "",
+          "host": "",
+          "filePath": "sample",
+          "type": "PROJECT",
+          "deviceId": "",
+          "fileDir": "sample",
+          "projectType": 5,
+          "children": [
+            {
+              "clusterPath": "",
+              "rankId": "sample/rank0/trace_view.json",
+              "host": "",
+              "filePath": "sample/rank0",
+              "type": "RANK",
+              "deviceId": "sample/rank0/trace_view.json",
+              "fileDir": "rank0",
+              "projectType": 5,
+              "children": []
+            },
+            {
+              "clusterPath": "",
+              "rankId": "sample/rank1/trace_view.json",
+              "host": "",
+              "filePath": "sample/rank1",
+              "type": "RANK",
+              "deviceId": "sample/rank1/trace_view.json",
+              "fileDir": "rank1",
+              "projectType": 5,
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    "importResult": {
+      "isOnlyTraceJson": false,
+      "isCluster": false,
+      "reset": false,
+      "isSimulation": false,
+      "isBinary": false,
+      "isIpynb": false,
+      "isPending": false,
+      "hasCachelineRecords": false,
+      "hasNumaData": false,
+      "instrVersion": 90,
+      "isLeaks": false,
+      "isIE": false,
+      "isMultiDevice": false,
+      "isTriton": false,
+      "coreList": [],
+      "sourceList": [],
+      "children": [
+        {
+          "clusterPath": "",
+          "rankId": "",
+          "host": "",
+          "filePath": "sample",
+          "type": "PROJECT",
+          "deviceId": "",
+          "fileDir": "sample",
+          "projectType": 5,
+          "children": [
+            {
+              "clusterPath": "",
+              "rankId": "sample/rank0/trace_view.json",
+              "host": "",
+              "filePath": "sample/rank0",
+              "type": "RANK",
+              "deviceId": "sample/rank0/trace_view.json",
+              "fileDir": "rank0",
+              "projectType": 5,
+              "children": []
+            },
+            {
+              "clusterPath": "",
+              "rankId": "sample/rank1/trace_view.json",
+              "host": "",
+              "filePath": "sample/rank1",
+              "type": "RANK",
+              "deviceId": "sample/rank1/trace_view.json",
+              "fileDir": "rank1",
+              "projectType": 5,
+              "children": []
+            }
+          ]
+        }
+      ],
+      "result": [
+        {
+          "cardName": "0",
+          "rankId": "sample/rank0/trace_view.json",
+          "cardPath": "Directory: sample",
+          "result": true,
+          "dbPath": "sample/rank0/mindstudio_insight_data.db",
+          "cluster": "",
+          "projectType": 5,
+          "dataPathList": [
+            "sample/rank0"
+          ],
+          "host": ""
+        },
+        {
+          "cardName": "1",
+          "rankId": "sample/rank1/trace_view.json",
+          "cardPath": "Directory: sample",
+          "result": true,
+          "dbPath": "sample/rank1/mindstudio_insight_data.db",
+          "cluster": "",
+          "projectType": 5,
+          "dataPathList": [
+            "sample/rank1"
+          ],
+          "host": ""
+        }
+      ]
+    },
+    "language": "zhCN"
+  },
+  "events": [
+    {
+      "event": "parse/success",
+      "body": {
+        "startTime": "0",
+        "maxTimeStamp": 96000000,
+        "offset": 0,
+        "startTimeUpdated": true,
+        "isFullDb": false,
+        "isRl": false,
+        "isFtrace": false,
+        "unit": {
+          "type": "card",
+          "metadata": {
+            "cardId": "sample/rank1/trace_view.json",
+            "cardAlias": ""
+          },
+          "children": [
+            {
+              "type": "process",
+              "children": [
+                {
+                  "type": "thread",
+                  "children": [],
+                  "metadata": {
+                    "cardId": "sample/rank1/trace_view.json",
+                    "dbPath": "",
+                    "processId": "2",
+                    "processName": "",
+                    "label": "",
+                    "threadId": "1",
+                    "threadName": "Stream 1",
+                    "sourceLabel": "",
+                    "groupNameValue": "",
+                    "rankList": [],
+                    "metaType": "TEXT",
+                    "metricGroup": "",
+                    "maxDepth": 1,
+                    "bucketWidthNs": 0,
+                    "dataType": [],
+                    "headerTooltip": "",
+                    "maxValue": 0
+                  }
+                }
+              ],
+              "metadata": {
+                "cardId": "sample/rank1/trace_view.json",
+                "dbPath": "",
+                "processId": "2",
+                "processName": "Ascend Hardware (2)",
+                "label": "",
+                "threadId": "",
+                "threadName": "",
+                "sourceLabel": "",
+                "groupNameValue": "",
+                "rankList": [],
+                "metaType": "",
+                "metricGroup": "",
+                "maxDepth": 0,
+                "bucketWidthNs": 0,
+                "dataType": [],
+                "headerTooltip": "",
+                "maxValue": 0
+              }
+            },
+            {
+              "type": "process",
+              "children": [
+                {
+                  "type": "thread",
+                  "children": [],
+                  "metadata": {
+                    "cardId": "sample/rank1/trace_view.json",
+                    "dbPath": "",
+                    "processId": "4",
+                    "processName": "",
+                    "label": "",
+                    "threadId": "1",
+                    "threadName": "Runtime API",
+                    "sourceLabel": "",
+                    "groupNameValue": "",
+                    "rankList": [],
+                    "metaType": "TEXT",
+                    "metricGroup": "",
+                    "maxDepth": 1,
+                    "bucketWidthNs": 0,
+                    "dataType": [],
+                    "headerTooltip": "",
+                    "maxValue": 0
+                  }
+                }
+              ],
+              "metadata": {
+                "cardId": "sample/rank1/trace_view.json",
+                "dbPath": "",
+                "processId": "4",
+                "processName": "CANN (4)",
+                "label": "",
+                "threadId": "",
+                "threadName": "",
+                "sourceLabel": "",
+                "groupNameValue": "",
+                "rankList": [],
+                "metaType": "",
+                "metricGroup": "",
+                "maxDepth": 0,
+                "bucketWidthNs": 0,
+                "dataType": [],
+                "headerTooltip": "",
+                "maxValue": 0
+              }
+            },
+            {
+              "type": "process",
+              "children": [],
+              "metadata": {
+                "cardId": "sample/rank1/trace_view.json",
+                "dbPath": "",
+                "processId": "3",
+                "processName": "Communication (3)",
+                "label": "",
+                "threadId": "",
+                "threadName": "",
+                "sourceLabel": "",
+                "groupNameValue": "",
+                "rankList": [],
+                "metaType": "",
+                "metricGroup": "",
+                "maxDepth": 0,
+                "bucketWidthNs": 0,
+                "dataType": [],
+                "headerTooltip": "",
+                "maxValue": 0
+              }
+            },
+            {
+              "type": "process",
+              "children": [
+                {
+                  "type": "thread",
+                  "children": [],
+                  "metadata": {
+                    "cardId": "sample/rank1/trace_view.json",
+                    "dbPath": "",
+                    "processId": "1",
+                    "processName": "",
+                    "label": "",
+                    "threadId": "2",
+                    "threadName": "Communication",
+                    "sourceLabel": "",
+                    "groupNameValue": "",
+                    "rankList": [],
+                    "metaType": "TEXT",
+                    "metricGroup": "",
+                    "maxDepth": 1,
+                    "bucketWidthNs": 0,
+                    "dataType": [],
+                    "headerTooltip": "",
+                    "maxValue": 0
+                  }
+                },
+                {
+                  "type": "thread",
+                  "children": [],
+                  "metadata": {
+                    "cardId": "sample/rank1/trace_view.json",
+                    "dbPath": "",
+                    "processId": "1",
+                    "processName": "",
+                    "label": "",
+                    "threadId": "3",
+                    "threadName": "Communication(Not Overlapped)",
+                    "sourceLabel": "",
+                    "groupNameValue": "",
+                    "rankList": [],
+                    "metaType": "TEXT",
+                    "metricGroup": "",
+                    "maxDepth": 1,
+                    "bucketWidthNs": 0,
+                    "dataType": [],
+                    "headerTooltip": "",
+                    "maxValue": 0
+                  }
+                },
+                {
+                  "type": "thread",
+                  "children": [],
+                  "metadata": {
+                    "cardId": "sample/rank1/trace_view.json",
+                    "dbPath": "",
+                    "processId": "1",
+                    "processName": "",
+                    "label": "",
+                    "threadId": "1",
+                    "threadName": "Computing",
+                    "sourceLabel": "",
+                    "groupNameValue": "",
+                    "rankList": [],
+                    "metaType": "TEXT",
+                    "metricGroup": "",
+                    "maxDepth": 1,
+                    "bucketWidthNs": 0,
+                    "dataType": [],
+                    "headerTooltip": "",
+                    "maxValue": 0
+                  }
+                },
+                {
+                  "type": "thread",
+                  "children": [],
+                  "metadata": {
+                    "cardId": "sample/rank1/trace_view.json",
+                    "dbPath": "",
+                    "processId": "1",
+                    "processName": "",
+                    "label": "",
+                    "threadId": "4",
+                    "threadName": "Free",
+                    "sourceLabel": "",
+                    "groupNameValue": "",
+                    "rankList": [],
+                    "metaType": "TEXT",
+                    "metricGroup": "",
+                    "maxDepth": 1,
+                    "bucketWidthNs": 0,
+                    "dataType": [],
+                    "headerTooltip": "",
+                    "maxValue": 0
+                  }
+                }
+              ],
+              "metadata": {
+                "cardId": "sample/rank1/trace_view.json",
+                "dbPath": "",
+                "processId": "1",
+                "processName": "Overlap Analysis (1)",
+                "label": "",
+                "threadId": "",
+                "threadName": "",
+                "sourceLabel": "",
+                "groupNameValue": "",
+                "rankList": [],
+                "metaType": "",
+                "metricGroup": "",
+                "maxDepth": 0,
+                "bucketWidthNs": 0,
+                "dataType": [],
+                "headerTooltip": "",
+                "maxValue": 0
+              }
+            },
+            {
+              "type": "process",
+              "children": [
+                {
+                  "type": "thread",
+                  "children": [],
+                  "metadata": {
+                    "cardId": "sample/rank1/trace_view.json",
+                    "dbPath": "",
+                    "processId": "5",
+                    "processName": "",
+                    "label": "",
+                    "threadId": "1",
+                    "threadName": "CPU",
+                    "sourceLabel": "",
+                    "groupNameValue": "",
+                    "rankList": [],
+                    "metaType": "TEXT",
+                    "metricGroup": "",
+                    "maxDepth": 1,
+                    "bucketWidthNs": 0,
+                    "dataType": [],
+                    "headerTooltip": "",
+                    "maxValue": 0
+                  }
+                }
+              ],
+              "metadata": {
+                "cardId": "sample/rank1/trace_view.json",
+                "dbPath": "",
+                "processId": "5",
+                "processName": "Python (5)",
+                "label": "",
+                "threadId": "",
+                "threadName": "",
+                "sourceLabel": "",
+                "groupNameValue": "",
+                "rankList": [],
+                "metaType": "",
+                "metricGroup": "",
+                "maxDepth": 0,
+                "bucketWidthNs": 0,
+                "dataType": [],
+                "headerTooltip": "",
+                "maxValue": 0
+              }
+            }
+          ]
+        },
+        "rankList": [
+          {
+            "clusterId": "",
+            "host": "",
+            "rankId": "sample/rank1/trace_view.json",
+            "rankName": "sample/rank1/trace_view.json",
+            "deviceId": "sample/rank1/trace_view.json"
+          }
+        ],
+        "threadGroupList": [],
+        "dbPath": "sample/rank1/mindstudio_insight_data.db",
+        "dataSource": {
+          "remote": "sample",
+          "port": 0,
+          "projectName": "sample",
+          "dataPath": [
+            "sample"
+          ],
+          "projectPath": [
+            "sample"
+          ],
+          "children": [
+            {
+              "clusterPath": "",
+              "rankId": "",
+              "host": "",
+              "filePath": "sample",
+              "type": "PROJECT",
+              "deviceId": "",
+              "fileDir": "sample",
+              "projectType": 5,
+              "children": [
+                {
+                  "clusterPath": "",
+                  "rankId": "sample/rank0/trace_view.json",
+                  "host": "",
+                  "filePath": "sample/rank0",
+                  "type": "RANK",
+                  "deviceId": "sample/rank0/trace_view.json",
+                  "fileDir": "rank0",
+                  "projectType": 5,
+                  "children": []
+                },
+                {
+                  "clusterPath": "",
+                  "rankId": "sample/rank1/trace_view.json",
+                  "host": "",
+                  "filePath": "sample/rank1",
+                  "type": "RANK",
+                  "deviceId": "sample/rank1/trace_view.json",
+                  "fileDir": "rank1",
+                  "projectType": 5,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "event": "parse/success",
+      "body": {
+        "startTime": "0",
+        "maxTimeStamp": 96000000,
+        "offset": 0,
+        "startTimeUpdated": true,
+        "isFullDb": false,
+        "isRl": false,
+        "isFtrace": false,
+        "unit": {
+          "type": "card",
+          "metadata": {
+            "cardId": "sample/rank0/trace_view.json",
+            "cardAlias": ""
+          },
+          "children": [
+            {
+              "type": "process",
+              "children": [
+                {
+                  "type": "thread",
+                  "children": [],
+                  "metadata": {
+                    "cardId": "sample/rank0/trace_view.json",
+                    "dbPath": "",
+                    "processId": "2",
+                    "processName": "",
+                    "label": "",
+                    "threadId": "1",
+                    "threadName": "Stream 1",
+                    "sourceLabel": "",
+                    "groupNameValue": "",
+                    "rankList": [],
+                    "metaType": "TEXT",
+                    "metricGroup": "",
+                    "maxDepth": 1,
+                    "bucketWidthNs": 0,
+                    "dataType": [],
+                    "headerTooltip": "",
+                    "maxValue": 0
+                  }
+                }
+              ],
+              "metadata": {
+                "cardId": "sample/rank0/trace_view.json",
+                "dbPath": "",
+                "processId": "2",
+                "processName": "Ascend Hardware (2)",
+                "label": "",
+                "threadId": "",
+                "threadName": "",
+                "sourceLabel": "",
+                "groupNameValue": "",
+                "rankList": [],
+                "metaType": "",
+                "metricGroup": "",
+                "maxDepth": 0,
+                "bucketWidthNs": 0,
+                "dataType": [],
+                "headerTooltip": "",
+                "maxValue": 0
+              }
+            },
+            {
+              "type": "process",
+              "children": [
+                {
+                  "type": "thread",
+                  "children": [],
+                  "metadata": {
+                    "cardId": "sample/rank0/trace_view.json",
+                    "dbPath": "",
+                    "processId": "4",
+                    "processName": "",
+                    "label": "",
+                    "threadId": "1",
+                    "threadName": "Runtime API",
+                    "sourceLabel": "",
+                    "groupNameValue": "",
+                    "rankList": [],
+                    "metaType": "TEXT",
+                    "metricGroup": "",
+                    "maxDepth": 1,
+                    "bucketWidthNs": 0,
+                    "dataType": [],
+                    "headerTooltip": "",
+                    "maxValue": 0
+                  }
+                }
+              ],
+              "metadata": {
+                "cardId": "sample/rank0/trace_view.json",
+                "dbPath": "",
+                "processId": "4",
+                "processName": "CANN (4)",
+                "label": "",
+                "threadId": "",
+                "threadName": "",
+                "sourceLabel": "",
+                "groupNameValue": "",
+                "rankList": [],
+                "metaType": "",
+                "metricGroup": "",
+                "maxDepth": 0,
+                "bucketWidthNs": 0,
+                "dataType": [],
+                "headerTooltip": "",
+                "maxValue": 0
+              }
+            },
+            {
+              "type": "process",
+              "children": [
+                {
+                  "type": "thread",
+                  "children": [],
+                  "metadata": {
+                    "cardId": "sample/rank0/trace_view.json",
+                    "dbPath": "",
+                    "processId": "3",
+                    "processName": "",
+                    "label": "",
+                    "threadId": "1",
+                    "threadName": "Communication",
+                    "sourceLabel": "",
+                    "groupNameValue": "",
+                    "rankList": [],
+                    "metaType": "TEXT",
+                    "metricGroup": "",
+                    "maxDepth": 1,
+                    "bucketWidthNs": 0,
+                    "dataType": [],
+                    "headerTooltip": "",
+                    "maxValue": 0
+                  }
+                }
+              ],
+              "metadata": {
+                "cardId": "sample/rank0/trace_view.json",
+                "dbPath": "",
+                "processId": "3",
+                "processName": "Communication (3)",
+                "label": "",
+                "threadId": "",
+                "threadName": "",
+                "sourceLabel": "",
+                "groupNameValue": "",
+                "rankList": [],
+                "metaType": "",
+                "metricGroup": "",
+                "maxDepth": 0,
+                "bucketWidthNs": 0,
+                "dataType": [],
+                "headerTooltip": "",
+                "maxValue": 0
+              }
+            },
+            {
+              "type": "process",
+              "children": [
+                {
+                  "type": "thread",
+                  "children": [],
+                  "metadata": {
+                    "cardId": "sample/rank0/trace_view.json",
+                    "dbPath": "",
+                    "processId": "1",
+                    "processName": "",
+                    "label": "",
+                    "threadId": "2",
+                    "threadName": "Communication",
+                    "sourceLabel": "",
+                    "groupNameValue": "",
+                    "rankList": [],
+                    "metaType": "TEXT",
+                    "metricGroup": "",
+                    "maxDepth": 1,
+                    "bucketWidthNs": 0,
+                    "dataType": [],
+                    "headerTooltip": "",
+                    "maxValue": 0
+                  }
+                },
+                {
+                  "type": "thread",
+                  "children": [],
+                  "metadata": {
+                    "cardId": "sample/rank0/trace_view.json",
+                    "dbPath": "",
+                    "processId": "1",
+                    "processName": "",
+                    "label": "",
+                    "threadId": "3",
+                    "threadName": "Communication(Not Overlapped)",
+                    "sourceLabel": "",
+                    "groupNameValue": "",
+                    "rankList": [],
+                    "metaType": "TEXT",
+                    "metricGroup": "",
+                    "maxDepth": 1,
+                    "bucketWidthNs": 0,
+                    "dataType": [],
+                    "headerTooltip": "",
+                    "maxValue": 0
+                  }
+                },
+                {
+                  "type": "thread",
+                  "children": [],
+                  "metadata": {
+                    "cardId": "sample/rank0/trace_view.json",
+                    "dbPath": "",
+                    "processId": "1",
+                    "processName": "",
+                    "label": "",
+                    "threadId": "1",
+                    "threadName": "Computing",
+                    "sourceLabel": "",
+                    "groupNameValue": "",
+                    "rankList": [],
+                    "metaType": "TEXT",
+                    "metricGroup": "",
+                    "maxDepth": 1,
+                    "bucketWidthNs": 0,
+                    "dataType": [],
+                    "headerTooltip": "",
+                    "maxValue": 0
+                  }
+                },
+                {
+                  "type": "thread",
+                  "children": [],
+                  "metadata": {
+                    "cardId": "sample/rank0/trace_view.json",
+                    "dbPath": "",
+                    "processId": "1",
+                    "processName": "",
+                    "label": "",
+                    "threadId": "4",
+                    "threadName": "Free",
+                    "sourceLabel": "",
+                    "groupNameValue": "",
+                    "rankList": [],
+                    "metaType": "TEXT",
+                    "metricGroup": "",
+                    "maxDepth": 1,
+                    "bucketWidthNs": 0,
+                    "dataType": [],
+                    "headerTooltip": "",
+                    "maxValue": 0
+                  }
+                }
+              ],
+              "metadata": {
+                "cardId": "sample/rank0/trace_view.json",
+                "dbPath": "",
+                "processId": "1",
+                "processName": "Overlap Analysis (1)",
+                "label": "",
+                "threadId": "",
+                "threadName": "",
+                "sourceLabel": "",
+                "groupNameValue": "",
+                "rankList": [],
+                "metaType": "",
+                "metricGroup": "",
+                "maxDepth": 0,
+                "bucketWidthNs": 0,
+                "dataType": [],
+                "headerTooltip": "",
+                "maxValue": 0
+              }
+            },
+            {
+              "type": "process",
+              "children": [
+                {
+                  "type": "thread",
+                  "children": [],
+                  "metadata": {
+                    "cardId": "sample/rank0/trace_view.json",
+                    "dbPath": "",
+                    "processId": "5",
+                    "processName": "",
+                    "label": "",
+                    "threadId": "1",
+                    "threadName": "CPU",
+                    "sourceLabel": "",
+                    "groupNameValue": "",
+                    "rankList": [],
+                    "metaType": "TEXT",
+                    "metricGroup": "",
+                    "maxDepth": 1,
+                    "bucketWidthNs": 0,
+                    "dataType": [],
+                    "headerTooltip": "",
+                    "maxValue": 0
+                  }
+                }
+              ],
+              "metadata": {
+                "cardId": "sample/rank0/trace_view.json",
+                "dbPath": "",
+                "processId": "5",
+                "processName": "Python (5)",
+                "label": "",
+                "threadId": "",
+                "threadName": "",
+                "sourceLabel": "",
+                "groupNameValue": "",
+                "rankList": [],
+                "metaType": "",
+                "metricGroup": "",
+                "maxDepth": 0,
+                "bucketWidthNs": 0,
+                "dataType": [],
+                "headerTooltip": "",
+                "maxValue": 0
+              }
+            }
+          ]
+        },
+        "rankList": [
+          {
+            "clusterId": "",
+            "host": "",
+            "rankId": "sample/rank0/trace_view.json",
+            "rankName": "sample/rank0/trace_view.json",
+            "deviceId": "sample/rank0/trace_view.json"
+          }
+        ],
+        "threadGroupList": [],
+        "dbPath": "sample/rank0/mindstudio_insight_data.db",
+        "dataSource": {
+          "remote": "sample",
+          "port": 0,
+          "projectName": "sample",
+          "dataPath": [
+            "sample"
+          ],
+          "projectPath": [
+            "sample"
+          ],
+          "children": [
+            {
+              "clusterPath": "",
+              "rankId": "",
+              "host": "",
+              "filePath": "sample",
+              "type": "PROJECT",
+              "deviceId": "",
+              "fileDir": "sample",
+              "projectType": 5,
+              "children": [
+                {
+                  "clusterPath": "",
+                  "rankId": "sample/rank0/trace_view.json",
+                  "host": "",
+                  "filePath": "sample/rank0",
+                  "type": "RANK",
+                  "deviceId": "sample/rank0/trace_view.json",
+                  "fileDir": "rank0",
+                  "projectType": 5,
+                  "children": []
+                },
+                {
+                  "clusterPath": "",
+                  "rankId": "sample/rank1/trace_view.json",
+                  "host": "",
+                  "filePath": "sample/rank1",
+                  "type": "RANK",
+                  "deviceId": "sample/rank1/trace_view.json",
+                  "fileDir": "rank1",
+                  "projectType": 5,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "event": "allPagesSuccess",
+      "body": {
+        "isAllPageParsed": true,
+        "cardOffsets": [
+          {
+            "cardId": "sample/rank0/trace_view.json",
+            "offset": 0
+          },
+          {
+            "cardId": "sample/rank1/trace_view.json",
+            "offset": 0
+          }
+        ],
+        "minTime": "0",
+        "dataSource": {
+          "remote": "sample",
+          "port": 0,
+          "projectName": "sample",
+          "dataPath": [
+            "sample"
+          ],
+          "projectPath": [
+            "sample"
+          ],
+          "children": [
+            {
+              "clusterPath": "",
+              "rankId": "",
+              "host": "",
+              "filePath": "sample",
+              "type": "PROJECT",
+              "deviceId": "",
+              "fileDir": "sample",
+              "projectType": 5,
+              "children": [
+                {
+                  "clusterPath": "",
+                  "rankId": "sample/rank0/trace_view.json",
+                  "host": "",
+                  "filePath": "sample/rank0",
+                  "type": "RANK",
+                  "deviceId": "sample/rank0/trace_view.json",
+                  "fileDir": "rank0",
+                  "projectType": 5,
+                  "children": []
+                },
+                {
+                  "clusterPath": "",
+                  "rankId": "sample/rank1/trace_view.json",
+                  "host": "",
+                  "filePath": "sample/rank1",
+                  "type": "RANK",
+                  "deviceId": "sample/rank1/trace_view.json",
+                  "fileDir": "rank1",
+                  "projectType": 5,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "cards": [
+    {
+      "cardId": "sample/rank1/trace_view.json",
+      "dbPath": "sample/rank1/mindstudio_insight_data.db",
+      "processes": [
+        {
+          "processId": "2",
+          "summary": {
+            "data": [
+              {
+                "startTime": 0,
+                "duration": 7200000
+              },
+              {
+                "startTime": 7600000,
+                "duration": 6200000
+              },
+              {
+                "startTime": 17300000,
+                "duration": 13900000
+              },
+              {
+                "startTime": 31600000,
+                "duration": 6200000
+              },
+              {
+                "startTime": 41300000,
+                "duration": 13900000
+              },
+              {
+                "startTime": 55600000,
+                "duration": 6200000
+              },
+              {
+                "startTime": 65300000,
+                "duration": 13900000
+              },
+              {
+                "startTime": 79600000,
+                "duration": 6200000
+              },
+              {
+                "startTime": 89300000,
+                "duration": 6700000
+              }
+            ]
+          },
+          "threads": [
+            {
+              "threadId": "1",
+              "slices": {
+                "maxDepth": 1,
+                "currentMaxDepth": 1,
+                "havePythonFunction": false,
+                "isLoading": false,
+                "data": [
+                  [
+                    {
+                      "name": "RmsNorm",
+                      "duration": 7200000,
+                      "startTime": 0,
+                      "endTime": 7200000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "3"
+                    },
+                    {
+                      "name": "MatMul",
+                      "duration": 6200000,
+                      "startTime": 7600000,
+                      "endTime": 13800000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "7"
+                    },
+                    {
+                      "name": "AdamW",
+                      "duration": 6700000,
+                      "startTime": 17300000,
+                      "endTime": 24000000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "11"
+                    },
+                    {
+                      "name": "RmsNorm",
+                      "duration": 7200000,
+                      "startTime": 24000000,
+                      "endTime": 31200000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "14"
+                    },
+                    {
+                      "name": "FlashAttention",
+                      "duration": 6200000,
+                      "startTime": 31600000,
+                      "endTime": 37800000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "18"
+                    },
+                    {
+                      "name": "AdamW",
+                      "duration": 6700000,
+                      "startTime": 41300000,
+                      "endTime": 48000000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "22"
+                    },
+                    {
+                      "name": "RmsNorm",
+                      "duration": 7200000,
+                      "startTime": 48000000,
+                      "endTime": 55200000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "25"
+                    },
+                    {
+                      "name": "MatMul",
+                      "duration": 6200000,
+                      "startTime": 55600000,
+                      "endTime": 61800000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "29"
+                    },
+                    {
+                      "name": "AdamW",
+                      "duration": 6700000,
+                      "startTime": 65300000,
+                      "endTime": 72000000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "33"
+                    },
+                    {
+                      "name": "RmsNorm",
+                      "duration": 7200000,
+                      "startTime": 72000000,
+                      "endTime": 79200000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "36"
+                    },
+                    {
+                      "name": "FlashAttention",
+                      "duration": 6200000,
+                      "startTime": 79600000,
+                      "endTime": 85800000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "40"
+                    },
+                    {
+                      "name": "AdamW",
+                      "duration": 6700000,
+                      "startTime": 89300000,
+                      "endTime": 96000000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "44"
+                    }
+                  ]
+                ]
+              },
+              "details": {
+                "3": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "RmsNorm",
+                    "rawStartTime": "0",
+                    "rawEndTime": "7200000",
+                    "duration": 7200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "7": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "{\"connection_id\":\"10\"}",
+                    "modelStreamIds": [],
+                    "title": "MatMul",
+                    "rawStartTime": "7600000",
+                    "rawEndTime": "13800000",
+                    "duration": 6200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "11": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "AdamW",
+                    "rawStartTime": "17300000",
+                    "rawEndTime": "24000000",
+                    "duration": 6700000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "14": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "RmsNorm",
+                    "rawStartTime": "24000000",
+                    "rawEndTime": "31200000",
+                    "duration": 7200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "18": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "{\"connection_id\":\"11\"}",
+                    "modelStreamIds": [],
+                    "title": "FlashAttention",
+                    "rawStartTime": "31600000",
+                    "rawEndTime": "37800000",
+                    "duration": 6200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "22": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "AdamW",
+                    "rawStartTime": "41300000",
+                    "rawEndTime": "48000000",
+                    "duration": 6700000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "25": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "RmsNorm",
+                    "rawStartTime": "48000000",
+                    "rawEndTime": "55200000",
+                    "duration": 7200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "29": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "{\"connection_id\":\"12\"}",
+                    "modelStreamIds": [],
+                    "title": "MatMul",
+                    "rawStartTime": "55600000",
+                    "rawEndTime": "61800000",
+                    "duration": 6200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "33": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "AdamW",
+                    "rawStartTime": "65300000",
+                    "rawEndTime": "72000000",
+                    "duration": 6700000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "36": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "RmsNorm",
+                    "rawStartTime": "72000000",
+                    "rawEndTime": "79200000",
+                    "duration": 7200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "40": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "{\"connection_id\":\"13\"}",
+                    "modelStreamIds": [],
+                    "title": "FlashAttention",
+                    "rawStartTime": "79600000",
+                    "rawEndTime": "85800000",
+                    "duration": 6200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "44": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "AdamW",
+                    "rawStartTime": "89300000",
+                    "rawEndTime": "96000000",
+                    "duration": 6700000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "processId": "4",
+          "summary": {
+            "data": [
+              {
+                "startTime": 7360000,
+                "duration": 240000
+              },
+              {
+                "startTime": 31360000,
+                "duration": 240000
+              },
+              {
+                "startTime": 55360000,
+                "duration": 240000
+              },
+              {
+                "startTime": 79360000,
+                "duration": 240000
+              }
+            ]
+          },
+          "threads": [
+            {
+              "threadId": "1",
+              "slices": {
+                "maxDepth": 1,
+                "currentMaxDepth": 1,
+                "havePythonFunction": false,
+                "isLoading": false,
+                "data": [
+                  [
+                    {
+                      "name": "Node@launch",
+                      "duration": 240000,
+                      "startTime": 7360000,
+                      "endTime": 7600000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "5"
+                    },
+                    {
+                      "name": "Node@launch",
+                      "duration": 240000,
+                      "startTime": 31360000,
+                      "endTime": 31600000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "16"
+                    },
+                    {
+                      "name": "Node@launch",
+                      "duration": 240000,
+                      "startTime": 55360000,
+                      "endTime": 55600000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "27"
+                    },
+                    {
+                      "name": "Node@launch",
+                      "duration": 240000,
+                      "startTime": 79360000,
+                      "endTime": 79600000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "38"
+                    }
+                  ]
+                ]
+              },
+              "details": {
+                "5": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "{\"connection_id\":\"10\",\"item_id\":\"MatMul\"}",
+                    "modelStreamIds": [],
+                    "title": "Node@launch",
+                    "rawStartTime": "7360000",
+                    "rawEndTime": "7600000",
+                    "duration": 240000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "16": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "{\"connection_id\":\"11\",\"item_id\":\"FlashAttention\"}",
+                    "modelStreamIds": [],
+                    "title": "Node@launch",
+                    "rawStartTime": "31360000",
+                    "rawEndTime": "31600000",
+                    "duration": 240000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "27": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "{\"connection_id\":\"12\",\"item_id\":\"MatMul\"}",
+                    "modelStreamIds": [],
+                    "title": "Node@launch",
+                    "rawStartTime": "55360000",
+                    "rawEndTime": "55600000",
+                    "duration": 240000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "38": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "{\"connection_id\":\"13\",\"item_id\":\"FlashAttention\"}",
+                    "modelStreamIds": [],
+                    "title": "Node@launch",
+                    "rawStartTime": "79360000",
+                    "rawEndTime": "79600000",
+                    "duration": 240000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "processId": "3",
+          "summary": {
+            "data": []
+          },
+          "threads": []
+        },
+        {
+          "processId": "1",
+          "summary": {
+            "data": [
+              {
+                "startTime": 0,
+                "duration": 96000000
+              }
+            ]
+          },
+          "threads": [
+            {
+              "threadId": "2",
+              "slices": {
+                "maxDepth": 1,
+                "currentMaxDepth": 1,
+                "havePythonFunction": false,
+                "isLoading": false,
+                "data": [
+                  [
+                    {
+                      "name": "Communication",
+                      "duration": 4900000,
+                      "startTime": 12400000,
+                      "endTime": 17300000,
+                      "depth": 0,
+                      "threadId": "2",
+                      "cname": "",
+                      "id": "8"
+                    },
+                    {
+                      "name": "Communication",
+                      "duration": 4900000,
+                      "startTime": 36400000,
+                      "endTime": 41300000,
+                      "depth": 0,
+                      "threadId": "2",
+                      "cname": "",
+                      "id": "19"
+                    },
+                    {
+                      "name": "Communication",
+                      "duration": 4900000,
+                      "startTime": 60400000,
+                      "endTime": 65300000,
+                      "depth": 0,
+                      "threadId": "2",
+                      "cname": "",
+                      "id": "30"
+                    },
+                    {
+                      "name": "Communication",
+                      "duration": 4900000,
+                      "startTime": 84400000,
+                      "endTime": 89300000,
+                      "depth": 0,
+                      "threadId": "2",
+                      "cname": "",
+                      "id": "41"
+                    }
+                  ]
+                ]
+              },
+              "details": {
+                "8": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Communication",
+                    "rawStartTime": "12400000",
+                    "rawEndTime": "17300000",
+                    "duration": 4900000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "19": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Communication",
+                    "rawStartTime": "36400000",
+                    "rawEndTime": "41300000",
+                    "duration": 4900000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "30": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Communication",
+                    "rawStartTime": "60400000",
+                    "rawEndTime": "65300000",
+                    "duration": 4900000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "41": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Communication",
+                    "rawStartTime": "84400000",
+                    "rawEndTime": "89300000",
+                    "duration": 4900000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                }
+              }
+            },
+            {
+              "threadId": "3",
+              "slices": {
+                "maxDepth": 1,
+                "currentMaxDepth": 1,
+                "havePythonFunction": false,
+                "isLoading": false,
+                "data": [
+                  [
+                    {
+                      "name": "Communication(Not Overlapped)",
+                      "duration": 3500000,
+                      "startTime": 13800000,
+                      "endTime": 17300000,
+                      "depth": 0,
+                      "threadId": "3",
+                      "cname": "",
+                      "id": "9"
+                    },
+                    {
+                      "name": "Communication(Not Overlapped)",
+                      "duration": 3500000,
+                      "startTime": 37800000,
+                      "endTime": 41300000,
+                      "depth": 0,
+                      "threadId": "3",
+                      "cname": "",
+                      "id": "20"
+                    },
+                    {
+                      "name": "Communication(Not Overlapped)",
+                      "duration": 3500000,
+                      "startTime": 61800000,
+                      "endTime": 65300000,
+                      "depth": 0,
+                      "threadId": "3",
+                      "cname": "",
+                      "id": "31"
+                    },
+                    {
+                      "name": "Communication(Not Overlapped)",
+                      "duration": 3500000,
+                      "startTime": 85800000,
+                      "endTime": 89300000,
+                      "depth": 0,
+                      "threadId": "3",
+                      "cname": "",
+                      "id": "42"
+                    }
+                  ]
+                ]
+              },
+              "details": {
+                "9": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Communication(Not Overlapped)",
+                    "rawStartTime": "13800000",
+                    "rawEndTime": "17300000",
+                    "duration": 3500000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "20": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Communication(Not Overlapped)",
+                    "rawStartTime": "37800000",
+                    "rawEndTime": "41300000",
+                    "duration": 3500000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "31": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Communication(Not Overlapped)",
+                    "rawStartTime": "61800000",
+                    "rawEndTime": "65300000",
+                    "duration": 3500000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "42": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Communication(Not Overlapped)",
+                    "rawStartTime": "85800000",
+                    "rawEndTime": "89300000",
+                    "duration": 3500000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                }
+              }
+            },
+            {
+              "threadId": "1",
+              "slices": {
+                "maxDepth": 1,
+                "currentMaxDepth": 1,
+                "havePythonFunction": false,
+                "isLoading": false,
+                "data": [
+                  [
+                    {
+                      "name": "Computing",
+                      "duration": 7200000,
+                      "startTime": 0,
+                      "endTime": 7200000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "2"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 6200000,
+                      "startTime": 7600000,
+                      "endTime": 13800000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "6"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 6700000,
+                      "startTime": 17300000,
+                      "endTime": 24000000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "10"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 7200000,
+                      "startTime": 24000000,
+                      "endTime": 31200000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "13"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 6200000,
+                      "startTime": 31600000,
+                      "endTime": 37800000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "17"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 6700000,
+                      "startTime": 41300000,
+                      "endTime": 48000000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "21"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 7200000,
+                      "startTime": 48000000,
+                      "endTime": 55200000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "24"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 6200000,
+                      "startTime": 55600000,
+                      "endTime": 61800000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "28"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 6700000,
+                      "startTime": 65300000,
+                      "endTime": 72000000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "32"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 7200000,
+                      "startTime": 72000000,
+                      "endTime": 79200000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "35"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 6200000,
+                      "startTime": 79600000,
+                      "endTime": 85800000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "39"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 6700000,
+                      "startTime": 89300000,
+                      "endTime": 96000000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "43"
+                    }
+                  ]
+                ]
+              },
+              "details": {
+                "2": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "0",
+                    "rawEndTime": "7200000",
+                    "duration": 7200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "6": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "7600000",
+                    "rawEndTime": "13800000",
+                    "duration": 6200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "10": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "17300000",
+                    "rawEndTime": "24000000",
+                    "duration": 6700000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "13": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "24000000",
+                    "rawEndTime": "31200000",
+                    "duration": 7200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "17": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "31600000",
+                    "rawEndTime": "37800000",
+                    "duration": 6200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "21": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "41300000",
+                    "rawEndTime": "48000000",
+                    "duration": 6700000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "24": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "48000000",
+                    "rawEndTime": "55200000",
+                    "duration": 7200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "28": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "55600000",
+                    "rawEndTime": "61800000",
+                    "duration": 6200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "32": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "65300000",
+                    "rawEndTime": "72000000",
+                    "duration": 6700000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "35": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "72000000",
+                    "rawEndTime": "79200000",
+                    "duration": 7200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "39": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "79600000",
+                    "rawEndTime": "85800000",
+                    "duration": 6200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "43": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "89300000",
+                    "rawEndTime": "96000000",
+                    "duration": 6700000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                }
+              }
+            },
+            {
+              "threadId": "4",
+              "slices": {
+                "maxDepth": 1,
+                "currentMaxDepth": 1,
+                "havePythonFunction": false,
+                "isLoading": false,
+                "data": [
+                  [
+                    {
+                      "name": "Free",
+                      "duration": 400000,
+                      "startTime": 7200000,
+                      "endTime": 7600000,
+                      "depth": 0,
+                      "threadId": "4",
+                      "cname": "",
+                      "id": "4"
+                    },
+                    {
+                      "name": "Free",
+                      "duration": 400000,
+                      "startTime": 31200000,
+                      "endTime": 31600000,
+                      "depth": 0,
+                      "threadId": "4",
+                      "cname": "",
+                      "id": "15"
+                    },
+                    {
+                      "name": "Free",
+                      "duration": 400000,
+                      "startTime": 55200000,
+                      "endTime": 55600000,
+                      "depth": 0,
+                      "threadId": "4",
+                      "cname": "",
+                      "id": "26"
+                    },
+                    {
+                      "name": "Free",
+                      "duration": 400000,
+                      "startTime": 79200000,
+                      "endTime": 79600000,
+                      "depth": 0,
+                      "threadId": "4",
+                      "cname": "",
+                      "id": "37"
+                    }
+                  ]
+                ]
+              },
+              "details": {
+                "4": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Free",
+                    "rawStartTime": "7200000",
+                    "rawEndTime": "7600000",
+                    "duration": 400000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "15": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Free",
+                    "rawStartTime": "31200000",
+                    "rawEndTime": "31600000",
+                    "duration": 400000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "26": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Free",
+                    "rawStartTime": "55200000",
+                    "rawEndTime": "55600000",
+                    "duration": 400000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "37": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Free",
+                    "rawStartTime": "79200000",
+                    "rawEndTime": "79600000",
+                    "duration": 400000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "processId": "5",
+          "summary": {
+            "data": [
+              {
+                "startTime": 800000,
+                "duration": 6280000
+              },
+              {
+                "startTime": 24800000,
+                "duration": 6280000
+              },
+              {
+                "startTime": 48800000,
+                "duration": 6280000
+              },
+              {
+                "startTime": 72800000,
+                "duration": 6280000
+              }
+            ]
+          },
+          "threads": [
+            {
+              "threadId": "1",
+              "slices": {
+                "maxDepth": 1,
+                "currentMaxDepth": 1,
+                "havePythonFunction": false,
+                "isLoading": false,
+                "data": [
+                  [
+                    {
+                      "name": "Enqueue",
+                      "duration": 6280000,
+                      "startTime": 800000,
+                      "endTime": 7080000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "1"
+                    },
+                    {
+                      "name": "Enqueue",
+                      "duration": 6280000,
+                      "startTime": 24800000,
+                      "endTime": 31080000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "12"
+                    },
+                    {
+                      "name": "Enqueue",
+                      "duration": 6280000,
+                      "startTime": 48800000,
+                      "endTime": 55080000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "23"
+                    },
+                    {
+                      "name": "Enqueue",
+                      "duration": 6280000,
+                      "startTime": 72800000,
+                      "endTime": 79080000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "34"
+                    }
+                  ]
+                ]
+              },
+              "details": {
+                "1": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Enqueue",
+                    "rawStartTime": "800000",
+                    "rawEndTime": "7080000",
+                    "duration": 6280000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "12": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Enqueue",
+                    "rawStartTime": "24800000",
+                    "rawEndTime": "31080000",
+                    "duration": 6280000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "23": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Enqueue",
+                    "rawStartTime": "48800000",
+                    "rawEndTime": "55080000",
+                    "duration": 6280000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "34": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Enqueue",
+                    "rawStartTime": "72800000",
+                    "rawEndTime": "79080000",
+                    "duration": 6280000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cardId": "sample/rank0/trace_view.json",
+      "dbPath": "sample/rank0/mindstudio_insight_data.db",
+      "processes": [
+        {
+          "processId": "2",
+          "summary": {
+            "data": [
+              {
+                "startTime": 0,
+                "duration": 6900000
+              },
+              {
+                "startTime": 7300000,
+                "duration": 6200000
+              },
+              {
+                "startTime": 16600000,
+                "duration": 14300000
+              },
+              {
+                "startTime": 31300000,
+                "duration": 6200000
+              },
+              {
+                "startTime": 40600000,
+                "duration": 12400000
+              },
+              {
+                "startTime": 57900000,
+                "duration": 3600000
+              },
+              {
+                "startTime": 64600000,
+                "duration": 14300000
+              },
+              {
+                "startTime": 79300000,
+                "duration": 6200000
+              },
+              {
+                "startTime": 88600000,
+                "duration": 7400000
+              }
+            ]
+          },
+          "threads": [
+            {
+              "threadId": "1",
+              "slices": {
+                "maxDepth": 1,
+                "currentMaxDepth": 1,
+                "havePythonFunction": false,
+                "isLoading": false,
+                "data": [
+                  [
+                    {
+                      "name": "RmsNorm",
+                      "duration": 6900000,
+                      "startTime": 0,
+                      "endTime": 6900000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "3"
+                    },
+                    {
+                      "name": "MatMul",
+                      "duration": 6200000,
+                      "startTime": 7300000,
+                      "endTime": 13500000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "7"
+                    },
+                    {
+                      "name": "AdamW",
+                      "duration": 7400000,
+                      "startTime": 16600000,
+                      "endTime": 24000000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "11"
+                    },
+                    {
+                      "name": "RmsNorm",
+                      "duration": 6900000,
+                      "startTime": 24000000,
+                      "endTime": 30900000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "14"
+                    },
+                    {
+                      "name": "FlashAttention",
+                      "duration": 6200000,
+                      "startTime": 31300000,
+                      "endTime": 37500000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "18"
+                    },
+                    {
+                      "name": "AdamW",
+                      "duration": 7400000,
+                      "startTime": 40600000,
+                      "endTime": 48000000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "22"
+                    },
+                    {
+                      "name": "RmsNorm",
+                      "duration": 5000000,
+                      "startTime": 48000000,
+                      "endTime": 53000000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "25"
+                    },
+                    {
+                      "name": "MatMul",
+                      "duration": 3600000,
+                      "startTime": 57900000,
+                      "endTime": 61500000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "29"
+                    },
+                    {
+                      "name": "AdamW",
+                      "duration": 7400000,
+                      "startTime": 64600000,
+                      "endTime": 72000000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "34"
+                    },
+                    {
+                      "name": "RmsNorm",
+                      "duration": 6900000,
+                      "startTime": 72000000,
+                      "endTime": 78900000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "37"
+                    },
+                    {
+                      "name": "FlashAttention",
+                      "duration": 6200000,
+                      "startTime": 79300000,
+                      "endTime": 85500000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "41"
+                    },
+                    {
+                      "name": "AdamW",
+                      "duration": 7400000,
+                      "startTime": 88600000,
+                      "endTime": 96000000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "45"
+                    }
+                  ]
+                ]
+              },
+              "details": {
+                "3": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "RmsNorm",
+                    "rawStartTime": "0",
+                    "rawEndTime": "6900000",
+                    "duration": 6900000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "7": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "{\"connection_id\":\"0\"}",
+                    "modelStreamIds": [],
+                    "title": "MatMul",
+                    "rawStartTime": "7300000",
+                    "rawEndTime": "13500000",
+                    "duration": 6200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "11": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "AdamW",
+                    "rawStartTime": "16600000",
+                    "rawEndTime": "24000000",
+                    "duration": 7400000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "14": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "RmsNorm",
+                    "rawStartTime": "24000000",
+                    "rawEndTime": "30900000",
+                    "duration": 6900000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "18": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "{\"connection_id\":\"1\"}",
+                    "modelStreamIds": [],
+                    "title": "FlashAttention",
+                    "rawStartTime": "31300000",
+                    "rawEndTime": "37500000",
+                    "duration": 6200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "22": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "AdamW",
+                    "rawStartTime": "40600000",
+                    "rawEndTime": "48000000",
+                    "duration": 7400000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "25": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "RmsNorm",
+                    "rawStartTime": "48000000",
+                    "rawEndTime": "53000000",
+                    "duration": 5000000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "29": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "{\"connection_id\":\"2\"}",
+                    "modelStreamIds": [],
+                    "title": "MatMul",
+                    "rawStartTime": "57900000",
+                    "rawEndTime": "61500000",
+                    "duration": 3600000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "34": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "AdamW",
+                    "rawStartTime": "64600000",
+                    "rawEndTime": "72000000",
+                    "duration": 7400000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "37": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "RmsNorm",
+                    "rawStartTime": "72000000",
+                    "rawEndTime": "78900000",
+                    "duration": 6900000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "41": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "{\"connection_id\":\"3\"}",
+                    "modelStreamIds": [],
+                    "title": "FlashAttention",
+                    "rawStartTime": "79300000",
+                    "rawEndTime": "85500000",
+                    "duration": 6200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "45": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "AdamW",
+                    "rawStartTime": "88600000",
+                    "rawEndTime": "96000000",
+                    "duration": 7400000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "processId": "4",
+          "summary": {
+            "data": [
+              {
+                "startTime": 7060000,
+                "duration": 240000
+              },
+              {
+                "startTime": 31060000,
+                "duration": 240000
+              },
+              {
+                "startTime": 57660000,
+                "duration": 240000
+              },
+              {
+                "startTime": 79060000,
+                "duration": 240000
+              }
+            ]
+          },
+          "threads": [
+            {
+              "threadId": "1",
+              "slices": {
+                "maxDepth": 1,
+                "currentMaxDepth": 1,
+                "havePythonFunction": false,
+                "isLoading": false,
+                "data": [
+                  [
+                    {
+                      "name": "Node@launch",
+                      "duration": 240000,
+                      "startTime": 7060000,
+                      "endTime": 7300000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "5"
+                    },
+                    {
+                      "name": "Node@launch",
+                      "duration": 240000,
+                      "startTime": 31060000,
+                      "endTime": 31300000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "16"
+                    },
+                    {
+                      "name": "Node@launch",
+                      "duration": 240000,
+                      "startTime": 57660000,
+                      "endTime": 57900000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "27"
+                    },
+                    {
+                      "name": "Node@launch",
+                      "duration": 240000,
+                      "startTime": 79060000,
+                      "endTime": 79300000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "39"
+                    }
+                  ]
+                ]
+              },
+              "details": {
+                "5": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "{\"connection_id\":\"0\",\"item_id\":\"MatMul\"}",
+                    "modelStreamIds": [],
+                    "title": "Node@launch",
+                    "rawStartTime": "7060000",
+                    "rawEndTime": "7300000",
+                    "duration": 240000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "16": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "{\"connection_id\":\"1\",\"item_id\":\"FlashAttention\"}",
+                    "modelStreamIds": [],
+                    "title": "Node@launch",
+                    "rawStartTime": "31060000",
+                    "rawEndTime": "31300000",
+                    "duration": 240000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "27": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "{\"connection_id\":\"2\",\"item_id\":\"MatMul\"}",
+                    "modelStreamIds": [],
+                    "title": "Node@launch",
+                    "rawStartTime": "57660000",
+                    "rawEndTime": "57900000",
+                    "duration": 240000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "39": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "{\"connection_id\":\"3\",\"item_id\":\"FlashAttention\"}",
+                    "modelStreamIds": [],
+                    "title": "Node@launch",
+                    "rawStartTime": "79060000",
+                    "rawEndTime": "79300000",
+                    "duration": 240000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "processId": "3",
+          "summary": {
+            "data": [
+              {
+                "startTime": 60100000,
+                "duration": 1800000
+              }
+            ]
+          },
+          "threads": [
+            {
+              "threadId": "1",
+              "slices": {
+                "maxDepth": 1,
+                "currentMaxDepth": 1,
+                "havePythonFunction": false,
+                "isLoading": false,
+                "data": [
+                  [
+                    {
+                      "name": "Notify_Wait",
+                      "duration": 1800000,
+                      "startTime": 60100000,
+                      "endTime": 61900000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "32"
+                    }
+                  ]
+                ]
+              },
+              "details": {
+                "32": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Notify_Wait",
+                    "rawStartTime": "60100000",
+                    "rawEndTime": "61900000",
+                    "duration": 1800000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "processId": "1",
+          "summary": {
+            "data": [
+              {
+                "startTime": 0,
+                "duration": 96000000
+              }
+            ]
+          },
+          "threads": [
+            {
+              "threadId": "2",
+              "slices": {
+                "maxDepth": 1,
+                "currentMaxDepth": 1,
+                "havePythonFunction": false,
+                "isLoading": false,
+                "data": [
+                  [
+                    {
+                      "name": "Communication",
+                      "duration": 4500000,
+                      "startTime": 12100000,
+                      "endTime": 16600000,
+                      "depth": 0,
+                      "threadId": "2",
+                      "cname": "",
+                      "id": "8"
+                    },
+                    {
+                      "name": "Communication",
+                      "duration": 4500000,
+                      "startTime": 36100000,
+                      "endTime": 40600000,
+                      "depth": 0,
+                      "threadId": "2",
+                      "cname": "",
+                      "id": "19"
+                    },
+                    {
+                      "name": "Communication",
+                      "duration": 4500000,
+                      "startTime": 60100000,
+                      "endTime": 64600000,
+                      "depth": 0,
+                      "threadId": "2",
+                      "cname": "",
+                      "id": "30"
+                    },
+                    {
+                      "name": "Communication",
+                      "duration": 4500000,
+                      "startTime": 84100000,
+                      "endTime": 88600000,
+                      "depth": 0,
+                      "threadId": "2",
+                      "cname": "",
+                      "id": "42"
+                    }
+                  ]
+                ]
+              },
+              "details": {
+                "8": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Communication",
+                    "rawStartTime": "12100000",
+                    "rawEndTime": "16600000",
+                    "duration": 4500000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "19": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Communication",
+                    "rawStartTime": "36100000",
+                    "rawEndTime": "40600000",
+                    "duration": 4500000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "30": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Communication",
+                    "rawStartTime": "60100000",
+                    "rawEndTime": "64600000",
+                    "duration": 4500000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "42": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Communication",
+                    "rawStartTime": "84100000",
+                    "rawEndTime": "88600000",
+                    "duration": 4500000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                }
+              }
+            },
+            {
+              "threadId": "3",
+              "slices": {
+                "maxDepth": 1,
+                "currentMaxDepth": 1,
+                "havePythonFunction": false,
+                "isLoading": false,
+                "data": [
+                  [
+                    {
+                      "name": "Communication(Not Overlapped)",
+                      "duration": 3100000,
+                      "startTime": 13500000,
+                      "endTime": 16600000,
+                      "depth": 0,
+                      "threadId": "3",
+                      "cname": "",
+                      "id": "9"
+                    },
+                    {
+                      "name": "Communication(Not Overlapped)",
+                      "duration": 3100000,
+                      "startTime": 37500000,
+                      "endTime": 40600000,
+                      "depth": 0,
+                      "threadId": "3",
+                      "cname": "",
+                      "id": "20"
+                    },
+                    {
+                      "name": "Communication(Not Overlapped)",
+                      "duration": 3100000,
+                      "startTime": 61500000,
+                      "endTime": 64600000,
+                      "depth": 0,
+                      "threadId": "3",
+                      "cname": "",
+                      "id": "31"
+                    },
+                    {
+                      "name": "Communication(Not Overlapped)",
+                      "duration": 3100000,
+                      "startTime": 85500000,
+                      "endTime": 88600000,
+                      "depth": 0,
+                      "threadId": "3",
+                      "cname": "",
+                      "id": "43"
+                    }
+                  ]
+                ]
+              },
+              "details": {
+                "9": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Communication(Not Overlapped)",
+                    "rawStartTime": "13500000",
+                    "rawEndTime": "16600000",
+                    "duration": 3100000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "20": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Communication(Not Overlapped)",
+                    "rawStartTime": "37500000",
+                    "rawEndTime": "40600000",
+                    "duration": 3100000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "31": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Communication(Not Overlapped)",
+                    "rawStartTime": "61500000",
+                    "rawEndTime": "64600000",
+                    "duration": 3100000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "43": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Communication(Not Overlapped)",
+                    "rawStartTime": "85500000",
+                    "rawEndTime": "88600000",
+                    "duration": 3100000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                }
+              }
+            },
+            {
+              "threadId": "1",
+              "slices": {
+                "maxDepth": 1,
+                "currentMaxDepth": 1,
+                "havePythonFunction": false,
+                "isLoading": false,
+                "data": [
+                  [
+                    {
+                      "name": "Computing",
+                      "duration": 6900000,
+                      "startTime": 0,
+                      "endTime": 6900000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "2"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 6200000,
+                      "startTime": 7300000,
+                      "endTime": 13500000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "6"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 7400000,
+                      "startTime": 16600000,
+                      "endTime": 24000000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "10"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 6900000,
+                      "startTime": 24000000,
+                      "endTime": 30900000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "13"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 6200000,
+                      "startTime": 31300000,
+                      "endTime": 37500000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "17"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 7400000,
+                      "startTime": 40600000,
+                      "endTime": 48000000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "21"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 5000000,
+                      "startTime": 48000000,
+                      "endTime": 53000000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "24"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 3600000,
+                      "startTime": 57900000,
+                      "endTime": 61500000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "28"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 7400000,
+                      "startTime": 64600000,
+                      "endTime": 72000000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "33"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 6900000,
+                      "startTime": 72000000,
+                      "endTime": 78900000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "36"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 6200000,
+                      "startTime": 79300000,
+                      "endTime": 85500000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "40"
+                    },
+                    {
+                      "name": "Computing",
+                      "duration": 7400000,
+                      "startTime": 88600000,
+                      "endTime": 96000000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "44"
+                    }
+                  ]
+                ]
+              },
+              "details": {
+                "2": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "0",
+                    "rawEndTime": "6900000",
+                    "duration": 6900000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "6": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "7300000",
+                    "rawEndTime": "13500000",
+                    "duration": 6200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "10": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "16600000",
+                    "rawEndTime": "24000000",
+                    "duration": 7400000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "13": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "24000000",
+                    "rawEndTime": "30900000",
+                    "duration": 6900000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "17": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "31300000",
+                    "rawEndTime": "37500000",
+                    "duration": 6200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "21": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "40600000",
+                    "rawEndTime": "48000000",
+                    "duration": 7400000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "24": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "48000000",
+                    "rawEndTime": "53000000",
+                    "duration": 5000000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "28": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "57900000",
+                    "rawEndTime": "61500000",
+                    "duration": 3600000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "33": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "64600000",
+                    "rawEndTime": "72000000",
+                    "duration": 7400000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "36": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "72000000",
+                    "rawEndTime": "78900000",
+                    "duration": 6900000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "40": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "79300000",
+                    "rawEndTime": "85500000",
+                    "duration": 6200000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "44": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Computing",
+                    "rawStartTime": "88600000",
+                    "rawEndTime": "96000000",
+                    "duration": 7400000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                }
+              }
+            },
+            {
+              "threadId": "4",
+              "slices": {
+                "maxDepth": 1,
+                "currentMaxDepth": 1,
+                "havePythonFunction": false,
+                "isLoading": false,
+                "data": [
+                  [
+                    {
+                      "name": "Free",
+                      "duration": 400000,
+                      "startTime": 6900000,
+                      "endTime": 7300000,
+                      "depth": 0,
+                      "threadId": "4",
+                      "cname": "",
+                      "id": "4"
+                    },
+                    {
+                      "name": "Free",
+                      "duration": 400000,
+                      "startTime": 30900000,
+                      "endTime": 31300000,
+                      "depth": 0,
+                      "threadId": "4",
+                      "cname": "",
+                      "id": "15"
+                    },
+                    {
+                      "name": "Free",
+                      "duration": 4900000,
+                      "startTime": 53000000,
+                      "endTime": 57900000,
+                      "depth": 0,
+                      "threadId": "4",
+                      "cname": "",
+                      "id": "26"
+                    },
+                    {
+                      "name": "Free",
+                      "duration": 400000,
+                      "startTime": 78900000,
+                      "endTime": 79300000,
+                      "depth": 0,
+                      "threadId": "4",
+                      "cname": "",
+                      "id": "38"
+                    }
+                  ]
+                ]
+              },
+              "details": {
+                "4": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Free",
+                    "rawStartTime": "6900000",
+                    "rawEndTime": "7300000",
+                    "duration": 400000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "15": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Free",
+                    "rawStartTime": "30900000",
+                    "rawEndTime": "31300000",
+                    "duration": 400000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "26": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Free",
+                    "rawStartTime": "53000000",
+                    "rawEndTime": "57900000",
+                    "duration": 4900000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "38": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Free",
+                    "rawStartTime": "78900000",
+                    "rawEndTime": "79300000",
+                    "duration": 400000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "processId": "5",
+          "summary": {
+            "data": [
+              {
+                "startTime": 800000,
+                "duration": 5980000
+              },
+              {
+                "startTime": 24800000,
+                "duration": 5980000
+              },
+              {
+                "startTime": 48800000,
+                "duration": 4080000
+              },
+              {
+                "startTime": 72800000,
+                "duration": 5980000
+              }
+            ]
+          },
+          "threads": [
+            {
+              "threadId": "1",
+              "slices": {
+                "maxDepth": 1,
+                "currentMaxDepth": 1,
+                "havePythonFunction": false,
+                "isLoading": false,
+                "data": [
+                  [
+                    {
+                      "name": "Enqueue",
+                      "duration": 5980000,
+                      "startTime": 800000,
+                      "endTime": 6780000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "1"
+                    },
+                    {
+                      "name": "Enqueue",
+                      "duration": 5980000,
+                      "startTime": 24800000,
+                      "endTime": 30780000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "12"
+                    },
+                    {
+                      "name": "Enqueue",
+                      "duration": 4080000,
+                      "startTime": 48800000,
+                      "endTime": 52880000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "23"
+                    },
+                    {
+                      "name": "Enqueue",
+                      "duration": 5980000,
+                      "startTime": 72800000,
+                      "endTime": 78780000,
+                      "depth": 0,
+                      "threadId": "1",
+                      "cname": "",
+                      "id": "35"
+                    }
+                  ]
+                ]
+              },
+              "details": {
+                "1": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Enqueue",
+                    "rawStartTime": "800000",
+                    "rawEndTime": "6780000",
+                    "duration": 5980000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "12": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Enqueue",
+                    "rawStartTime": "24800000",
+                    "rawEndTime": "30780000",
+                    "duration": 5980000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "23": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Enqueue",
+                    "rawStartTime": "48800000",
+                    "rawEndTime": "52880000",
+                    "duration": 4080000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                },
+                "35": {
+                  "emptyFlag": false,
+                  "data": {
+                    "selfTime": 0,
+                    "args": "",
+                    "modelStreamIds": [],
+                    "title": "Enqueue",
+                    "rawStartTime": "72800000",
+                    "rawEndTime": "78780000",
+                    "duration": 5980000,
+                    "cat": "",
+                    "inputShapes": "",
+                    "inputDataTypes": "",
+                    "inputFormats": "",
+                    "outputShapes": "",
+                    "outputDataTypes": "",
+                    "outputFormats": "",
+                    "attrInfo": ""
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

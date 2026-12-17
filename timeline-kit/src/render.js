@@ -1,10 +1,12 @@
 // The original Timeline iframe speaks this postMessage protocol in the desktop app.
-export function mountTimeline(container, { dataSource, importResult, language, dark, onError = () => {}, onScroll = () => {}, onInteract = () => {} }) {
+export function mountTimeline(container, {
+    dataSource, importResult, language, dark, onError = () => {}, onScroll = () => {}, onInteract = () => {}, replay,
+}) {
     const frame = document.createElement('iframe');
     frame.id = 'Timeline';
     frame.name = 'Timeline';
     frame.title = 'MindStudio Insight Timeline';
-    frame.src = new URL('../vendor/Timeline/index.html', import.meta.url).href;
+    frame.src = new URL(replay ? '../original/index.html' : '../vendor/Timeline/index.html', import.meta.url).href;
     let isDark = dark;
     let events;
     let stopRankExpansion;
@@ -60,6 +62,10 @@ export function mountTimeline(container, { dataSource, importResult, language, d
     }
 
     async function query(module, args, signal) {
+        if (replay) {
+            signal?.throwIfAborted();
+            return replay.query(module, args);
+        }
         const response = await fetch('./api/query', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ module, ...args }), signal,
@@ -120,9 +126,7 @@ export function mountTimeline(container, { dataSource, importResult, language, d
         send('frame/loaded', {});
         send('remote/import', { dataSource, importResult, switchProject: true });
         // The host registers cards before replaying their parse notifications.
-        events = new EventSource('./api/events');
-        events.onmessage = ({ data }) => {
-            const { event, body } = JSON.parse(data);
+        function onEvent({ event, body }) {
             if (event === 'kit/closed') onError(new Error(body.message));
             else {
                 send(event, body);
@@ -144,7 +148,12 @@ export function mountTimeline(container, { dataSource, importResult, language, d
                     }
                 }
             }
-        };
+        }
+        if (replay) replay.replayEvents.forEach(onEvent);
+        else {
+            events = new EventSource('./api/events');
+            events.onmessage = ({ data }) => onEvent(JSON.parse(data));
+        }
         return importResult;
     });
 

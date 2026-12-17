@@ -1,4 +1,4 @@
-{"capture": {
+{
   "version": 1,
   "name": "Ascend 合成训练采集",
   "alignedClocks": true,
@@ -375,7 +375,7 @@
           "end": 57900,
           "event": "Free",
           "pid": 1,
-          "tid": 1
+          "tid": 4
         },
         {
           "track": "trace-0:cann",
@@ -413,7 +413,7 @@
           "end": 17300,
           "event": "Communication(Not Overlapped)",
           "pid": 1,
-          "tid": 1
+          "tid": 3
         }
       ],
       "confidence": "observed",
@@ -433,7 +433,7 @@
           "end": 41300,
           "event": "Communication(Not Overlapped)",
           "pid": 1,
-          "tid": 1
+          "tid": 3
         }
       ],
       "confidence": "observed",
@@ -453,7 +453,7 @@
           "end": 65300,
           "event": "Communication(Not Overlapped)",
           "pid": 1,
-          "tid": 1
+          "tid": 3
         }
       ],
       "confidence": "observed",
@@ -473,7 +473,7 @@
           "end": 89300,
           "event": "Communication(Not Overlapped)",
           "pid": 1,
-          "tid": 1
+          "tid": 3
         }
       ],
       "confidence": "observed",
@@ -493,7 +493,7 @@
           "end": 16600,
           "event": "Communication(Not Overlapped)",
           "pid": 1,
-          "tid": 1
+          "tid": 3
         }
       ],
       "confidence": "observed",
@@ -513,7 +513,7 @@
           "end": 40600,
           "event": "Communication(Not Overlapped)",
           "pid": 1,
-          "tid": 1
+          "tid": 3
         }
       ],
       "confidence": "observed",
@@ -533,7 +533,7 @@
           "end": 64600,
           "event": "Communication(Not Overlapped)",
           "pid": 1,
-          "tid": 1
+          "tid": 3
         }
       ],
       "confidence": "observed",
@@ -553,7 +553,7 @@
           "end": 88600,
           "event": "Communication(Not Overlapped)",
           "pid": 1,
-          "tid": 1
+          "tid": 3
         }
       ],
       "confidence": "observed",
@@ -593,7 +593,7 @@
           "end": 7300,
           "event": "Free",
           "pid": 1,
-          "tid": 1
+          "tid": 4
         },
         {
           "track": "trace-0:cann",
@@ -631,7 +631,7 @@
           "end": 31300,
           "event": "Free",
           "pid": 1,
-          "tid": 1
+          "tid": 4
         },
         {
           "track": "trace-0:cann",
@@ -669,7 +669,7 @@
           "end": 79300,
           "event": "Free",
           "pid": 1,
-          "tid": 1
+          "tid": 4
         },
         {
           "track": "trace-0:cann",
@@ -707,7 +707,7 @@
           "end": 7600,
           "event": "Free",
           "pid": 1,
-          "tid": 1
+          "tid": 4
         },
         {
           "track": "trace-1:cann",
@@ -745,7 +745,7 @@
           "end": 31600,
           "event": "Free",
           "pid": 1,
-          "tid": 1
+          "tid": 4
         },
         {
           "track": "trace-1:cann",
@@ -783,7 +783,7 @@
           "end": 55600,
           "event": "Free",
           "pid": 1,
-          "tid": 1
+          "tid": 4
         },
         {
           "track": "trace-1:cann",
@@ -821,7 +821,7 @@
           "end": 79600,
           "event": "Free",
           "pid": 1,
-          "tid": 1
+          "tid": 4
         },
         {
           "track": "trace-1:cann",
@@ -846,97 +846,5 @@
       "impactUs": 400,
       "id": "finding-17"
     }
-  ]
-},
-  "events": [
-    {"event":"Enqueue","start":800,"end":6780,"track":"trace-0:host"},
-    {"event":"Computing","start":0,"end":6900,"track":"trace-0:compute"},
-    {"event":"RmsNorm","start":0,"end":6900,"track":"trace-0:device"},
-    {"event":"Free","start":6900,"end":7300,"track":"trace-0:device"},
-    {"event":"Node@launch","start":7060,"end":7300,"track":"trace-0:cann"},
-    {"event":"Computing","start":7300,"end":13500,"track":"trace-0:compute"},
-    {"event":"MatMul","start":7300,"end":13500,"track":"trace-0:device"},
-    {"event":"Communication","start":12100,"end":16600,"track":"trace-0:comm"},
-    {"event":"Communication(Not Overlapped)","start":13500,"end":16600,"track":"trace-0:comm","lane":"未掩盖通信"},
-    {"event":"Computing","start":16600,"end":24000,"track":"trace-0:compute"},
-    {"event":"AdamW","start":16600,"end":24000,"track":"trace-0:device"},
-    {"event":"Enqueue","start":24800,"end":30780,"track":"trace-0:host"},
-    {"event":"Computing","start":24000,"end":30900,"track":"trace-0:compute"},
-    {"event":"RmsNorm","start":24000,"end":30900,"track":"trace-0:device"},
-    {"event":"Free","start":30900,"end":31300,"track":"trace-0:device"},
-    {"event":"Node@launch","start":31060,"end":31300,"track":"trace-0:cann"},
-    {"event":"Computing","start":31300,"end":37500,"track":"trace-0:compute"},
-    {"event":"FlashAttention","start":31300,"end":37500,"track":"trace-0:device"},
-    {"event":"Communication","start":36100,"end":40600,"track":"trace-0:comm"},
-    {"event":"Communication(Not Overlapped)","start":37500,"end":40600,"track":"trace-0:comm","lane":"未掩盖通信"},
-    {"event":"Computing","start":40600,"end":48000,"track":"trace-0:compute"},
-    {"event":"AdamW","start":40600,"end":48000,"track":"trace-0:device"},
-    {"event":"Enqueue","start":48800,"end":52880,"track":"trace-0:host"},
-    {"event":"Computing","start":48000,"end":53000,"track":"trace-0:compute"},
-    {"event":"RmsNorm","start":48000,"end":53000,"track":"trace-0:device"},
-    {"event":"Free","start":53000,"end":57900,"track":"trace-0:device"},
-    {"event":"Node@launch","start":57660,"end":57900,"track":"trace-0:cann"},
-    {"event":"Computing","start":57900,"end":61500,"track":"trace-0:compute"},
-    {"event":"MatMul","start":57900,"end":61500,"track":"trace-0:device"},
-    {"event":"Communication","start":60100,"end":64600,"track":"trace-0:comm"},
-    {"event":"Communication(Not Overlapped)","start":61500,"end":64600,"track":"trace-0:comm","lane":"未掩盖通信"},
-    {"event":"Notify_Wait","start":60100,"end":61900,"track":"trace-0:comm","lane":"通信等待"},
-    {"event":"Computing","start":64600,"end":72000,"track":"trace-0:compute"},
-    {"event":"AdamW","start":64600,"end":72000,"track":"trace-0:device"},
-    {"event":"Enqueue","start":72800,"end":78780,"track":"trace-0:host"},
-    {"event":"Computing","start":72000,"end":78900,"track":"trace-0:compute"},
-    {"event":"RmsNorm","start":72000,"end":78900,"track":"trace-0:device"},
-    {"event":"Free","start":78900,"end":79300,"track":"trace-0:device"},
-    {"event":"Node@launch","start":79060,"end":79300,"track":"trace-0:cann"},
-    {"event":"Computing","start":79300,"end":85500,"track":"trace-0:compute"},
-    {"event":"FlashAttention","start":79300,"end":85500,"track":"trace-0:device"},
-    {"event":"Communication","start":84100,"end":88600,"track":"trace-0:comm"},
-    {"event":"Communication(Not Overlapped)","start":85500,"end":88600,"track":"trace-0:comm","lane":"未掩盖通信"},
-    {"event":"Computing","start":88600,"end":96000,"track":"trace-0:compute"},
-    {"event":"AdamW","start":88600,"end":96000,"track":"trace-0:device"},
-    {"event":"Enqueue","start":800,"end":7080,"track":"trace-1:host"},
-    {"event":"Computing","start":0,"end":7200,"track":"trace-1:compute"},
-    {"event":"RmsNorm","start":0,"end":7200,"track":"trace-1:device"},
-    {"event":"Free","start":7200,"end":7600,"track":"trace-1:device"},
-    {"event":"Node@launch","start":7360,"end":7600,"track":"trace-1:cann"},
-    {"event":"Computing","start":7600,"end":13800,"track":"trace-1:compute"},
-    {"event":"MatMul","start":7600,"end":13800,"track":"trace-1:device"},
-    {"event":"Communication","start":12400,"end":17300,"track":"trace-1:comm"},
-    {"event":"Communication(Not Overlapped)","start":13800,"end":17300,"track":"trace-1:comm","lane":"未掩盖通信"},
-    {"event":"Computing","start":17300,"end":24000,"track":"trace-1:compute"},
-    {"event":"AdamW","start":17300,"end":24000,"track":"trace-1:device"},
-    {"event":"Enqueue","start":24800,"end":31080,"track":"trace-1:host"},
-    {"event":"Computing","start":24000,"end":31200,"track":"trace-1:compute"},
-    {"event":"RmsNorm","start":24000,"end":31200,"track":"trace-1:device"},
-    {"event":"Free","start":31200,"end":31600,"track":"trace-1:device"},
-    {"event":"Node@launch","start":31360,"end":31600,"track":"trace-1:cann"},
-    {"event":"Computing","start":31600,"end":37800,"track":"trace-1:compute"},
-    {"event":"FlashAttention","start":31600,"end":37800,"track":"trace-1:device"},
-    {"event":"Communication","start":36400,"end":41300,"track":"trace-1:comm"},
-    {"event":"Communication(Not Overlapped)","start":37800,"end":41300,"track":"trace-1:comm","lane":"未掩盖通信"},
-    {"event":"Computing","start":41300,"end":48000,"track":"trace-1:compute"},
-    {"event":"AdamW","start":41300,"end":48000,"track":"trace-1:device"},
-    {"event":"Enqueue","start":48800,"end":55080,"track":"trace-1:host"},
-    {"event":"Computing","start":48000,"end":55200,"track":"trace-1:compute"},
-    {"event":"RmsNorm","start":48000,"end":55200,"track":"trace-1:device"},
-    {"event":"Free","start":55200,"end":55600,"track":"trace-1:device"},
-    {"event":"Node@launch","start":55360,"end":55600,"track":"trace-1:cann"},
-    {"event":"Computing","start":55600,"end":61800,"track":"trace-1:compute"},
-    {"event":"MatMul","start":55600,"end":61800,"track":"trace-1:device"},
-    {"event":"Communication","start":60400,"end":65300,"track":"trace-1:comm"},
-    {"event":"Communication(Not Overlapped)","start":61800,"end":65300,"track":"trace-1:comm","lane":"未掩盖通信"},
-    {"event":"Computing","start":65300,"end":72000,"track":"trace-1:compute"},
-    {"event":"AdamW","start":65300,"end":72000,"track":"trace-1:device"},
-    {"event":"Enqueue","start":72800,"end":79080,"track":"trace-1:host"},
-    {"event":"Computing","start":72000,"end":79200,"track":"trace-1:compute"},
-    {"event":"RmsNorm","start":72000,"end":79200,"track":"trace-1:device"},
-    {"event":"Free","start":79200,"end":79600,"track":"trace-1:device"},
-    {"event":"Node@launch","start":79360,"end":79600,"track":"trace-1:cann"},
-    {"event":"Computing","start":79600,"end":85800,"track":"trace-1:compute"},
-    {"event":"FlashAttention","start":79600,"end":85800,"track":"trace-1:device"},
-    {"event":"Communication","start":84400,"end":89300,"track":"trace-1:comm"},
-    {"event":"Communication(Not Overlapped)","start":85800,"end":89300,"track":"trace-1:comm","lane":"未掩盖通信"},
-    {"event":"Computing","start":89300,"end":96000,"track":"trace-1:compute"},
-    {"event":"AdamW","start":89300,"end":96000,"track":"trace-1:device"}
   ]
 }

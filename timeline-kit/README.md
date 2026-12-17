@@ -7,11 +7,11 @@
 - [原始 Timeline](https://lovebearanddonkey.github.io/InsightChat/timeline-kit/index.html)
 - [诊断全景](https://lovebearanddonkey.github.io/InsightChat/timeline-kit/diagnosis.html)
 
-打开链接即可体验。网页使用一份合成的双 Rank 训练采集，包含 **89 个事件和 17 条诊断标注**，其中通信未掩盖 8 条、通信等待 1 条、Host 下发间隙 8 条。在原始 Timeline 点击「查看诊断」，或直接打开诊断全景。点选标注后，用「查看原始细节」可跳回对应事件。
+打开链接即可体验。Pages 加载与本地 MindStudio Insight 26.0.0 相同的 [原版 Timeline 前端](original/README.md)。泳道树、时间轴、缩放、搜索和事件详情使用原版组件。Pages 的数据来自本地 Profiler 预先解析的合成双 Rank 训练采集，包含 **89 个事件和 17 条诊断标注**，其中通信未掩盖 8 条、通信等待 1 条、Host 下发间隙 8 条。在 Timeline 点击「查看诊断」，或直接打开诊断全景。点选标注后，用「查看原始细节」跳回对应事件。
 
 两个入口都有主题下拉框。原始 Timeline 默认「暗色」，诊断全景默认「追光」，切换视图时保留各自的选择。要查看自己的采集，请使用下文的本地启动方式。
 
-仓库的 Pages 从 `main` 根目录发布。`npm run package:demo` 也会把两个入口和示例数据打入静态发布包。在仓库根目录运行 `node timeline-kit/tools/build-sample.js` 可用本地诊断规则重新生成 [示例数据](sample/capture.json)。
+仓库的 Pages 从 `main` 根目录发布。`npm run package:demo` 也会打包两个入口、原版前端、[诊断结果](sample/capture.json)和[泳道回放数据](sample/replay.json)。使用 [原版前端说明](original/README.md) 中的命令可以重新生成示例。
 
 ## 本地启动
 
@@ -133,7 +133,7 @@ node server.js --run 'D:\Projects\ProfilingTest\level2' --aligned-clocks --keep-
 | [index.html](index.html) | Timeline 工作台，包含原始与诊断视图。 |
 | [diagnosis.html](diagnosis.html) | 直接进入诊断全景。 |
 | [src/render.js](src/render.js) | `mountTimeline()` 挂载原版 Timeline，提供页签需要的宿主消息。 |
-| [src/static-timeline.js](src/static-timeline.js) | 渲染 Pages 示例的事件泳道，支持从诊断证据定位事件。 |
+| [src/replay.js](src/replay.js) | 根据样例的 Profiler 导出数据响应原版组件的泳道、搜索和事件详情查询。 |
 | [server.js](server.js) | 复制当前安装版的 Timeline 资源到 `vendor/`，复制输入到临时目录，启动原生 `profiler_server.exe` 与本地 HTTP 服务。 |
 | [src/profiler.js](src/profiler.js) | 维护原生 Profiler 的 WebSocket，转发查询并回放解析事件。浏览器刷新时复用同一次导入。 |
 | [src/diagnosis.js](src/diagnosis.js) | 诊断全景与问题详情。 |
