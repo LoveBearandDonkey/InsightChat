@@ -1,0 +1,942 @@
+{"capture": {
+  "version": 1,
+  "name": "Ascend 合成训练采集",
+  "alignedClocks": true,
+  "span": 96000,
+  "notes": [],
+  "rules": {
+    "exposure": "通信未掩盖",
+    "arrival": "跨 Rank 到达偏斜",
+    "wait": "通信等待",
+    "dispatch": "Host 下发间隙",
+    "sync": "Host 同步与空窗"
+  },
+  "traces": [
+    {
+      "id": "trace-0",
+      "rank": "0",
+      "label": "Rank 0",
+      "source": "rank0/trace_view.json",
+      "format": "Trace",
+      "originUs": 0
+    },
+    {
+      "id": "trace-1",
+      "rank": "1",
+      "label": "Rank 1",
+      "source": "rank1/trace_view.json",
+      "format": "Trace",
+      "originUs": 0
+    }
+  ],
+  "tracks": [
+    {
+      "id": "trace-0:compute",
+      "group": "trace-0",
+      "kind": "compute",
+      "name": "计算",
+      "count": 12,
+      "intervals": [
+        [
+          0,
+          6900
+        ],
+        [
+          7300,
+          13500
+        ],
+        [
+          16600,
+          30900
+        ],
+        [
+          31300,
+          37500
+        ],
+        [
+          40600,
+          53000
+        ],
+        [
+          57900,
+          61500
+        ],
+        [
+          64600,
+          78900
+        ],
+        [
+          79300,
+          85500
+        ],
+        [
+          88600,
+          96000
+        ]
+      ]
+    },
+    {
+      "id": "trace-0:comm",
+      "group": "trace-0",
+      "kind": "comm",
+      "name": "通信",
+      "count": 5,
+      "intervals": [
+        [
+          12100,
+          16600
+        ],
+        [
+          36100,
+          40600
+        ],
+        [
+          60100,
+          64600
+        ],
+        [
+          84100,
+          88600
+        ]
+      ]
+    },
+    {
+      "id": "trace-0:device",
+      "group": "trace-0",
+      "kind": "device",
+      "name": "设备任务",
+      "count": 12,
+      "intervals": [
+        [
+          0,
+          6900
+        ],
+        [
+          7300,
+          13500
+        ],
+        [
+          16600,
+          30900
+        ],
+        [
+          31300,
+          37500
+        ],
+        [
+          40600,
+          53000
+        ],
+        [
+          57900,
+          61500
+        ],
+        [
+          64600,
+          78900
+        ],
+        [
+          79300,
+          85500
+        ],
+        [
+          88600,
+          96000
+        ]
+      ]
+    },
+    {
+      "id": "trace-0:cann",
+      "group": "trace-0",
+      "kind": "cann",
+      "name": "CANN 下发 / 同步",
+      "count": 4,
+      "intervals": [
+        [
+          7060,
+          7300
+        ],
+        [
+          31060,
+          31300
+        ],
+        [
+          57660,
+          57900
+        ],
+        [
+          79060,
+          79300
+        ]
+      ]
+    },
+    {
+      "id": "trace-0:host",
+      "group": "trace-0",
+      "kind": "host",
+      "name": "框架 / 队列",
+      "count": 4,
+      "intervals": [
+        [
+          800,
+          6780
+        ],
+        [
+          24800,
+          30780
+        ],
+        [
+          48800,
+          52880
+        ],
+        [
+          72800,
+          78780
+        ]
+      ]
+    },
+    {
+      "id": "trace-1:compute",
+      "group": "trace-1",
+      "kind": "compute",
+      "name": "计算",
+      "count": 12,
+      "intervals": [
+        [
+          0,
+          7200
+        ],
+        [
+          7600,
+          13800
+        ],
+        [
+          17300,
+          31200
+        ],
+        [
+          31600,
+          37800
+        ],
+        [
+          41300,
+          55200
+        ],
+        [
+          55600,
+          61800
+        ],
+        [
+          65300,
+          79200
+        ],
+        [
+          79600,
+          85800
+        ],
+        [
+          89300,
+          96000
+        ]
+      ]
+    },
+    {
+      "id": "trace-1:comm",
+      "group": "trace-1",
+      "kind": "comm",
+      "name": "通信",
+      "count": 4,
+      "intervals": [
+        [
+          12400,
+          17300
+        ],
+        [
+          36400,
+          41300
+        ],
+        [
+          60400,
+          65300
+        ],
+        [
+          84400,
+          89300
+        ]
+      ]
+    },
+    {
+      "id": "trace-1:device",
+      "group": "trace-1",
+      "kind": "device",
+      "name": "设备任务",
+      "count": 12,
+      "intervals": [
+        [
+          0,
+          7200
+        ],
+        [
+          7600,
+          13800
+        ],
+        [
+          17300,
+          31200
+        ],
+        [
+          31600,
+          37800
+        ],
+        [
+          41300,
+          55200
+        ],
+        [
+          55600,
+          61800
+        ],
+        [
+          65300,
+          79200
+        ],
+        [
+          79600,
+          85800
+        ],
+        [
+          89300,
+          96000
+        ]
+      ]
+    },
+    {
+      "id": "trace-1:cann",
+      "group": "trace-1",
+      "kind": "cann",
+      "name": "CANN 下发 / 同步",
+      "count": 4,
+      "intervals": [
+        [
+          7360,
+          7600
+        ],
+        [
+          31360,
+          31600
+        ],
+        [
+          55360,
+          55600
+        ],
+        [
+          79360,
+          79600
+        ]
+      ]
+    },
+    {
+      "id": "trace-1:host",
+      "group": "trace-1",
+      "kind": "host",
+      "name": "框架 / 队列",
+      "count": 4,
+      "intervals": [
+        [
+          800,
+          7080
+        ],
+        [
+          24800,
+          31080
+        ],
+        [
+          48800,
+          55080
+        ],
+        [
+          72800,
+          79080
+        ]
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "rule": "dispatch",
+      "title": "Host 下发间隙",
+      "metric": "4.900 ms",
+      "evidence": "设备 Free + Node@launch + connection_id",
+      "summary": "设备空窗之后的首个任务与本空窗内的 CANN launch 相连，任务开始贴近 launch 结束。继续核对 Enqueue、Dequeue 和 Host 线程状态以定位具体原因。",
+      "ranges": [
+        {
+          "track": "trace-0:device",
+          "start": 53000,
+          "end": 57900,
+          "event": "Free",
+          "pid": 1,
+          "tid": 1
+        },
+        {
+          "track": "trace-0:cann",
+          "start": 57660,
+          "end": 57900,
+          "event": "Node@launch",
+          "pid": 4,
+          "tid": 1,
+          "connection": 2
+        },
+        {
+          "track": "trace-0:device",
+          "start": 57900,
+          "end": 61500,
+          "event": "MatMul",
+          "pid": 2,
+          "tid": 1,
+          "connection": 2
+        }
+      ],
+      "confidence": "candidate",
+      "impactUs": 4900,
+      "id": "finding-1"
+    },
+    {
+      "rule": "exposure",
+      "title": "通信未掩盖",
+      "metric": "3.500 ms",
+      "evidence": "Overlap Analysis / Communication(Not Overlapped)",
+      "summary": "整段采集的未掩盖通信 14.000 ms，占通信活跃时间 71.4%。本标注定位该轨的一个区间。",
+      "ranges": [
+        {
+          "track": "trace-1:comm",
+          "start": 13800,
+          "end": 17300,
+          "event": "Communication(Not Overlapped)",
+          "pid": 1,
+          "tid": 1
+        }
+      ],
+      "confidence": "observed",
+      "impactUs": 3500,
+      "id": "finding-2"
+    },
+    {
+      "rule": "exposure",
+      "title": "通信未掩盖",
+      "metric": "3.500 ms",
+      "evidence": "Overlap Analysis / Communication(Not Overlapped)",
+      "summary": "整段采集的未掩盖通信 14.000 ms，占通信活跃时间 71.4%。本标注定位该轨的一个区间。",
+      "ranges": [
+        {
+          "track": "trace-1:comm",
+          "start": 37800,
+          "end": 41300,
+          "event": "Communication(Not Overlapped)",
+          "pid": 1,
+          "tid": 1
+        }
+      ],
+      "confidence": "observed",
+      "impactUs": 3500,
+      "id": "finding-3"
+    },
+    {
+      "rule": "exposure",
+      "title": "通信未掩盖",
+      "metric": "3.500 ms",
+      "evidence": "Overlap Analysis / Communication(Not Overlapped)",
+      "summary": "整段采集的未掩盖通信 14.000 ms，占通信活跃时间 71.4%。本标注定位该轨的一个区间。",
+      "ranges": [
+        {
+          "track": "trace-1:comm",
+          "start": 61800,
+          "end": 65300,
+          "event": "Communication(Not Overlapped)",
+          "pid": 1,
+          "tid": 1
+        }
+      ],
+      "confidence": "observed",
+      "impactUs": 3500,
+      "id": "finding-4"
+    },
+    {
+      "rule": "exposure",
+      "title": "通信未掩盖",
+      "metric": "3.500 ms",
+      "evidence": "Overlap Analysis / Communication(Not Overlapped)",
+      "summary": "整段采集的未掩盖通信 14.000 ms，占通信活跃时间 71.4%。本标注定位该轨的一个区间。",
+      "ranges": [
+        {
+          "track": "trace-1:comm",
+          "start": 85800,
+          "end": 89300,
+          "event": "Communication(Not Overlapped)",
+          "pid": 1,
+          "tid": 1
+        }
+      ],
+      "confidence": "observed",
+      "impactUs": 3500,
+      "id": "finding-5"
+    },
+    {
+      "rule": "exposure",
+      "title": "通信未掩盖",
+      "metric": "3.100 ms",
+      "evidence": "Overlap Analysis / Communication(Not Overlapped)",
+      "summary": "整段采集的未掩盖通信 12.400 ms，占通信活跃时间 68.9%。本标注定位该轨的一个区间。",
+      "ranges": [
+        {
+          "track": "trace-0:comm",
+          "start": 13500,
+          "end": 16600,
+          "event": "Communication(Not Overlapped)",
+          "pid": 1,
+          "tid": 1
+        }
+      ],
+      "confidence": "observed",
+      "impactUs": 3100,
+      "id": "finding-6"
+    },
+    {
+      "rule": "exposure",
+      "title": "通信未掩盖",
+      "metric": "3.100 ms",
+      "evidence": "Overlap Analysis / Communication(Not Overlapped)",
+      "summary": "整段采集的未掩盖通信 12.400 ms，占通信活跃时间 68.9%。本标注定位该轨的一个区间。",
+      "ranges": [
+        {
+          "track": "trace-0:comm",
+          "start": 37500,
+          "end": 40600,
+          "event": "Communication(Not Overlapped)",
+          "pid": 1,
+          "tid": 1
+        }
+      ],
+      "confidence": "observed",
+      "impactUs": 3100,
+      "id": "finding-7"
+    },
+    {
+      "rule": "exposure",
+      "title": "通信未掩盖",
+      "metric": "3.100 ms",
+      "evidence": "Overlap Analysis / Communication(Not Overlapped)",
+      "summary": "整段采集的未掩盖通信 12.400 ms，占通信活跃时间 68.9%。本标注定位该轨的一个区间。",
+      "ranges": [
+        {
+          "track": "trace-0:comm",
+          "start": 61500,
+          "end": 64600,
+          "event": "Communication(Not Overlapped)",
+          "pid": 1,
+          "tid": 1
+        }
+      ],
+      "confidence": "observed",
+      "impactUs": 3100,
+      "id": "finding-8"
+    },
+    {
+      "rule": "exposure",
+      "title": "通信未掩盖",
+      "metric": "3.100 ms",
+      "evidence": "Overlap Analysis / Communication(Not Overlapped)",
+      "summary": "整段采集的未掩盖通信 12.400 ms，占通信活跃时间 68.9%。本标注定位该轨的一个区间。",
+      "ranges": [
+        {
+          "track": "trace-0:comm",
+          "start": 85500,
+          "end": 88600,
+          "event": "Communication(Not Overlapped)",
+          "pid": 1,
+          "tid": 1
+        }
+      ],
+      "confidence": "observed",
+      "impactUs": 3100,
+      "id": "finding-9"
+    },
+    {
+      "rule": "wait",
+      "title": "通信等待",
+      "metric": "1.800 ms",
+      "evidence": "Communication / Notify_Wait",
+      "summary": "该通信任务记录了等待。核对同一通信实例、通信组及对端到达时间后，可以继续定位等待来源。",
+      "ranges": [
+        {
+          "track": "trace-0:comm",
+          "start": 60100,
+          "end": 61900,
+          "event": "Notify_Wait",
+          "pid": 3,
+          "tid": 1
+        }
+      ],
+      "confidence": "observed",
+      "impactUs": 1800,
+      "id": "finding-10"
+    },
+    {
+      "rule": "dispatch",
+      "title": "Host 下发间隙",
+      "metric": "0.400 ms",
+      "evidence": "设备 Free + Node@launch + connection_id",
+      "summary": "设备空窗之后的首个任务与本空窗内的 CANN launch 相连，任务开始贴近 launch 结束。继续核对 Enqueue、Dequeue 和 Host 线程状态以定位具体原因。",
+      "ranges": [
+        {
+          "track": "trace-0:device",
+          "start": 6900,
+          "end": 7300,
+          "event": "Free",
+          "pid": 1,
+          "tid": 1
+        },
+        {
+          "track": "trace-0:cann",
+          "start": 7060,
+          "end": 7300,
+          "event": "Node@launch",
+          "pid": 4,
+          "tid": 1,
+          "connection": 0
+        },
+        {
+          "track": "trace-0:device",
+          "start": 7300,
+          "end": 13500,
+          "event": "MatMul",
+          "pid": 2,
+          "tid": 1,
+          "connection": 0
+        }
+      ],
+      "confidence": "candidate",
+      "impactUs": 400,
+      "id": "finding-11"
+    },
+    {
+      "rule": "dispatch",
+      "title": "Host 下发间隙",
+      "metric": "0.400 ms",
+      "evidence": "设备 Free + Node@launch + connection_id",
+      "summary": "设备空窗之后的首个任务与本空窗内的 CANN launch 相连，任务开始贴近 launch 结束。继续核对 Enqueue、Dequeue 和 Host 线程状态以定位具体原因。",
+      "ranges": [
+        {
+          "track": "trace-0:device",
+          "start": 30900,
+          "end": 31300,
+          "event": "Free",
+          "pid": 1,
+          "tid": 1
+        },
+        {
+          "track": "trace-0:cann",
+          "start": 31060,
+          "end": 31300,
+          "event": "Node@launch",
+          "pid": 4,
+          "tid": 1,
+          "connection": 1
+        },
+        {
+          "track": "trace-0:device",
+          "start": 31300,
+          "end": 37500,
+          "event": "FlashAttention",
+          "pid": 2,
+          "tid": 1,
+          "connection": 1
+        }
+      ],
+      "confidence": "candidate",
+      "impactUs": 400,
+      "id": "finding-12"
+    },
+    {
+      "rule": "dispatch",
+      "title": "Host 下发间隙",
+      "metric": "0.400 ms",
+      "evidence": "设备 Free + Node@launch + connection_id",
+      "summary": "设备空窗之后的首个任务与本空窗内的 CANN launch 相连，任务开始贴近 launch 结束。继续核对 Enqueue、Dequeue 和 Host 线程状态以定位具体原因。",
+      "ranges": [
+        {
+          "track": "trace-0:device",
+          "start": 78900,
+          "end": 79300,
+          "event": "Free",
+          "pid": 1,
+          "tid": 1
+        },
+        {
+          "track": "trace-0:cann",
+          "start": 79060,
+          "end": 79300,
+          "event": "Node@launch",
+          "pid": 4,
+          "tid": 1,
+          "connection": 3
+        },
+        {
+          "track": "trace-0:device",
+          "start": 79300,
+          "end": 85500,
+          "event": "FlashAttention",
+          "pid": 2,
+          "tid": 1,
+          "connection": 3
+        }
+      ],
+      "confidence": "candidate",
+      "impactUs": 400,
+      "id": "finding-13"
+    },
+    {
+      "rule": "dispatch",
+      "title": "Host 下发间隙",
+      "metric": "0.400 ms",
+      "evidence": "设备 Free + Node@launch + connection_id",
+      "summary": "设备空窗之后的首个任务与本空窗内的 CANN launch 相连，任务开始贴近 launch 结束。继续核对 Enqueue、Dequeue 和 Host 线程状态以定位具体原因。",
+      "ranges": [
+        {
+          "track": "trace-1:device",
+          "start": 7200,
+          "end": 7600,
+          "event": "Free",
+          "pid": 1,
+          "tid": 1
+        },
+        {
+          "track": "trace-1:cann",
+          "start": 7360,
+          "end": 7600,
+          "event": "Node@launch",
+          "pid": 4,
+          "tid": 1,
+          "connection": 10
+        },
+        {
+          "track": "trace-1:device",
+          "start": 7600,
+          "end": 13800,
+          "event": "MatMul",
+          "pid": 2,
+          "tid": 1,
+          "connection": 10
+        }
+      ],
+      "confidence": "candidate",
+      "impactUs": 400,
+      "id": "finding-14"
+    },
+    {
+      "rule": "dispatch",
+      "title": "Host 下发间隙",
+      "metric": "0.400 ms",
+      "evidence": "设备 Free + Node@launch + connection_id",
+      "summary": "设备空窗之后的首个任务与本空窗内的 CANN launch 相连，任务开始贴近 launch 结束。继续核对 Enqueue、Dequeue 和 Host 线程状态以定位具体原因。",
+      "ranges": [
+        {
+          "track": "trace-1:device",
+          "start": 31200,
+          "end": 31600,
+          "event": "Free",
+          "pid": 1,
+          "tid": 1
+        },
+        {
+          "track": "trace-1:cann",
+          "start": 31360,
+          "end": 31600,
+          "event": "Node@launch",
+          "pid": 4,
+          "tid": 1,
+          "connection": 11
+        },
+        {
+          "track": "trace-1:device",
+          "start": 31600,
+          "end": 37800,
+          "event": "FlashAttention",
+          "pid": 2,
+          "tid": 1,
+          "connection": 11
+        }
+      ],
+      "confidence": "candidate",
+      "impactUs": 400,
+      "id": "finding-15"
+    },
+    {
+      "rule": "dispatch",
+      "title": "Host 下发间隙",
+      "metric": "0.400 ms",
+      "evidence": "设备 Free + Node@launch + connection_id",
+      "summary": "设备空窗之后的首个任务与本空窗内的 CANN launch 相连，任务开始贴近 launch 结束。继续核对 Enqueue、Dequeue 和 Host 线程状态以定位具体原因。",
+      "ranges": [
+        {
+          "track": "trace-1:device",
+          "start": 55200,
+          "end": 55600,
+          "event": "Free",
+          "pid": 1,
+          "tid": 1
+        },
+        {
+          "track": "trace-1:cann",
+          "start": 55360,
+          "end": 55600,
+          "event": "Node@launch",
+          "pid": 4,
+          "tid": 1,
+          "connection": 12
+        },
+        {
+          "track": "trace-1:device",
+          "start": 55600,
+          "end": 61800,
+          "event": "MatMul",
+          "pid": 2,
+          "tid": 1,
+          "connection": 12
+        }
+      ],
+      "confidence": "candidate",
+      "impactUs": 400,
+      "id": "finding-16"
+    },
+    {
+      "rule": "dispatch",
+      "title": "Host 下发间隙",
+      "metric": "0.400 ms",
+      "evidence": "设备 Free + Node@launch + connection_id",
+      "summary": "设备空窗之后的首个任务与本空窗内的 CANN launch 相连，任务开始贴近 launch 结束。继续核对 Enqueue、Dequeue 和 Host 线程状态以定位具体原因。",
+      "ranges": [
+        {
+          "track": "trace-1:device",
+          "start": 79200,
+          "end": 79600,
+          "event": "Free",
+          "pid": 1,
+          "tid": 1
+        },
+        {
+          "track": "trace-1:cann",
+          "start": 79360,
+          "end": 79600,
+          "event": "Node@launch",
+          "pid": 4,
+          "tid": 1,
+          "connection": 13
+        },
+        {
+          "track": "trace-1:device",
+          "start": 79600,
+          "end": 85800,
+          "event": "FlashAttention",
+          "pid": 2,
+          "tid": 1,
+          "connection": 13
+        }
+      ],
+      "confidence": "candidate",
+      "impactUs": 400,
+      "id": "finding-17"
+    }
+  ]
+},
+  "events": [
+    {"event":"Enqueue","start":800,"end":6780,"track":"trace-0:host"},
+    {"event":"Computing","start":0,"end":6900,"track":"trace-0:compute"},
+    {"event":"RmsNorm","start":0,"end":6900,"track":"trace-0:device"},
+    {"event":"Free","start":6900,"end":7300,"track":"trace-0:device"},
+    {"event":"Node@launch","start":7060,"end":7300,"track":"trace-0:cann"},
+    {"event":"Computing","start":7300,"end":13500,"track":"trace-0:compute"},
+    {"event":"MatMul","start":7300,"end":13500,"track":"trace-0:device"},
+    {"event":"Communication","start":12100,"end":16600,"track":"trace-0:comm"},
+    {"event":"Communication(Not Overlapped)","start":13500,"end":16600,"track":"trace-0:comm","lane":"未掩盖通信"},
+    {"event":"Computing","start":16600,"end":24000,"track":"trace-0:compute"},
+    {"event":"AdamW","start":16600,"end":24000,"track":"trace-0:device"},
+    {"event":"Enqueue","start":24800,"end":30780,"track":"trace-0:host"},
+    {"event":"Computing","start":24000,"end":30900,"track":"trace-0:compute"},
+    {"event":"RmsNorm","start":24000,"end":30900,"track":"trace-0:device"},
+    {"event":"Free","start":30900,"end":31300,"track":"trace-0:device"},
+    {"event":"Node@launch","start":31060,"end":31300,"track":"trace-0:cann"},
+    {"event":"Computing","start":31300,"end":37500,"track":"trace-0:compute"},
+    {"event":"FlashAttention","start":31300,"end":37500,"track":"trace-0:device"},
+    {"event":"Communication","start":36100,"end":40600,"track":"trace-0:comm"},
+    {"event":"Communication(Not Overlapped)","start":37500,"end":40600,"track":"trace-0:comm","lane":"未掩盖通信"},
+    {"event":"Computing","start":40600,"end":48000,"track":"trace-0:compute"},
+    {"event":"AdamW","start":40600,"end":48000,"track":"trace-0:device"},
+    {"event":"Enqueue","start":48800,"end":52880,"track":"trace-0:host"},
+    {"event":"Computing","start":48000,"end":53000,"track":"trace-0:compute"},
+    {"event":"RmsNorm","start":48000,"end":53000,"track":"trace-0:device"},
+    {"event":"Free","start":53000,"end":57900,"track":"trace-0:device"},
+    {"event":"Node@launch","start":57660,"end":57900,"track":"trace-0:cann"},
+    {"event":"Computing","start":57900,"end":61500,"track":"trace-0:compute"},
+    {"event":"MatMul","start":57900,"end":61500,"track":"trace-0:device"},
+    {"event":"Communication","start":60100,"end":64600,"track":"trace-0:comm"},
+    {"event":"Communication(Not Overlapped)","start":61500,"end":64600,"track":"trace-0:comm","lane":"未掩盖通信"},
+    {"event":"Notify_Wait","start":60100,"end":61900,"track":"trace-0:comm","lane":"通信等待"},
+    {"event":"Computing","start":64600,"end":72000,"track":"trace-0:compute"},
+    {"event":"AdamW","start":64600,"end":72000,"track":"trace-0:device"},
+    {"event":"Enqueue","start":72800,"end":78780,"track":"trace-0:host"},
+    {"event":"Computing","start":72000,"end":78900,"track":"trace-0:compute"},
+    {"event":"RmsNorm","start":72000,"end":78900,"track":"trace-0:device"},
+    {"event":"Free","start":78900,"end":79300,"track":"trace-0:device"},
+    {"event":"Node@launch","start":79060,"end":79300,"track":"trace-0:cann"},
+    {"event":"Computing","start":79300,"end":85500,"track":"trace-0:compute"},
+    {"event":"FlashAttention","start":79300,"end":85500,"track":"trace-0:device"},
+    {"event":"Communication","start":84100,"end":88600,"track":"trace-0:comm"},
+    {"event":"Communication(Not Overlapped)","start":85500,"end":88600,"track":"trace-0:comm","lane":"未掩盖通信"},
+    {"event":"Computing","start":88600,"end":96000,"track":"trace-0:compute"},
+    {"event":"AdamW","start":88600,"end":96000,"track":"trace-0:device"},
+    {"event":"Enqueue","start":800,"end":7080,"track":"trace-1:host"},
+    {"event":"Computing","start":0,"end":7200,"track":"trace-1:compute"},
+    {"event":"RmsNorm","start":0,"end":7200,"track":"trace-1:device"},
+    {"event":"Free","start":7200,"end":7600,"track":"trace-1:device"},
+    {"event":"Node@launch","start":7360,"end":7600,"track":"trace-1:cann"},
+    {"event":"Computing","start":7600,"end":13800,"track":"trace-1:compute"},
+    {"event":"MatMul","start":7600,"end":13800,"track":"trace-1:device"},
+    {"event":"Communication","start":12400,"end":17300,"track":"trace-1:comm"},
+    {"event":"Communication(Not Overlapped)","start":13800,"end":17300,"track":"trace-1:comm","lane":"未掩盖通信"},
+    {"event":"Computing","start":17300,"end":24000,"track":"trace-1:compute"},
+    {"event":"AdamW","start":17300,"end":24000,"track":"trace-1:device"},
+    {"event":"Enqueue","start":24800,"end":31080,"track":"trace-1:host"},
+    {"event":"Computing","start":24000,"end":31200,"track":"trace-1:compute"},
+    {"event":"RmsNorm","start":24000,"end":31200,"track":"trace-1:device"},
+    {"event":"Free","start":31200,"end":31600,"track":"trace-1:device"},
+    {"event":"Node@launch","start":31360,"end":31600,"track":"trace-1:cann"},
+    {"event":"Computing","start":31600,"end":37800,"track":"trace-1:compute"},
+    {"event":"FlashAttention","start":31600,"end":37800,"track":"trace-1:device"},
+    {"event":"Communication","start":36400,"end":41300,"track":"trace-1:comm"},
+    {"event":"Communication(Not Overlapped)","start":37800,"end":41300,"track":"trace-1:comm","lane":"未掩盖通信"},
+    {"event":"Computing","start":41300,"end":48000,"track":"trace-1:compute"},
+    {"event":"AdamW","start":41300,"end":48000,"track":"trace-1:device"},
+    {"event":"Enqueue","start":48800,"end":55080,"track":"trace-1:host"},
+    {"event":"Computing","start":48000,"end":55200,"track":"trace-1:compute"},
+    {"event":"RmsNorm","start":48000,"end":55200,"track":"trace-1:device"},
+    {"event":"Free","start":55200,"end":55600,"track":"trace-1:device"},
+    {"event":"Node@launch","start":55360,"end":55600,"track":"trace-1:cann"},
+    {"event":"Computing","start":55600,"end":61800,"track":"trace-1:compute"},
+    {"event":"MatMul","start":55600,"end":61800,"track":"trace-1:device"},
+    {"event":"Communication","start":60400,"end":65300,"track":"trace-1:comm"},
+    {"event":"Communication(Not Overlapped)","start":61800,"end":65300,"track":"trace-1:comm","lane":"未掩盖通信"},
+    {"event":"Computing","start":65300,"end":72000,"track":"trace-1:compute"},
+    {"event":"AdamW","start":65300,"end":72000,"track":"trace-1:device"},
+    {"event":"Enqueue","start":72800,"end":79080,"track":"trace-1:host"},
+    {"event":"Computing","start":72000,"end":79200,"track":"trace-1:compute"},
+    {"event":"RmsNorm","start":72000,"end":79200,"track":"trace-1:device"},
+    {"event":"Free","start":79200,"end":79600,"track":"trace-1:device"},
+    {"event":"Node@launch","start":79360,"end":79600,"track":"trace-1:cann"},
+    {"event":"Computing","start":79600,"end":85800,"track":"trace-1:compute"},
+    {"event":"FlashAttention","start":79600,"end":85800,"track":"trace-1:device"},
+    {"event":"Communication","start":84400,"end":89300,"track":"trace-1:comm"},
+    {"event":"Communication(Not Overlapped)","start":85800,"end":89300,"track":"trace-1:comm","lane":"未掩盖通信"},
+    {"event":"Computing","start":89300,"end":96000,"track":"trace-1:compute"},
+    {"event":"AdamW","start":89300,"end":96000,"track":"trace-1:device"}
+  ]
+}

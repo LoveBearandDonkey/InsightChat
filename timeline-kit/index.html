@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN" data-ms-theme="chase">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MindStudio Insight Timeline</title>
+  <link rel="stylesheet" href="./src/msds/tokens.css">
+  <link rel="stylesheet" href="./src/msds/calculate.css">
+  <link rel="stylesheet" href="./src/msds/chase.css">
+  <link rel="stylesheet" href="./src/msds/buttons.css">
+  <link rel="stylesheet" href="./src/diagnosis.css">
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body class="workbench" data-view="native">
+  <header class="workbench-bar">
+    <div class="workbench-identity">
+      <h1>Timeline</h1>
+      <span id="capture-source" class="metadata" hidden>合成采集</span>
+      <nav id="capture-switch" class="capture-switch" aria-label="切换采集" hidden></nav>
+    </div>
+    <nav class="workbench-tabs" role="tablist" aria-label="Timeline 视图">
+      <button id="native-tab" type="button" role="tab" aria-controls="native-panel" aria-selected="true">原始 Timeline</button>
+      <button id="diagnosis-tab" type="button" role="tab" aria-controls="diagnosis-panel" aria-selected="false" tabindex="-1">诊断全景</button>
+    </nav>
+    <div class="workbench-actions">
+      <button id="start-review" type="button" class="msds-button msds-button--primary" disabled>智能诊断</button>
+      <button id="review" type="button" class="msds-button msds-button--primary" hidden>返回诊断全景</button>
+      <button id="open-original" type="button" class="msds-button msds-button--primary" hidden>查看原始细节</button>
+      <select id="native-theme" class="workbench-theme" aria-label="原始 Timeline 主题" disabled>
+        <option value="chase" selected>暗色</option>
+        <option value="calc">浅色</option>
+      </select>
+      <select id="theme" class="workbench-theme" aria-label="诊断全景主题">
+        <option value="chase" selected>追光</option>
+        <option value="calc">计算</option>
+        <option value="infinite">新无限</option>
+      </select>
+    </div>
+  </header>
+  <main class="workbench-stage">
+    <section id="native-panel" class="workbench-view" role="tabpanel" aria-labelledby="native-tab">
+      <div id="timeline"></div>
+      <p id="status" role="status">正在加载 Timeline…</p>
+      <p id="location-status" role="status" hidden></p>
+      <div id="timeline-scan" class="timeline-scan" hidden aria-hidden="true">
+        <div class="timeline-scan-grid">
+          <span class="timeline-scan-region"></span>
+          <span class="timeline-scan-region"></span>
+          <span class="timeline-scan-region"></span>
+          <span class="timeline-scan-region"></span>
+        </div>
+      </div>
+      <p id="timeline-scan-status" class="timeline-scan-status" role="status"></p>
+    </section>
+    <section id="diagnosis-panel" class="workbench-view workspace" role="tabpanel" aria-labelledby="diagnosis-tab" data-ms-theme="chase" inert aria-hidden="true">
+      <p id="diagnosis-status" role="status">正在读取采集与诊断证据…</p>
+      <div id="diagnosis-content" hidden>
+        <div class="overview-scroll msds-scrollbar" tabindex="0" role="group" aria-label="采集全景滚动区">
+          <section id="overview" aria-labelledby="overview-title">
+            <div class="section-header">
+              <div><h2 id="overview-title">采集全景</h2><p id="range-label" class="metadata"></p></div>
+              <div class="filters" id="filters" role="group" aria-label="按诊断类型筛选"></div>
+            </div>
+            <p id="no-findings" class="metadata" hidden>当前采集没有命中已启用的诊断规则。</p>
+            <div class="chart" id="overview-chart" role="group" aria-label="各 Rank 的采集全景"></div>
+          </section>
+          <ul id="notes" class="notes" hidden></ul>
+        </div>
+        <aside id="inspector" class="inspector" aria-labelledby="detail-title" hidden>
+          <header class="section-header inspector-header">
+            <div><h2 id="detail-title" tabindex="-1">问题详情</h2><p id="focus-range" class="metadata"></p></div>
+            <button class="msds-button msds-button--compact inspector-close" id="reset" type="button" aria-label="关闭问题详情" title="关闭问题详情">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </button>
+          </header>
+          <div id="inspector-scroll" class="inspector-scroll msds-scrollbar" tabindex="0" role="group" aria-label="问题详情滚动区">
+            <div class="issue-navigation" id="issue-navigation" hidden>
+              <button id="previous-issue" type="button" class="msds-button msds-button--compact">上一个</button>
+              <span id="issue-number" class="metadata" role="status"></span>
+              <button id="next-issue" type="button" class="msds-button msds-button--compact">下一个</button>
+            </div>
+            <div id="detail" aria-live="polite"></div>
+            <div class="chart" id="detail-chart" role="group" aria-label="选中问题的局部时间线"></div>
+            <fieldset id="evidence">
+              <legend>原始事件</legend>
+              <ol id="events" class="evidence-list"></ol>
+            </fieldset>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
