@@ -1,6 +1,5 @@
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import { analyzeCapture } from '../src/diagnosis-analysis.js';
 
 // Synthetic Ascend Trace events. Times are relative microseconds on a shared clock.
@@ -11,10 +10,10 @@ const laneInfo = {
     device: [2, 1, 'Stream 1'], wait: [3, 1, 'Communication'], cann: [4, 1, 'Runtime API'],
     host: [5, 1, 'CPU'],
 };
-const tempRoot = await realpath(tmpdir());
 const traceOutput = process.argv[2];
-const scratch = traceOutput ? resolve(traceOutput) : await mkdtemp(join(tempRoot, 'timeline-sample-'));
-if (traceOutput) await mkdir(scratch);
+if (!traceOutput) throw new Error('指定一个新目录来存放合成采集。');
+const scratch = resolve(traceOutput);
+await mkdir(scratch);
 
 try {
     for (const rank of [0, 1]) {
@@ -58,9 +57,7 @@ try {
     const capture = await analyzeCapture(scratch, true);
     if (capture.error || !capture.findings.length) throw new Error(capture.error ?? '合成采集缺少诊断标注。');
     capture.name = 'Ascend 合成训练采集';
-    const file = new URL('../sample/capture.json', import.meta.url);
-    await mkdir(new URL('.', file), { recursive: true });
-    await writeFile(file, `${JSON.stringify(capture, null, 2)}\n`);
-} finally {
-    if (!traceOutput && dirname(scratch) === tempRoot) await rm(scratch, { recursive: true, force: true });
+    await writeFile(join(scratch, 'diagnosis-sample.json'), `${JSON.stringify(capture, null, 2)}\n`);
+} catch (error) {
+    throw new Error(`无法在 ${scratch} 生成合成采集`, { cause: error });
 }

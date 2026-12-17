@@ -275,7 +275,7 @@ try {
         if (!kitUrl) {
             document.querySelector('#capture-source').hidden = false;
             staticPreview = fetch('./sample/replay.json').then(response => {
-                if (!response.ok) throw new Error('无法读取合成采集。');
+                if (!response.ok) throw new Error('无法读取四卡训练采集。');
                 return response.json();
             });
         }

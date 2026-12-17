@@ -12,6 +12,9 @@ async function pack(){
   await verify(); // Fail before touching the output if any snapshot is stale.
   const timeline=path.join(root,'timeline-kit');
   const timelineAssets=timelineFiles.map(file=>[file,fs.readFileSync(path.join(timeline,file))]);
+  const replay=JSON.parse(timelineAssets.find(([file])=>file==='sample/replay.json')[1]);
+  const ranks=replay.config.importResult.result.map(card=>card.cardName).sort().join(',');
+  if(ranks!=='0,1,2,3'||replay.cards.length!==4)throw new Error('The public Timeline replay must contain all four training ranks');
   const bundle=path.join(timeline,'original');
   const manifest=JSON.parse(fs.readFileSync(path.join(bundle,'asset-manifest.json'),'utf8'));
   for(const file of ['index.html','LICENSE',...Object.values(manifest.files)]){

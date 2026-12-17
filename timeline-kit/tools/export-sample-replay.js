@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 
 const url = new URL(process.argv[2] ?? 'http://127.0.0.1:57484/');
 assert.equal(url.href, `${url.origin}/`);
 assert.equal(url.protocol, 'http:');
 assert.equal(url.hostname, '127.0.0.1');
+const traceOutput = process.argv[3];
+assert.ok(traceOutput, '指定 build-sample.js 生成的合成采集目录。');
+const scratch = resolve(traceOutput);
 
 async function get(path) {
     const response = await fetch(new URL(path, url), { signal: AbortSignal.timeout(15000) });
@@ -15,7 +19,7 @@ async function get(path) {
 const { dataSource, importResult, language } = await get('config.json');
 const { projectName } = dataSource;
 assert.match(projectName, /^insight-public-trace-[a-f0-9]{32}$/);
-const expected = JSON.parse(await readFile(new URL('../sample/capture.json', import.meta.url), 'utf8'));
+const expected = JSON.parse(await readFile(join(scratch, 'diagnosis-sample.json'), 'utf8'));
 const capture = await get('api/diagnosis');
 assert.deepEqual({ ...capture, name: expected.name }, expected, 'The backend must be serving the synthetic sample');
 
@@ -98,4 +102,4 @@ const replay = { config: { dataSource: { ...dataSource, remote: 'sample', port: 
 for (const event of replay.events) event.body.dataSource = replay.config.dataSource;
 const content = JSON.stringify(replay, normalize, 2);
 assert.doesNotMatch(content, /[A-Z]:[\\/]|127\.0\.0\.1|insight-public-trace-/i, 'Replay must contain public sample identifiers only');
-await writeFile(new URL('../sample/replay.json', import.meta.url), `${content}\n`);
+await writeFile(join(scratch, 'replay-sample.json'), `${content}\n`);

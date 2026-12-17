@@ -7,7 +7,7 @@
 - [原始 Timeline](https://lovebearanddonkey.github.io/InsightChat/timeline-kit/index.html)
 - [诊断全景](https://lovebearanddonkey.github.io/InsightChat/timeline-kit/diagnosis.html)
 
-打开链接即可体验。Pages 加载与本地 MindStudio Insight 26.0.0 相同的 [原版 Timeline 前端](original/README.md)。泳道树、时间轴、缩放、搜索和事件详情使用原版组件。Pages 的数据来自本地 Profiler 预先解析的合成双 Rank 训练采集，包含 **89 个事件和 17 条诊断标注**，其中通信未掩盖 8 条、通信等待 1 条、Host 下发间隙 8 条。在 Timeline 点击「智能诊断」，或直接打开诊断全景。点选标注后，用「查看原始细节」跳回对应事件。
+打开链接即可体验。Pages 加载与本地 MindStudio Insight 26.0.0 相同的 [原版 Timeline 前端](original/README.md)，回放本地训练页的实际四卡采集。Rank 0–3 全部保留，共 **207,095 个时间线事件、532 条指标泳道和 274 条诊断标注**。采集保留原始泳道结构、事件时长和相对时序，主机名、本地路径及绝对时间已脱敏。在 Timeline 点击「智能诊断」，或直接打开诊断全景。点选标注后，用「查看原始细节」跳回对应事件。
 
 两个入口都有主题下拉框。原始 Timeline 默认「暗色」，诊断全景默认「追光」，切换视图时保留各自的选择。要查看自己的采集，请使用下文的本地启动方式。
 
@@ -24,7 +24,7 @@ node server.js --run 'D:\profiling\level2'
 
 打开终端输出的 `http://127.0.0.1:<端口>/`。保持终端运行，按 `Ctrl+C` 关闭服务。传入 `trace_view.json` 文件路径可单独查看该文件。查看完整多卡数据时，传入共同的采集根目录。
 
-也可以用 VS Code Live Server 打开 `index.html`。启动本地服务后，页面会从 `timeline.local.json` 读取最近的启动地址并跳转过去。如果启动文件不存在，页面会打开与 GitHub Pages 相同的合成采集。
+也可以用 VS Code Live Server 打开 `index.html`。启动本地服务后，页面会从 `timeline.local.json` 读取最近的启动地址并跳转过去。如果启动文件不存在，页面会打开与 GitHub Pages 相同的四卡回放。
 
 安装目录可通过 `--insight-root 'D:\MindStudio Insight'` 或环境变量 `MSINSIGHT_HOME` 指定。`--lang enUS` 将内嵌的原版 Timeline 切换为英文。
 

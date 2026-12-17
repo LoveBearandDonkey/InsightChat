@@ -1,8 +1,41 @@
 // Answer viewport queries from the native backend's export without a server on Pages.
+function sampleViewport(slices, startTime, endTime) {
+    // The original Profiler keeps the longest slice per depth in each screen interval.
+    const interval = Math.floor((endTime - startTime) / 1000);
+    if (!(interval > 0) || slices.length < 2) return slices;
+    const visible = [];
+    let limit = startTime + interval;
+    let longest;
+    for (const slice of slices) {
+        if (slice.startTime > limit) {
+            if (longest) visible.push(longest);
+            longest = undefined;
+            limit = slice.startTime + interval;
+        }
+        if (!longest || slice.duration >= longest.duration) longest = slice;
+    }
+    if (longest) visible.push(longest);
+    return visible;
+}
+
 export function createReplayBackend({ events, cards }) {
+    for (const { processes } of cards) {
+        for (const { threads } of processes) {
+            for (const { threadId, slices } of threads) {
+                if (!slices.compact) continue;
+                slices.data = slices.data.map((row, depth) => row.map(
+                    ([name, startTime, duration, id, cname = '', sliceThread = threadId]) => ({
+                        name, startTime, duration, endTime: startTime + duration, depth, id, threadId: sliceThread, cname,
+                    }),
+                ));
+                delete slices.compact;
+            }
+        }
+    }
     const byRank = new Map(cards.map(card => [card.cardId, card]));
+    const byDatabase = new Map(cards.map(card => [card.dbPath, card]));
     const overlaps = (slice, start = -Infinity, end = Infinity) =>
-        slice.startTime < end && slice.startTime + slice.duration >= start;
+        slice.startTime <= end && slice.startTime + slice.duration >= start;
 
     function search(card, params) {
         if (!card) return [];
@@ -20,7 +53,8 @@ export function createReplayBackend({ events, cards }) {
                     if (isMatchExact ? name !== content : !name.includes(content)) continue;
                     matches.push({
                         ...slice, timestamp: slice.startTime, pid: process.processId, tid: thread.threadId,
-                        rankId: card.cardId, deviceId: card.cardId, dbPath: card.dbPath, metaType: lane?.metaType || 'TEXT',
+                        rankId: card.cardId, deviceId: card.cardId, dbPath: card.dbPath,
+                        metaType: thread.metaType ?? (lane?.metaType || 'TEXT'),
                     });
                 }
             }
@@ -34,26 +68,45 @@ export function createReplayBackend({ events, cards }) {
     }
 
     function query(_module, { command, params = {} }) {
-        const card = byRank.get(params.cardId ?? params.rankId) ?? cards.find(card => card.dbPath === params.dbPath);
+        const card = byRank.get(params.cardId ?? params.rankId) ?? byDatabase.get(params.dbPath);
         const process = card?.processes.find(process => process.processId === (params.processId ?? params.pid));
-        const thread = process?.threads.find(thread => thread.threadId === (params.threadId ?? params.tid));
+        const threadsOfType = process?.threads.filter(thread => thread.metaType === undefined || thread.metaType === params.metaType) ?? [];
+        const thread = threadsOfType.find(thread => thread.threadId === (params.threadId ?? params.tid));
         const inWindow = slice => overlaps(slice, params.startTime, params.endTime);
 
         switch (command) {
-            case 'unit/threadTracesSummary':
-                return { data: process?.summary.data.filter(inWindow) ?? [] };
+            case 'unit/threadTracesSummary': {
+                const summary = card?.summaries?.find(summary => summary.processId === params.processId &&
+                    summary.metaType === params.metaType && summary.unitType === params.unitType)?.summary ?? process?.summary;
+                return { data: summary?.data.filter(inWindow) ?? [] };
+            }
             case 'unit/threadTraces': {
                 const threads = params.threadIdList?.length
-                    ? process?.threads.filter(thread => params.threadIdList.includes(thread.threadId)) ?? []
+                    ? threadsOfType.filter(thread => params.threadIdList.includes(thread.threadId))
                     : thread ? [thread] : [];
                 const maxDepth = Math.max(0, ...threads.map(thread => thread.slices.maxDepth));
-                const data = Array.from({ length: maxDepth }, (_, depth) => threads
-                    .flatMap(thread => thread.slices.data[depth] ?? []).filter(inWindow)
-                    .sort((a, b) => a.startTime - b.startTime));
+                const data = Array.from({ length: maxDepth }, (_, depth) => {
+                    const slices = threads.flatMap(thread => thread.slices.data[depth] ?? []).filter(inWindow)
+                        .sort((a, b) => a.startTime - b.startTime);
+                    return threads.length === 1 ? sampleViewport(slices, params.startTime, params.endTime) : slices;
+                });
                 return { maxDepth, currentMaxDepth: maxDepth, havePythonFunction: false, isLoading: false, data };
             }
-            case 'unit/threadDetail':
-                return thread?.details[params.id] ?? { emptyFlag: true, data: {} };
+            case 'unit/counter': {
+                const counter = card?.counters?.find(counter => counter.processId === (params.pid ?? params.processId) &&
+                    counter.threadId === params.threadId && counter.metaType === params.metaType);
+                return { data: counter?.data.filter(point => point.timestamp >= params.startTime && point.timestamp <= params.endTime) ?? [] };
+            }
+            case 'unit/threadDetail': {
+                if (!thread) return { emptyFlag: true, data: {} };
+                const detail = thread.details?.[params.id];
+                if (detail) return detail;
+                const slice = thread.slices.data.flat().find(slice => slice.id === params.id && slice.startTime === params.startTime);
+                return slice ? { emptyFlag: false, data: {
+                    title: slice.name, duration: slice.duration,
+                    rawStartTime: String(slice.startTime), rawEndTime: String(slice.endTime),
+                } } : { emptyFlag: true, data: {} };
+            }
             case 'search/all/slices': {
                 const matches = search(card, params);
                 const { pageSize = 10, current = 1 } = params;
