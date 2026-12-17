@@ -74,10 +74,39 @@
 /* Semantic theme roles: shared by all three source themes. */
 .agent-brand{font-size:14px;font-weight:600;letter-spacing:.01em;white-space:nowrap}
 .agent-brand-lockup{display:flex;align-items:center;gap:8px;margin-right:6px;flex-shrink:0}
-.agent-brand-logo{
-  display:block;width:24px;height:24px;flex:none;object-fit:contain;border-radius:6px;
-  background-color:color-mix(in srgb,var(--brand-blue) 82%,#072440);
-  box-shadow:inset 0 -2px 4px rgb(0 0 0 / 20%);
+.agent-brand-logo {
+  --agent-logo-pearl: #fcfdff;
+  position: relative; isolation: isolate; overflow: hidden;
+  display: block; width: 24px; height: 24px; flex: none;
+  /* 超椭圆路径与 24px 标志底板等大。 */
+  clip-path: path('M12 0 C22.9 0 24 1.1 24 12 C24 22.9 22.9 24 12 24 C1.1 24 0 22.9 0 12 C0 1.1 1.1 0 12 0 Z');
+  background: var(--brand-blue);
+}
+.agent-brand-logo::before, .agent-brand-logo::after {
+  content: ''; position: absolute; pointer-events: none;
+}
+.agent-brand-logo::before {
+  inset: -5px;
+  background: conic-gradient(from 10deg,
+    transparent 20deg, #73d5f7 56deg, #cff4ff 91deg, #98d4ff 121deg,
+    #91bcff 153deg, #c2adff 194deg, #ddd1ff 224deg, #b2b8fa 251deg,
+    transparent 303deg);
+  filter: blur(1.2px);
+  mask-image: radial-gradient(circle, transparent 8px, #000 14px);
+}
+.agent-brand-logo::after {
+  inset: 0; opacity: .72;
+  background: linear-gradient(125deg, var(--agent-logo-pearl), transparent 44%,
+    color-mix(in srgb, var(--agent-logo-pearl) 32%, transparent) 63%, var(--agent-logo-pearl));
+  mask-image: radial-gradient(circle, transparent 8px, #000 13px);
+}
+.agent-brand-logo > img { position: relative; z-index: 1; display: block; object-fit: contain; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .agent-brand-logo::before { animation: agent-brand-logo-orbit 3.8s linear infinite paused; }
+  .agent-brand-logo:hover::before { animation-play-state: running; }
+}
+@keyframes agent-brand-logo-orbit {
+  to { transform: rotate(1turn); }
 }
 @media(forced-colors:active){.agent-brand-logo{forced-color-adjust:none}}
 .agent-client.is-window-dragging{will-change:transform}

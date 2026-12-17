@@ -1,17 +1,19 @@
 # MindStudio Insight Timeline Kit
 
-把完整的 Ascend Profiler 采集目录或单个 `trace_view.json` 交给本地启动器，在浏览器里使用原始 Timeline 和诊断全景。
+在 GitHub Pages 上体验时间线和诊断全景，或用本地启动器查看自己的 Ascend Profiler 采集目录或 `trace_view.json`。
 
 ## GitHub Pages
 
 - [原始 Timeline](https://lovebearanddonkey.github.io/InsightChat/timeline-kit/index.html)
 - [诊断全景](https://lovebearanddonkey.github.io/InsightChat/timeline-kit/diagnosis.html)
 
-网页预览使用一份合成的双 Rank 训练采集，支持切换主题、查看诊断证据和回跳事件。示例数据由 `node timeline-kit/tools/build-sample.js` 生成，诊断结果使用本地工作台的规则计算。要打开自己的采集，请按下面的说明启动本地服务。
+打开链接即可体验。网页使用一份合成的双 Rank 训练采集，包含 **89 个事件和 17 条诊断标注**，其中通信未掩盖 8 条、通信等待 1 条、Host 下发间隙 8 条。在原始 Timeline 点击「查看诊断」，或直接打开诊断全景。点选标注后，用「查看原始细节」可跳回对应事件。
 
-`npm run package:demo` 会把两个入口及示例数据纳入 Pages 发布包。
+两个入口都有主题下拉框。原始 Timeline 默认「暗色」，诊断全景默认「追光」，切换视图时保留各自的选择。要查看自己的采集，请使用下文的本地启动方式。
 
-## 启动
+仓库的 Pages 从 `main` 根目录发布。`npm run package:demo` 也会把两个入口和示例数据打入静态发布包。在仓库根目录运行 `node timeline-kit/tools/build-sample.js` 可用本地诊断规则重新生成 [示例数据](sample/capture.json)。
+
+## 本地启动
 
 在 Windows 上使用 Node.js 22.15 或更新版本，以及已安装的 MindStudio Insight。本机用 Insight 26.0.0 验证。无需安装 npm 依赖。以下命令从 InsightChat 仓库根目录执行。
 
@@ -22,9 +24,9 @@ node server.js --run 'D:\profiling\level2'
 
 打开终端输出的 `http://127.0.0.1:<端口>/`。保持终端运行，按 `Ctrl+C` 关闭服务。传入 `trace_view.json` 文件路径可单独查看该文件。查看完整多卡数据时，传入共同的采集根目录。
 
-也可以用 VS Code Live Server 打开 `index.html`。先运行上面的命令，等终端输出 Timeline 地址后，再刷新 Live Server 页面。页面会从 `timeline.local.json` 读取最近启动的 kit 地址并跳转过去。原生解析和查询由 kit 服务处理。
+也可以用 VS Code Live Server 打开 `index.html`。启动本地服务后，页面会从 `timeline.local.json` 读取最近的启动地址并跳转过去。如果启动文件不存在，页面会打开与 GitHub Pages 相同的合成采集。
 
-安装目录可通过 `--insight-root 'D:\MindStudio Insight'` 或环境变量 `MSINSIGHT_HOME` 指定。`--lang enUS` 使用英文界面。原始 Timeline 默认使用暗色主题，诊断全景默认使用追光主题。右上角的下拉框显示当前视图所用的主题，也可用来切换。
+安装目录可通过 `--insight-root 'D:\MindStudio Insight'` 或环境变量 `MSINSIGHT_HOME` 指定。`--lang enUS` 将内嵌的原版 Timeline 切换为英文。
 
 ## 诊断全景
 
@@ -46,7 +48,72 @@ node server.js --run 'D:\Projects\ProfilingTest\level2' --aligned-clocks --keep-
 
 同时预览两份采集时，分别启动两个服务，给训练采集加 `--workload training`，给推理采集加 `--workload inference --keep-launch-url`。可分别用 `--port 8623` 和 `--port 5528` 保留常用地址。两份采集都就绪后，刷新工作台即可在顶部切换。同一个工作台里的「原始 Timeline」和「诊断全景」仍使用当前采集。
 
-诊断后台读取采集目录中的 Ascend `trace_view.json` 和可选的 `communication.json`，单个 Trace 上限 256 MiB。没有可用文本 Trace 的卡从对应单卡 Profiler DB 读取轨道和未掩盖通信。泳道标题会注明 Trace 或 DB。推理请求级规则、快慢卡根因与 InsightChat 工作台接入见 [诊断规则](DIAGNOSIS-RULES.md)。
+诊断后台读取采集目录中的 Ascend `trace_view.json` 和可选的 `communication.json`，单个 Trace 上限 256 MiB。没有可用文本 Trace 的卡从对应单卡 Profiler DB 读取轨道和未掩盖通信。泳道标题会注明 Trace 或 DB。
+
+## Timeline 诊断模式
+
+[规则文档](DIAGNOSIS-RULES.md) 共列出 **35 项诊断模式**，包括 25 项上游模式和 10 项业界及训练、推理场景补充。其中 5 项已在 Kit 中实现自动标注。完整证据、复核方法和上游来源见规则文档。
+
+当前分析器主要读取计算、通信、设备空窗、CANN 调用和队列事件。已实现的 5 项可以通过现有事件和关联字段，把命中结果落到具体泳道和时间范围。其余模式要视采集情况补齐证据，并为 Kit 实现对应的数据解析、跨轨道关联和基线比较。例如，区分重传、中转和拥塞要读取通信任务及链路计数器，判断 AICPU 或 AI Core 热点要结合算子属性和 PMU，定位推理请求排队要有引擎的请求级打点。部分模式已有上游分析工具可用，详细入口见[规则文档](DIAGNOSIS-RULES.md)。
+
+下表标为「Kit」的数值是当前自动标注的筛选阈值。「上游参考」来自各自的分析场景，应按链路、工作负载和采集条件校准。采用相对比较的条目给出了所需证据和对照基线。
+
+### 已实现的自动标注
+
+| 编号 | 标注 | 触发条件摘要 |
+| --- | --- | --- |
+| A01 | 通信未掩盖 | 同 Rank 有通算数据，未掩盖通信区间达到 0.5 ms。支持文本 Trace 和 Profiler DB。 |
+| A02 | 通信等待 | 文本 Trace 中的 `Notify_Wait` 达到 1 ms。 |
+| A03 | 跨 Rank 到达偏斜 | 启用 `--aligned-clocks` 后，通过 `communication.json` 匹配同一通信实例。到达差 ≥ 1 ms，结束时间差 ≤ 0.5 ms 且 ≤ 到达差的 20%，早到侧的 `Notify_Wait` 覆盖至少一半到达差。 |
+| A13 | Host 下发间隙 | 设备空窗 ≥ 50 µs，空窗结束与下一设备任务开始相差 ≤ 2 µs。通过 `connection_id` 匹配空窗内唯一的 `Node@launch`，任务开始与 launch 结束相差 ≤ 30 µs。 |
+| A15 | Host 同步与空窗 | 设备空窗 ≥ 50 µs，空窗结束与下一设备任务开始相差 ≤ 2 µs，直接 Host 同步 API 覆盖空窗的至少一半。 |
+
+### 上游模式目录（25 项）
+
+| 编号 | 模式 | 检查判据与阈值 |
+| --- | --- | --- |
+| A01 | 通信未掩盖 | 对齐同 Rank、同窗口的计算和通信，找出未被计算覆盖的通信区间。Kit 标注持续 ≥ 0.5 ms 的区间。 |
+| A02 | Notify Wait | 查通信泳道的 `Notify_Wait`。Kit 标注持续 ≥ 1 ms 的等待。定位对端需要有效的 peer 字段和组内 Rank 映射。 |
+| A03 | 跨 Rank 到达偏斜 | 同一通信实例早到侧有等待，晚到侧开始更晚且结束接近。Kit 要求时钟对齐、到达差 ≥ 1 ms、结束差 ≤ 0.5 ms 且 ≤ 到达差的 20%、等待覆盖 ≥ 50% 的到达差。 |
+| A04 | Host 下发型慢卡（伪快卡） | 上游参考为 Free 占比 > 10% 或远超同组均值，同时本卡计算和通信偏短、对端 Wait 偏长。交叉核对 launch、同步 API 和对端等待。 |
+| A05 | 计算型慢卡与负载不均 | 同 step、同并行角色的 Free 短且接近，某 Rank 的计算明显更长。对比算子调用次数和单次耗时，区分负载不均和同算子变慢。 |
+| A06 | 慢链路 / 带宽异常 | 排除等待后，比较同通信类型、同组、同包长和同链路的有效带宽。结合链路矩阵及设备计数器复核持续低带宽。 |
+| A07 | 重传 | 异常长通信同时出现实例级 `retry` 计数 > 0。大通信耗时约 4 s 以上是上游排查线索，可用作业前后的设备重传计数增量佐证。 |
+| A08 | 中转 | 通信实例的 `relay` 指标 > 0，结合通信矩阵核对实际转发路径。作业期间的设备中转计数增量可佐证。 |
+| A09 | 拥塞 / 反压 | 多个非小包通信持续明显低于同链路带宽基线。排查重传、中转和小包后，结合设备计数器增量确认。 |
+| A10 | 小包通信 | 上游参考为 SDMA < 16 MB 或 RDMA < 1 MB，并核对多次短传输中调度、建链的耗时占比。 |
+| A11 | 通算争带宽 | 比较同类型、同包长通信在与内存密集算子重叠和独立运行时的带宽，再核对重叠是否缩短了整体完成时间。 |
+| A12 | 通信地址对齐嫌疑 | 非小包 SDMA 带宽极低，传输大小不是 512 字节的整数倍。确认地址未对齐需要实际地址字段。 |
+| A13 | Host 下发间隙 | 找空窗后的首个设备任务，再关联同一个 launch。Kit 要求空窗 ≥ 50 µs、空窗结束与任务开始相差 ≤ 2 µs、唯一 `connection_id`、launch 结束与任务开始相差 ≤ 30 µs。 |
+| A14 | 下发线程 / 队列阻塞 | 同类 Enqueue、Dequeue 或 launch 的 P95、P99 或最大耗时高于相邻 step 或对照 Rank，并与设备 Free 同窗。结合线程调度和队列状态区分原因。 |
+| A15 | 同步截断 | 核对 CANN stream/device 同步与设备空窗的重合部分。Kit 要求空窗 ≥ 50 µs、空窗结束与下一任务开始相差 ≤ 2 µs、同步覆盖空窗 ≥ 50%。 |
+| A16 | CPU-only / DataLoader 供给不足 | DataLoader、预处理或其他 Host 工作比对照 step 或 Rank 更久，并与设备缺任务同窗。用 CPU Trace 或框架打点复核。 |
+| A17 | GC / 锁 / 内存分配暂停 | 周期性设备 Free 与同一 Host 线程上的 GC、锁等待或分配暂停对齐。核对线程状态、分配事件和计数器。 |
+| A18 | 高频小算子 / 融合机会 | 查高频重复短核、接近 kernel 耗时的 launch，或反复出现的 Cast、TransData、Transpose 序列。按调用次数、CPU 下发和设备耗时评估。 |
+| A19 | AICPU 回退或热点 | 按 `Task Type` 找 AICPU 算子，与同名算子的耗时、调用频次及支持情况比较。用框架调用链区分计算回退和编排任务。 |
+| A20 | 动态 Shape / 同算子变慢 | 以算子名、输入 Shape、dtype、硬件和调用次数分组。与同组耗时基线比较，并核对设备频率。 |
+| A21 | AI Core 热点与 No Bound | 先按耗时找 Top 算子，再结合 PMU、流水和内存指标判断受限资源，适用基线随硬件及算子而变。 |
+| A22 | Block Dim 可疑 | 把低 AI Core 活跃度或低并行度的区间关联到 kernel 的 Block Dim，比较同类 kernel 在相同负载下的利用率。 |
+| A23 | AI Core 频率下降 | 在相同负载基线下，将 AI Core 频率下探与同类算子变慢对齐，结合设备利用率和功耗等证据复核。 |
+| A24 | Step / 层漂移和阶段失衡 | Breakdown 上游默认用耗时 > P50 + 3σ 或 > P99 筛异常，CV > 0.20 告警，时间归属缺口 > 5% 另报。集群阶段对比使用偏离 Rank 均值 > 10% 的参考口径。 |
+| A25 | 内存峰值 / 扩容 / OOM | 重放分配与释放事件，定位峰值贡献和 Segment 扩容。OOM 结合请求分配量、`device_free` 和 allocator 快照检查。 |
+
+### 业界及训练、推理补充模式（10 项）
+
+| 模式 | 检查判据与阈值 |
+| --- | --- |
+| 通算掩盖与关键路径 | 在同 Rank、同窗口求计算与通信的重叠时长，除以通信活跃总时长得到覆盖率。沿依赖检查未覆盖通信是否推迟消费方。 |
+| 集体通信拖尾 | 按 step、微批、通信组、序号、类型和包长对齐同一次通信。在已对齐时钟下比较最早和最晚 Rank 的到达差、等待时长和结束差，再回看晚到 Rank 的前驱事件。 |
+| Launch 饥饿、Host 同步与短核簇 | 从设备空窗和首个恢复任务按 correlation ID 回查 launch、同步、Host 线程和队列深度。用同类 step 的短核频次与 API 耗时作为基线。 |
+| PP 气泡与 stage 失衡 | 按 stage、微批和前向/反向阶段对齐，圈出稳态中反复出现的空槽并核对上游 Send/Recv。按同一调度及微批数比较，首尾填充和排空单独统计。 |
+| MoE 路由失衡 / EP 尾部 | 按同层、同微批聚合各 Rank 或 expert 的 token 数、dispatch/combine 字节和 GEMM 时长。用同 dtype、Shape 和 token 数的基线区分负载偏斜、链路拖尾和计算变慢。 |
+| 训练输入迟供给 | 按 step 对齐 DataLoader、CPU 预处理、H2D 和首个设备事件。把等待数据的空窗与相邻稳态 step 比较，并复核同步、编译和 checkpoint 活动。 |
+| 推理请求排队与 TTFT | 按 request ID 计算 `scheduled − queued` 和首 token 延迟（TTFT）。按服务延迟目标或同负载基线找尾部请求，再拆解排队、Prefill 和入口开销。 |
+| Prefill 挤占 Decode / ITL 尖峰 | 按 request ID 计算相邻 token 间隔（ITL），把尖峰对齐到同一次引擎迭代里的长 Prefill 或 chunk。与仅 Decode 或同负载、同批次的基线比较。 |
+| KV 压力、抢占和重算 | 用请求级事件关联 `PREEMPTED → SCHEDULED`、KV 驱逐、重复 Prefill 和 ITL/TTFT 上升。KV 缓存占用率用于判断整体压力，定位单请求需要引擎打点。 |
+| Prefill–Decode 分离交接 | 按请求对齐源端 Prefill 结束、KV 传输、目标端接纳和首个 Decode step。分开计量传输与目标端排队，用相同 KV 字节数、链路和请求档位的基线比较。 |
+
+## 本地采集验证
 
 已用本机两份采集验证
 
@@ -64,7 +131,9 @@ node server.js --run 'D:\Projects\ProfilingTest\level2' --aligned-clocks --keep-
 | 文件 | 职责 |
 | --- | --- |
 | [index.html](index.html) | Timeline 工作台，包含原始与诊断视图。 |
+| [diagnosis.html](diagnosis.html) | 直接进入诊断全景。 |
 | [src/render.js](src/render.js) | `mountTimeline()` 挂载原版 Timeline，提供页签需要的宿主消息。 |
+| [src/static-timeline.js](src/static-timeline.js) | 渲染 Pages 示例的事件泳道，支持从诊断证据定位事件。 |
 | [server.js](server.js) | 复制当前安装版的 Timeline 资源到 `vendor/`，复制输入到临时目录，启动原生 `profiler_server.exe` 与本地 HTTP 服务。 |
 | [src/profiler.js](src/profiler.js) | 维护原生 Profiler 的 WebSocket，转发查询并回放解析事件。浏览器刷新时复用同一次导入。 |
 | [src/diagnosis.js](src/diagnosis.js) | 诊断全景与问题详情。 |

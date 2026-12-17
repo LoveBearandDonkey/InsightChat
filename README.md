@@ -13,6 +13,7 @@ InsightChat 是一个面向性能分析场景的智能对话与数据洞察体�
 - **交互原型**：`chat.html` 提供完整的智能对话工作台演示，包含会话、上下文、模式与模型选择、引导卡片等界面和交互。
 - **MindStudio Agent demo**：`demo/` 提供 IDE、独立 GUI/TUI、六段示例对话和截图预览；图标共用 `src/pic/icon/`，数据与素材随 demo 保存。
 - **数据可视化**：包含性能报告模块、Rank 横向对比等可视化页面与设计探索。
+- **Timeline Kit**：在本地加载 Ascend Profiler 采集，查看原始 Timeline 和诊断全景，源码位于 [`timeline-kit/`](timeline-kit/)。
 - **产品演示视频**：使用 React、TypeScript 和 Remotion 制作，可按完整视频或单个镜头预览、调试和渲染。
 - **设计资料**：仓库内保留产品规划、竞品分析及报告可视化模块清单。
 
@@ -37,6 +38,14 @@ InsightChat 的界面由仓库内的样式和脚本驱动。采用共享组件�
 概览和时间线在源码中各占一个视图片段；入口页只决定首次显示哪个视图。页签仍在当前页面内切换，以保留聊天会话和工作台状态。`overview.js` 在时间线、对比入口中等到首次打开概览时才加载。新增视图时，在 `app/pages/` 添加片段，并在 `app/shell.html` 与 `tools/build-chat-pages.cjs` 注册入口。
 
 “内存”页签使用仓库内预置的 PyTorch 示例快照。两张图的外层布局在 `app/chat.css`，图内样式在 `app/memory-viz/host.css`；可视化源码及固定版本在 `app/memory-viz/vendor/`，示例快照原件压缩存放于 `app/memory-viz/snapshot.pickle.gz`。`npm run build:memory-viz` 会将 PyTorch MemoryViz 与 D3 打包为本地脚本，并生成浏览器可直接读取的压缩数据；`build:chat` 和 `build:standalone` 也会自动执行这一步。浏览器运行时不依赖 PyTorch 网站或 CDN，内存资源只在打开页签后加载。示例快照不代表左侧任务的实测数据。
+
+### 打开真实采集的 Timeline
+
+在仓库根目录运行以下命令，将 `--run` 指向采集目录或 `trace_view.json`。打开终端输出的本地地址。启动需要 Windows、Node.js 22.15 或更新版本，以及本机安装的 MindStudio Insight。更多参数见 [Timeline Kit 启动说明](timeline-kit/README.md)。
+
+```powershell
+npm --prefix timeline-kit start -- --run 'D:\profiling\level2'
+```
 
 ### 运行 Remotion 项目
 
