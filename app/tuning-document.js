@@ -1,93 +1,6 @@
 /* A lightweight, per-task notebook for findings collected from the assistant. */
 (function () {
-  function renderMarkdown(source) {
-    const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-    })[char]);
-    const inline = (value) => {
-      const protectedHtml = [];
-      const protect = (html) => '\u0000' + (protectedHtml.push(html) - 1) + '\u0000';
-      return escape(value)
-        .replace(/`([^`\n]+)`/g, (_, code) => protect('<code>' + code + '</code>'))
-        .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (match, label, url) =>
-          /^(?:https?:\/\/[^\s"<>]+|(?:\.\.?\/)*[A-Za-z0-9_./~%-]+)$/i.test(url)
-            ? protect('<img src="' + url + '" alt="' + label + '" loading="lazy">') : match)
-        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g,
-          (_, label, url) => protect('<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>'))
-        .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
-        .replace(/~~([^~\n]+)~~/g, '<del>$1</del>')
-        .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>')
-        .replace(/(^|[^_])_([^_\n]+)_(?!_)/g, '$1<em>$2</em>')
-        .replace(/\u0000(\d+)\u0000/g, (_, index) => protectedHtml[Number(index)]);
-    };
-    const lines = String(source).replace(/\r\n?/g, '\n').split('\n');
-    const out = [];
-    const tableSeparator = (line) => /^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?\s*$/.test(line);
-    const cells = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim());
-    const listMatch = (line) => line.match(/^\s*(?:([-+*])|(\d+)[.)])\s+(.+)$/);
-    const isBlockStart = (index) => {
-      const line = lines[index];
-      return /^\s*```/.test(line) || /^#{1,6}\s+/.test(line) || /^\s*>/.test(line) ||
-        /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line) || !!listMatch(line) ||
-        (line.includes('|') && index + 1 < lines.length && tableSeparator(lines[index + 1]));
-    };
-    let i = 0;
-    while (i < lines.length) {
-      const line = lines[i];
-      if (!line.trim()) { i++; continue; }
-      if (/^\s*```/.test(line)) {
-        const code = [];
-        i++;
-        while (i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i++]);
-        if (i < lines.length) i++;
-        out.push('<pre><code>' + escape(code.join('\n')) + '</code></pre>');
-        continue;
-      }
-      if (line.includes('|') && i + 1 < lines.length && tableSeparator(lines[i + 1])) {
-        const headers = cells(line);
-        i += 2;
-        const rows = [];
-        while (i < lines.length && lines[i].trim() && lines[i].includes('|')) rows.push(cells(lines[i++]));
-        out.push('<table><thead><tr>' + headers.map((cell) => '<th>' + inline(cell) + '</th>').join('') +
-          '</tr></thead><tbody>' + rows.map((row) => '<tr>' + row.map((cell) => '<td>' + inline(cell) + '</td>').join('') +
-          '</tr>').join('') + '</tbody></table>');
-        continue;
-      }
-      const heading = line.match(/^(#{1,6})\s+(.+)$/);
-      if (heading) {
-        const level = heading[1].length;
-        out.push('<h' + level + '>' + inline(heading[2]) + '</h' + level + '>');
-        i++; continue;
-      }
-      if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { out.push('<hr>'); i++; continue; }
-      if (/^\s*>/.test(line)) {
-        const quote = [];
-        while (i < lines.length && /^\s*>/.test(lines[i])) quote.push(lines[i++].replace(/^\s*>\s?/, ''));
-        out.push('<blockquote><p>' + quote.map(inline).join('<br>') + '</p></blockquote>');
-        continue;
-      }
-      const list = listMatch(line);
-      if (list) {
-        const ordered = !!list[2];
-        const items = [];
-        const start = ordered ? Number(list[2]) : 1;
-        while (i < lines.length) {
-          const match = listMatch(lines[i]);
-          if (!match || !!match[2] !== ordered) break;
-          items.push('<li>' + inline(match[3]) + '</li>');
-          i++;
-        }
-        out.push(ordered ? '<ol start="' + start + '">' + items.join('') + '</ol>' : '<ul>' + items.join('') + '</ul>');
-        continue;
-      }
-      const paragraph = [];
-      while (i < lines.length && lines[i].trim() && (paragraph.length === 0 || !isBlockStart(i))) {
-        paragraph.push(inline(lines[i++]));
-      }
-      out.push('<p>' + paragraph.join('<br>') + '</p>');
-    }
-    return out.join('');
-  }
+  const { renderMarkdown, mountToolbar } = window.MSI_MARKDOWN_EDITOR;
 
   function init() {
     const editor = document.getElementById('msiTuningDocumentEditor');
@@ -132,6 +45,11 @@
     let summaryRun = 0;
     let summaryBase = null;
     let tocCloseTimer = null;
+    const setFormattingDisabled = mountToolbar(toolbar.querySelector('.msi-markdown-tools'), editor, {
+      prepare: () => { if (mode !== 'edit') setMode('edit'); },
+      documentId: () => taskName,
+      report: (message) => { status.textContent = message; },
+    });
 
     function renderPreview() {
       if (!preview) return;
@@ -281,6 +199,7 @@
       if (sourceBannerProgress) sourceBannerProgress.hidden = true;
       if (summarizeButton) summarizeButton.disabled = false;
       if (uploadImageButton) uploadImageButton.disabled = false;
+      setFormattingDisabled(false);
       modeTabs.forEach((tab) => { tab.disabled = false; });
     }
 
@@ -302,6 +221,7 @@
       if (sourceBannerProgress) sourceBannerProgress.hidden = false;
       summarizeButton.disabled = true;
       if (uploadImageButton) uploadImageButton.disabled = true;
+      setFormattingDisabled(true);
       editor.readOnly = true;
       editor.classList.add('is-generating');
       editor.setAttribute('aria-busy', 'true');
@@ -455,7 +375,7 @@
       try {
         editor.value = localStorage.getItem(storageKey(taskName)) || '';
         renderTitle(localStorage.getItem(titleKey(taskName)) || taskName + ' 调优文档');
-        status.textContent = '自动保存于本机';
+        status.textContent = '';
       } catch (_) {
         editor.value = '';
         renderTitle(taskName + ' 调优文档');
@@ -468,7 +388,7 @@
     function save() {
       try {
         localStorage.setItem(storageKey(taskName), editor.value);
-        status.textContent = '已自动保存于本机';
+        status.textContent = '';
       } catch (_) {
         status.textContent = '保存失败，请复制文档内容备份';
       }

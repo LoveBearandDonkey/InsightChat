@@ -83,7 +83,7 @@
     <div id="agentNotice" class="agent-notice" role="status" hidden></div>`;
   desktop.append(frame);
   const topicTooltip=document.createElement('div');topicTooltip.id='agentTopicTooltip';topicTooltip.className='agent-topic-tooltip';topicTooltip.setAttribute('role','tooltip');topicTooltip.hidden=true;frame.append(topicTooltip);
-  const taskbarButton=document.createElement('button');taskbarButton.id='taskbarAgent';taskbarButton.className='msi-taskbar-app';taskbarButton.title='MindStudio Agent';taskbarButton.setAttribute('aria-label','打开或最小化 MindStudio Agent');taskbarButton.innerHTML='<img src="../src/pic/icon/MindStudio.svg" alt="">';$('msiTaskbarApp').after(taskbarButton);
+  const taskbarButton=$('taskbarAgent');
   $('hostMode').querySelector('[value="msagent"]').textContent='msAgent 独立客户端';
 
   const dialogLayer=document.createElement('div');dialogLayer.id='agentDialogLayer';dialogLayer.className='agent-modal-layer';dialogLayer.hidden=true;frame.append(dialogLayer);
@@ -487,4 +487,5 @@
   document.addEventListener('keydown',e=>{if(desktop.dataset.activeWindow!=='agent'||activeDialog)return;if(e.ctrlKey&&e.key.toLowerCase()==='n'){e.preventDefault();newTopic();}if(e.ctrlKey&&e.key.toLowerCase()==='b'){e.preventDefault();setSidebarCollapsed(!frame.classList.contains('is-sidebar-collapsed'));}if(e.key==='Escape'){hideTopicTooltip();if(current().busy)host.stopChat();}});
   window.MS_AGENT=Object.freeze({open,getState:()=>({mode,themeId,activeId:current().id,previewType:$('agentPreview').hidden?null:host.webviewState().selected,visible:wm.visible,topics:host.chatHistory(),mcpReady:providerEnabled,endpoint:mcpEndpoint,capabilities:capabilities.map(s=>({id:s.id,enabled:s.enabled,tools:s.tools})),exposedTools:capabilities.filter(s=>s.enabled).reduce((n,s)=>n+s.tools,0)})});
   setSidebarCollapsed(false);applyTheme(themeId);render();updatePreviewVisibility();activate('main');
+  if(new URLSearchParams(location.search).get('app')==='msagent')open();
 })();

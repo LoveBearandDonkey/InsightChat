@@ -3,6 +3,12 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {root}=require('./demo-assets-common.cjs');
 const {verify}=require('./demo-assets.cjs');
+const desktopAssets=[
+  'src/pic/Windows_Notepad_icon.png','src/pic/wallpaper.jpg','src/pic/wallpaper-light.jpg',
+  'src/pic/wallpaper-purple.png','src/pic/screenimage.png','src/pic/visual upgrade',
+  'release-scroll-msinsight.html','v15-report-modules-pto.html','v15-report-modules-pto.css',
+  'assets/pto-design-system',
+];
 const timelineFiles=[
   'index.html','diagnosis.html','sample/capture.json','sample/replay.json',
   'src/main.js','src/render.js','src/diagnosis.js','src/diagnosis.css','src/replay.js',
@@ -10,6 +16,9 @@ const timelineFiles=[
 ];
 async function pack(){
   await verify(); // Fail before touching the output if any snapshot is stale.
+  for(const file of ['app/pages/chat.html','app/desktop-launcher.js','app/desktop-launcher.css',...desktopAssets]){
+    fs.statSync(path.join(root,file));
+  }
   const timeline=path.join(root,'timeline-kit');
   const timelineAssets=timelineFiles.map(file=>[file,fs.readFileSync(path.join(timeline,file))]);
   const replay=JSON.parse(timelineAssets.find(([file])=>file==='sample/replay.json')[1]);
@@ -30,8 +39,13 @@ async function pack(){
   fs.cpSync(path.join(root,'demo'),path.join(output,'demo'),{recursive:true,
     filter:file=>!fs.statSync(file).isFile()||!file.endsWith('.cjs')});
   fs.cpSync(path.join(root,'src/pic/icon'),path.join(output,'src/pic/icon'),{recursive:true});
-  fs.mkdirSync(path.join(output,'app'));
-  for(const file of ['code-change.js','code-change.css','preview-toggle.css'])fs.copyFileSync(path.join(root,'app',file),path.join(output,'app',file));
+  fs.cpSync(path.join(root,'app'),path.join(output,'app'),{recursive:true,
+    filter:file=>file!==path.join(root,'app','archive')});
+  for(const file of desktopAssets){
+    const destination=path.join(output,file);
+    fs.mkdirSync(path.dirname(destination),{recursive:true});
+    fs.cpSync(path.join(root,file),destination,{recursive:true});
+  }
   for(const [file,content] of timelineAssets){
     const destination=path.join(output,'timeline-kit',file);
     fs.mkdirSync(path.dirname(destination),{recursive:true});
@@ -43,5 +57,5 @@ async function pack(){
   console.log('Verified static demo package: '+output);
   return output;
 }
-module.exports={pack};
+module.exports={pack,desktopAssets};
 if(require.main===module)pack().catch(error=>{console.error(error.message);process.exitCode=1;});

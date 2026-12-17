@@ -1,15 +1,26 @@
-/* Adapted from the user-provided InsightChat app/desktop-chat.js.
-   Reuses its window fitting, dragging and edge resizing.
-   This window is a sibling of the IDE; it never docks into the IDE. */
+/* Floating desktop window geometry, pointer gestures and keyboard resizing. */
 (() => {
   'use strict';
-  window.MS_FLOATING_WINDOW = function({desktop,frame,header,initialRect,onActivate,onVisibility}) {
+  window.MS_FLOATING_WINDOW = function({
+    desktop, frame, header, initialRect, onActivate, onVisibility,
+    minSize, resizeClass = 'agent-resize', resizeLabel,
+  }) {
     const clamp=(value,low,high)=>Math.min(Math.max(value,low),Math.max(low,high));
     const bounds=()=>({width:desktop.clientWidth||innerWidth,height:Math.max(0,(desktop.clientHeight||innerHeight-106)-42)});
     const initial=()=>{const {width,height}=bounds();const w=Math.min(1040,width-48),h=Math.min(760,height-48);return{x:Math.max(12,(width-w)/2),y:Math.max(16,(height-h)/2),w,h};};
     let state={...(initialRect?.()||initial()),maximized:false},visible=false;
     let reportedVisibility=null,reportedMaximized=null,cancelPointer=null;
-    function minimum(viewport=bounds()){const {width,height}=viewport,ide=desktop.querySelector('.ide');return{w:Math.min(700,width-16,ide?.offsetWidth||700),h:Math.min(430,height-16,ide?.offsetHeight||430)};}
+    function minimum(viewport = bounds()) {
+      const ide = desktop.querySelector('.ide');
+      const size = minSize || {
+        w: Math.min(700, ide?.offsetWidth || 700),
+        h: Math.min(430, ide?.offsetHeight || 430),
+      };
+      return {
+        w: Math.min(size.w, Math.max(0, viewport.width - 16)),
+        h: Math.min(size.h, Math.max(0, viewport.height - 16)),
+      };
+    }
     function fit(rect,viewport=bounds(),min=minimum(viewport)){const {width,height}=viewport;const w=clamp(rect.w,min.w,width-16),h=clamp(rect.h,min.h,height-16);return{x:clamp(rect.x,0,width-w),y:clamp(rect.y,0,height-h),w,h};}
     function render(viewport=bounds(),min=minimum(viewport)){
       const {width,height}=viewport,rect=state.maximized?{x:0,y:0,w:width,h:height}:fit(state,viewport,min);
@@ -58,8 +69,44 @@
     });
     header.addEventListener('dblclick',event=>{if(!event.target.closest('button,input,select,textarea,a'))maximize();});
     function resized(start,edge,dx,dy,b=bounds(),min=minimum(b)){const result={...start};if(edge.includes('w')){result.x=clamp(start.x+dx,0,start.x+start.w-min.w);result.w=start.x+start.w-result.x;}if(edge.includes('e'))result.w=clamp(start.w+dx,min.w,b.width-start.x);if(edge.includes('n')){result.y=clamp(start.y+dy,0,start.y+start.h-min.h);result.h=start.y+start.h-result.y;}if(edge.includes('s'))result.h=clamp(start.h+dy,min.h,b.height-start.y);return result;}
-    for(const edge of ['n','e','s','w','ne','se','sw','nw']){const handle=document.createElement('div');handle.className='agent-resize agent-resize--'+edge;handle.dataset.agentResize=edge;handle.tabIndex=0;handle.setAttribute('role','separator');handle.setAttribute('aria-label','Resize msAgent '+edge);frame.append(handle);handle.addEventListener('pointerdown',event=>{if(state.maximized||event.button!==0)return;event.stopPropagation();const start={...state},viewport=bounds(),min=minimum(viewport);pointer(event,(dx,dy)=>{Object.assign(state,resized(start,edge,dx,dy,viewport,min));render(viewport,min);});});handle.addEventListener('keydown',event=>{const delta={ArrowLeft:[-24,0],ArrowRight:[24,0],ArrowUp:[0,-24],ArrowDown:[0,24]}[event.key];if(!delta||state.maximized)return;event.preventDefault();const viewport=bounds(),min=minimum(viewport);Object.assign(state,resized(state,edge,...delta,viewport,min));render(viewport,min);});}
-    frame.addEventListener('pointerdown',activate,{capture:true});window.addEventListener('resize',()=>{cancelPointer?.();render();});render();
+    for (const edge of ['n', 'e', 's', 'w', 'ne', 'se', 'sw', 'nw']) {
+      const handle = document.createElement('div');
+      handle.className = resizeClass + ' ' + resizeClass + '--' + edge;
+      if (resizeClass === 'agent-resize') handle.dataset.agentResize = edge;
+      handle.tabIndex = 0;
+      handle.setAttribute('role', 'separator');
+      handle.setAttribute('aria-label', resizeLabel?.(edge) || 'Resize msAgent ' + edge);
+      handle.setAttribute('aria-orientation', edge === 'n' || edge === 's' ? 'horizontal' : 'vertical');
+      frame.append(handle);
+      handle.addEventListener('pointerdown', (event) => {
+        if (state.maximized || event.button !== 0) return;
+        event.stopPropagation();
+        const start = { ...state };
+        const viewport = bounds();
+        const min = minimum(viewport);
+        pointer(event, (dx, dy) => {
+          Object.assign(state, resized(start, edge, dx, dy, viewport, min));
+          render(viewport, min);
+        });
+      });
+      handle.addEventListener('keydown', (event) => {
+        const delta = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[event.key];
+        if (!delta || state.maximized) return;
+        event.preventDefault();
+        const viewport = bounds();
+        const min = minimum(viewport);
+        Object.assign(state, resized(state, edge, ...delta, viewport, min));
+        render(viewport, min);
+      });
+    }
+    frame.addEventListener('pointerdown', activate, { capture: true });
+    function resize() {
+      cancelPointer?.();
+      render();
+    }
+    window.addEventListener('resize', resize);
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(desktop);
+    render();
     return{open,hide,maximize,activate,get visible(){return visible;},get maximized(){return state.maximized;}};
   };
 })();

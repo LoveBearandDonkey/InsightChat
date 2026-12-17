@@ -32,8 +32,8 @@ const OUT = path.join(OUT_DIR, 'chat.standalone.' + stamp + '.html');
 const MIME = { '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon' };
 const EXT = '(?:svg|png|jpe?g|webp|gif|ico)';
 
-const dataUri = (file) => {
-  const buf = fs.readFileSync(path.join(ICON_DIR, file));
+const dataUri = (file, directory = ICON_DIR) => {
+  const buf = fs.readFileSync(path.join(directory, file));
   const mime = MIME[path.extname(file).toLowerCase()];
   if (!mime) throw new Error('未知图片类型: ' + file);
   return 'data:' + mime + ';base64,' + buf.toString('base64');
@@ -125,12 +125,10 @@ const memoryFrame = 'data:text/html;base64,' + Buffer.from(memoryFrameDoc, 'utf8
 html = html.replace(/<link rel="stylesheet" href="(app\/[\w.-]+\.css)">/g, (_, ref) => {
   const css = fs.readFileSync(path.join(ROOT, ref), 'utf8')
     .replaceAll("url('../src/pic/icon/", "url('src/pic/icon/")
-    .replaceAll("url('../src/pic/wallpaper.jpg')",
-      "url('data:image/jpeg;base64," + fs.readFileSync(path.join(ROOT, 'src', 'pic', 'wallpaper.jpg')).toString('base64') + "')")
-    .replaceAll("url('../src/pic/wallpaper-light.jpg')",
-      "url('data:image/jpeg;base64," + fs.readFileSync(path.join(ROOT, 'src', 'pic', 'wallpaper-light.jpg')).toString('base64') + "')")
-    .replaceAll("url('../src/pic/wallpaper-purple.png')",
-      "url('data:image/png;base64," + fs.readFileSync(path.join(ROOT, 'src', 'pic', 'wallpaper-purple.png')).toString('base64') + "')");
+    .replaceAll("url('../demo/assets/code.svg')", () =>
+      "url('" + dataUri('code.svg', path.join(ROOT, 'demo', 'assets')) + "')")
+    .replace(/url\('\.\.\/src\/pic\/([\w.-]+\.(?:jpg|png))'\)/g,
+      (_, file) => "url('" + dataUri(file, path.join(ROOT, 'src', 'pic')) + "')");
   return '<style>\n' + css + '\n</style>';
 });
 html = html.replace(/<script defer src="(app\/[\w.-]+\.js)"><\/script>/g, (_, ref) => {

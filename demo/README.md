@@ -142,7 +142,7 @@ S1–S6 历史分别覆盖缩卡约束/容量、精度可比与映射纠正、OO
 | `task.html` / `task.css` / `task.js` | 内置配置任务 UI |
 | `vendor/desktop.js` / `vendor/desktop.css` | 复用的 InsightChat 桌面代码 |
 | `vendor/insight-surface.css` | 从 InsightChat 原样提取并限定作用域的底板渐变与模糊参数 |
-| `vendor/agent-window.js` | 从 InsightChat 浮窗几何逻辑适配的独立窗口管理 |
+| `../app/desktop-window.js` | msAgent 与桌面备忘录共用的浮动窗口管理 |
 | `vendor/codicons` / `vendor/seti` / `vendor/monaco` | 固定在本地的官方图标字体、文件图标映射与编辑器依赖 |
 | `assets/` | 复用的壁纸与本原型绘制的 Code 风格图标 |
 | `server.cjs` | 仅监听 127.0.0.1 的预览服务器 |

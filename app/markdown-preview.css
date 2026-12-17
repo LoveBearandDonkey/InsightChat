@@ -1,0 +1,62 @@
+.msi-markdown-preview > :first-child { margin-top: 0; }
+.msi-markdown-preview > :last-child { margin-bottom: 0; }
+.msi-markdown-preview h1,
+.msi-markdown-preview h2,
+.msi-markdown-preview h3,
+.msi-markdown-preview h4,
+.msi-markdown-preview h5,
+.msi-markdown-preview h6 { margin: 22px 0 8px; line-height: 1.4; }
+.msi-markdown-preview h1 { font-size: 24px; }
+.msi-markdown-preview h2 { font-size: 20px; }
+.msi-markdown-preview h3 { font-size: 17px; }
+.msi-markdown-preview h4,
+.msi-markdown-preview h5,
+.msi-markdown-preview h6 { font-size: 15px; }
+.msi-markdown-preview p { margin: 0 0 12px; }
+.msi-markdown-preview ul,
+.msi-markdown-preview ol { margin: 0 0 14px; padding-left: 24px; }
+.msi-markdown-preview li { margin: 3px 0; }
+.msi-markdown-preview code {
+  padding: 2px 4px; border-radius: 4px;
+  background: var(--surface-2); font: .92em var(--font-mono, Consolas, "Microsoft YaHei", monospace);
+}
+.msi-markdown-preview pre {
+  margin: 0 0 14px; padding: 12px 14px; border-radius: 6px;
+  background: var(--surface-2); overflow-x: auto;
+}
+.msi-markdown-preview pre code { padding: 0; background: none; }
+.msi-markdown-preview img {
+  box-sizing: border-box; display: block; max-width: 100%; height: auto;
+  margin: 8px 0 16px; border: 1px solid var(--divider-weak); border-radius: 6px;
+}
+.msi-markdown-preview table { display: block; max-width: 100%; margin: 0 0 16px; border-collapse: collapse; overflow-x: auto; }
+.msi-markdown-preview th,
+.msi-markdown-preview td { padding: 7px 10px; border: 1px solid var(--divider-weak); text-align: left; white-space: nowrap; }
+.msi-markdown-preview th { background: var(--surface-2); font-weight: 600; }
+.msi-markdown-preview blockquote { margin: 0 0 14px; padding: 4px 14px; border-left: 3px solid var(--msi-accent, var(--brand-blue)); color: var(--foreground-secondary); }
+.msi-markdown-preview hr { margin: 20px 0; border: 0; border-top: 1px solid var(--divider-weak); }
+.msi-markdown-preview a { color: var(--msi-accent, var(--brand-blue)); }
+.msi-markdown-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.msi-markdown-tools > button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--foreground);
+  font: 12px/16px var(--font-sans, sans-serif);
+  cursor: pointer;
+}
+.msi-markdown-tools > button:not(:disabled):hover { background: var(--state-hover, var(--surface-2)); }
+.msi-markdown-tools > button:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: -2px; }
+.msi-markdown-tools > button:disabled { opacity: .42; cursor: default; }
+.msi-markdown-tools svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.msi-markdown-tools > input[hidden] { display: none; }

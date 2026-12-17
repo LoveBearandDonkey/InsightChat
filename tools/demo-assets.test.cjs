@@ -8,6 +8,7 @@ const {hash,upstream}=require('./demo-assets-common.cjs');
 const {verifyPackage}=require('./sync-mindspeed-pages.cjs');
 const {files:modelingFiles}=require('./sync-msmodeling.cjs');
 const {strategyFile}=require('./sync-fsdp-strategy-map.cjs');
+const {desktopAssets}=require('./package-demo.cjs');
 const {fingerprint,WORKBENCH_INPUTS}=require(path.join(upstream,'tools/demo-source-fingerprint.cjs'));
 function fixture(t){
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'insight-demo-assets-'));
@@ -26,7 +27,11 @@ function fixture(t){
     put(path.join(project,'tools',file),fs.readFileSync(path.join(__dirname,file)));
   }
   put(path.join(project,'demo/fsdp-webview-source.js'),fs.readFileSync(path.join(__dirname,'../demo/fsdp-webview-source.js')));
-  for(const file of ['code-change.js','code-change.css','preview-toggle.css'])put(path.join(project,'app',file),fs.readFileSync(path.join(__dirname,'../app',file)));
+  for(const file of ['app/pages/chat.html','app/desktop-launcher.js','app/desktop-launcher.css',...desktopAssets]){
+    const from=path.join(__dirname,'..',file),to=path.join(project,file);
+    fs.mkdirSync(path.dirname(to),{recursive:true});
+    fs.cpSync(from,to,{recursive:true});
+  }
   for(const file of ['index.html','diagnosis.html','sample/capture.json','sample/replay.json','src/main.js','src/render.js','src/diagnosis.js',
     'src/diagnosis.css','src/replay.js','src/msds/tokens.css','src/msds/calculate.css','src/msds/chase.css','src/msds/buttons.css']){
     put(path.join(project,'timeline-kit',file),fs.readFileSync(path.join(__dirname,'../timeline-kit',file)));
@@ -109,7 +114,12 @@ test('publish gate accepts fresh snapshots and refuses both kinds of stale input
   const f=fixture(t);
   assert.equal(f.run('demo-assets.cjs','--check').status,0);
   const packageResult=f.run('package-demo.cjs');assert.equal(packageResult.status,0,packageResult.stderr);
-  for(const file of ['code-change.js','code-change.css','preview-toggle.css'])assert.ok(fs.existsSync(path.join(f.project,'dist/demo-pages/app',file)));
+  for(const file of ['app/pages/chat.html','app/desktop-launcher.js','app/desktop-launcher.css']){
+    assert.ok(fs.existsSync(path.join(f.project,'dist/demo-pages',file)));
+  }
+  const notepadIcon='src/pic/Windows_Notepad_icon.png';
+  assert.deepEqual(fs.readFileSync(path.join(f.project,'dist/demo-pages',notepadIcon)),
+    fs.readFileSync(path.join(f.project,notepadIcon)));
   const timeline=path.join(f.project,'dist/demo-pages/timeline-kit');
   for(const file of ['index.html','diagnosis.html','sample/capture.json','sample/replay.json','src/replay.js',
     'original/index.html','original/static/main.js','original/LICENSE'])assert.ok(fs.existsSync(path.join(timeline,file)));
