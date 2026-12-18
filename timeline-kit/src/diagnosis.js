@@ -456,25 +456,25 @@ function drawChart(chart, start, end, tracks, findings, local = false) {
 
 function drawFilters() {
     const controls = $('filters');
-    for (const [rule, title] of [['', '全部'], [null, '关闭标注'], ...Object.entries(capture.rules)]) {
-        const count = rule === null ? 0 : capture.findings.filter(hit => !rule || hit.rule === rule).length;
+    for (const [rule, title] of [['', '全部'], ...Object.entries(capture.rules)]) {
+        const count = capture.findings.filter(hit => !rule || hit.rule === rule).length;
         if (rule && !count) continue;
         const control = button('msds-button');
-        const icon = element('span', rule === null ? 'rule-off' : rule ? 'rule-dot' : 'rule-all');
+        const icon = element('span', rule ? 'rule-dot' : 'rule-all');
         icon.setAttribute('aria-hidden', 'true');
         control.append(icon, title);
         if (rule) control.dataset.rule = rule;
-        if (rule !== null) control.append(element('span', 'filter-count', count));
+        control.append(element('span', 'filter-count', count));
         control.setAttribute('aria-pressed', String(filter === rule));
         control.addEventListener('click', () => {
-            filter = rule;
-            if (selected && rule && selected.rule !== rule) {
+            filter = filter === rule ? null : rule;
+            if (selected && filter && selected.rule !== filter) {
                 selected = null;
                 nearbyIssues = [];
                 selectedMarker = undefined;
             }
             for (const option of controls.children) {
-                option.setAttribute('aria-pressed', String(option === control));
+                option.setAttribute('aria-pressed', String(filter !== null && option === control));
             }
             render();
         });
@@ -521,7 +521,6 @@ function drawDetail(hit) {
     detail.replaceChildren();
     events.replaceChildren();
     $('inspector').hidden = !hit;
-    $('open-original').hidden = !hit;
     $('issue-navigation').hidden = nearbyIssues.length < 2;
     $('issue-number').textContent = `${issueIndex + 1} / ${nearbyIssues.length}`;
     $('previous-issue').disabled = issueIndex < 1;
@@ -593,7 +592,8 @@ $('reset').addEventListener('click', () => {
     nearbyIssues = [];
     render();
     const marker = selectedMarker && $('overview-chart').querySelector(`[data-marker="${selectedMarker}"]`);
-    (marker || $('filters').querySelector('[aria-pressed="true"]'))?.focus({ preventScroll: true });
+    (marker || $('filters').querySelector('[aria-pressed="true"]') || $('filters').firstElementChild)
+        ?.focus({ preventScroll: true });
     selectedMarker = undefined;
 });
 
@@ -610,14 +610,11 @@ $('open-original').addEventListener('click', () => {
     onOpenOriginal(traceFor(range.track), range, link);
 });
 
-$('theme').addEventListener('change', event => {
-    const theme = event.currentTarget.value;
-    $('diagnosis-panel').dataset.msTheme = theme;
-    if (document.body.dataset.view === 'diagnosis') document.documentElement.dataset.msTheme = theme;
+export function repaintDiagnosisTheme() {
     for (const plot of plots.keys()) paint(plot);
     for (const chart of relations.keys()) paintRelation(chart);
     if (activityView) paintRankActivity();
-});
+}
 
 export function initializeDiagnosis({ loadCapture, prepareLocation, openOriginal }) {
     onPrepareLocation = prepareLocation;
@@ -628,9 +625,6 @@ export function initializeDiagnosis({ loadCapture, prepareLocation, openOriginal
             rankActivity = summarizeRankActivity(capture);
             for (const note of capture.notes ?? []) $('notes').append(element('li', '', note));
             $('notes').hidden = !$('notes').children.length;
-            $('range-label').textContent = rangeText(0, capture.span);
-            $('range-label').title = capture.alignedClocks ? '共用已对齐时钟' : '各 Trace 独立时间原点';
-            $('diagnosis-content').hidden = false;
             $('no-findings').hidden = capture.findings.length > 0;
             drawFilters();
             render();

@@ -5,7 +5,7 @@
   const img=(name,cls='')=>`<img src="assets/insight-chat/${name}"${cls?` class="${cls}"`:''} alt="">`;
   const chevron='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>';
   const template=`
-    <main class="agent-conversation wzh-chat-panel is-open" aria-label="msAgent 对话">
+    <main id="agentConversation" class="agent-conversation wzh-chat-panel is-open" aria-label="msAgent 对话">
       <header class="wzh-chat-head">
         <div class="wzh-chat-head-brand agent-chat-heading">
           <div class="agent-topic-title-editor"><button id="agentTopicTitleButton" class="wzh-chat-session-btn" type="button" title="重命名会话主题"><span id="agentTopicTitle" class="wzh-chat-session-text">聊天</span>${img('edit.svg','wzh-chat-session-pen')}</button><input id="agentTopicTitleInput" class="wzh-chat-session-input" type="text" maxlength="40" aria-label="会话主题" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" hidden></div>
@@ -17,7 +17,7 @@
         </div>
       </header>
       <div class="wzh-chat-body">
-        <div id="agentMessages" class="agent-transcript-slot"></div>
+        <div id="agentMessages" class="chat-turn-transcript"></div>
         <div class="wzh-chat-jump-wrap">
           <button id="agentChatJump" class="wzh-chat-jump-btn" type="button" title="回到底部" aria-label="回到底部">
             <svg class="wzh-chat-jump-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"></path></svg>

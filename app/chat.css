@@ -6907,7 +6907,7 @@ html[data-entry-view="overview"] .msi-compare-icon {
   width: min(300px, calc(100vw - 48px)); max-height: 280px;
   padding: 5px;
   overflow: auto;
-  border: 1px solid var(--border-line); border-radius: 8px;
+  border: 1px solid var(--divider-weak); border-radius: 8px;
   background: var(--background-elevated);
   box-shadow: 0 10px 30px rgba(0, 0, 0, .16);
 }
@@ -6923,7 +6923,6 @@ html[data-entry-view="overview"] .msi-compare-icon {
 .msi-title-picker-option:hover { background: var(--state-hover); }
 .msi-title-picker-option.is-current { color: var(--msi-accent); background: color-mix(in srgb, var(--msi-accent) 9%, transparent); }
 .msi-title-picker-option-name { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.msi-title-picker-option-check { flex: 0 0 auto; font-size: 13px; }
 .msi-compare-title-items { min-width: 0; display: flex; align-items: center; gap: 7px; overflow: hidden; }
 .msi-compare-tag {
   min-width: 0; max-width: 220px; height: 20px;
@@ -7011,66 +7010,6 @@ html[data-entry-view="overview"] .msi-compare-icon {
   height: 2px; border-radius: 2px 2px 0 0;
   background: var(--msi-accent);
 }
-
-.msi-toolbar {
-  flex: 0 0 auto;
-  display: flex; align-items: center; gap: 8px;
-  padding: 12px 16px;
-}
-.msi-tb-btn {
-  height: 32px;
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 0 12px;
-  border: 1px solid var(--divider-strong); border-radius: var(--radius-md);
-  background: var(--surface-1);
-  color: var(--foreground);
-  font-size: 13px; cursor: pointer; white-space: nowrap;
-}
-.msi-tb-btn:hover { border-color: var(--brand-blue); color: var(--brand-blue); }
-.msi-tb-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.msi-tb-caret { width: 13px !important; height: 13px !important; opacity: .7; }
-/* 时间轴缩放:左减右加,中间是当前时间窗长度 */
-.msi-tb-zoom {
-  height: 32px;
-  display: inline-flex; align-items: center;
-  border: 1px solid var(--divider-strong); border-radius: var(--radius-md);
-  background: var(--surface-1);
-  overflow: hidden;
-}
-.msi-tb-zoom-btn {
-  width: 30px; height: 100%;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 0; background: transparent;
-  color: var(--foreground); cursor: pointer;
-}
-.msi-tb-zoom-btn:hover { color: var(--brand-blue); }
-.msi-tb-zoom-btn:disabled { color: var(--foreground-muted); opacity: .45; cursor: default; background: transparent; }
-.msi-tb-zoom-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-.msi-tb-zoom-val {
-  min-width: 46px;
-  padding: 0 2px;
-  align-self: stretch;
-  display: inline-flex; align-items: center; justify-content: center;
-  color: var(--foreground); font-size: 13px; font-variant-numeric: tabular-nums;
-}
-.msi-tb-search {
-  flex: 1 1 auto;
-  min-width: 120px;
-  height: 32px;
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 0 12px;
-  border: 1px solid var(--border-line); border-radius: var(--radius-md);
-  background: var(--surface-1);
-}
-.msi-tb-search svg { width: 15px; height: 15px; flex-shrink: 0; fill: none; stroke: var(--foreground-muted); stroke-width: 1.8; stroke-linecap: round; }
-.msi-tb-search input {
-  flex: 1 1 auto; min-width: 0;
-  border: 0; outline: 0; background: transparent;
-  color: var(--foreground); font: inherit; font-size: 13px;
-}
-.msi-tb-search input::placeholder { color: var(--foreground-placeholder); }
-.msi-tb-search input::-webkit-search-cancel-button { display: none; }
-
 
 .msi-content-foot {
   flex: 0 0 auto;
@@ -9056,8 +8995,6 @@ html[data-entry-view="overview"] .msi-compare-icon {
   .msi-manage-delete,
   .msi-smart-compare,
   .msi-more-btn,
-  .msi-tb-btn,
-  .msi-tb-zoom,
   .msi-chain-analyze,
   .msi-timeline-reset,
   .msi-ov-metric-help,
@@ -9074,8 +9011,6 @@ html[data-entry-view="overview"] .msi-compare-icon {
   .msi-manage-delete,
   .msi-smart-compare,
   .msi-more-btn,
-  .msi-tb-btn,
-  .msi-tb-zoom,
   .msi-chain-analyze,
   .msi-timeline-reset,
   .msi-ov-metric-help,
@@ -9084,10 +9019,5 @@ html[data-entry-view="overview"] .msi-compare-icon {
 ):is(:hover, :focus-visible, :focus-within, .is-active, .is-selected, [aria-pressed='true'], [aria-expanded='true']):not(:disabled) {
   background: var(--secondary-action-fill, var(--surface-1));
   border-color: var(--brand-blue);
-  color: var(--brand-blue);
-}
-
-.msi-tb-zoom:is(:hover, :focus-within) :is(.msi-tb-zoom-btn:not(:disabled), .msi-tb-zoom-val) {
-  background: transparent;
   color: var(--brand-blue);
 }

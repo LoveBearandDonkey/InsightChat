@@ -31,6 +31,8 @@ InsightChat 的界面由仓库内的样式和脚本驱动。采用共享组件�
 
 页面依赖 `app/` 中的样式与脚本，以及 `src/pic/icon/` 中的图片。移动页面时需保留这些相对目录；如需交付单个 HTML 文件，运行 `npm run build:standalone`，到 `dist/` 中取生成文件。
 
+打开 `/app/pages/chat.html` 并选择左侧的 `level2`，即可在「时间线」中回放四卡训练采集。点击「智能诊断」可查看诊断全景，并从问题证据定位回原始泳道。通过 `npm run preview:demo` 或工作区的 Live Server 提供 [Timeline Kit](timeline-kit/README.md) 的回放资源。直接打开本地 `chat.html` 时，`level2` 会连接工作区配置的 Live Server 端口。
+
 修改原型时编辑 `app/shell.html`、`app/pages/` 中的视图片段、`app/chat.css` 或 `app/*.js`，然后运行 `npm run build:chat`。`app/pages/` 中的三个入口 HTML 是生成文件，不应直接编辑。
 
 时间线泳道与调用链的交互约定见 [Timeline 演示规则](app/TIMELINE_RULES.md)。

@@ -1,7 +1,6 @@
 .msi-desktop-launchers {
   position: absolute;
-  top: 16px;
-  left: 8px;
+  inset: 12px auto auto 12px;
   display: grid;
   grid-auto-rows: 84px;
   gap: 12px;
@@ -19,15 +18,87 @@
   box-sizing: border-box;
   width: 64px;
   min-height: 0;
-  padding: 8px 0 4px;
+  padding: 12px 0 4px;
+  border: 0;
   border-radius: 4px;
   font: 11px/14px 'Segoe UI', 'Microsoft YaHei', sans-serif;
   text-align: center;
   text-decoration: none;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 90%);
   cursor: pointer;
 }
 
+.msi-desktop-launchers > .msi-desktop-shortcut:is(:hover, :focus-visible) {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 28%);
+}
+
+.msi-desktop-launchers .msi-desktop-app-icon {
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 40%));
+}
+
 .msi-desktop-app-label { width: 100%; white-space: pre; }
+
+.msi-desktop[data-desktop-host] {
+  --desktop-note-fill: #fff4bd;
+  --desktop-note-edge: #efcc57;
+}
+
+.msi-desktop-note {
+  position: absolute;
+  inset: 24px 24px auto auto;
+  box-sizing: border-box;
+  width: min(344px, calc(100% - 104px));
+  max-height: calc(100% - 80px);
+  overflow: auto;
+  padding: 16px 20px 20px;
+  border-top: 4px solid var(--desktop-note-edge);
+  border-radius: 4px;
+  background: var(--desktop-note-fill);
+  color: #352b15;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 22%);
+  font: 14px/20px var(--font-sans, 'Segoe UI', 'Microsoft YaHei', sans-serif);
+  transform-origin: top left;
+}
+
+.msi-desktop-note-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 -8px 12px 0;
+}
+
+.msi-desktop-note h2 {
+  margin: 2px 0 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: var(--font-weight-medium, 500);
+}
+
+.msi-desktop-note-minimize {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.msi-desktop-note-minimize:hover { background: rgb(53 43 21 / 10%); }
+.msi-desktop-note-minimize:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.msi-desktop-note-minimize svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+
+.msi-desktop-note ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-inline-start: 20px;
+  list-style: disc;
+}
 
 .msi-desktop-app-icon {
   display: block;
@@ -42,7 +113,17 @@
 [data-desktop-app='agent'] .msi-desktop-app-icon { background-image: url('../src/pic/icon/MindStudio.svg'); }
 [data-desktop-app='insight'] .msi-desktop-app-icon { background-image: url('../src/pic/icon/MSInsight.ico'); }
 
-.msi-taskbar > [data-desktop-app] { box-sizing: border-box; flex: 0 0 40px; padding: 0; }
+.msi-taskbar > :is([data-desktop-app], .msi-desktop-note-task) { box-sizing: border-box; flex: 0 0 40px; padding: 0; }
+.msi-desktop-note-task[hidden] { display: none; }
+.msi-desktop-note-task:focus-visible { outline: 2px solid #7dc5ff; outline-offset: -2px; }
+.msi-desktop-note-task-icon {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border-top: 4px solid var(--desktop-note-edge);
+  border-radius: 4px;
+  background: var(--desktop-note-fill);
+}
 .msi-taskbar .msi-desktop-app-icon { width: 24px; height: 24px; }
 .msi-desktop[data-desktop-host] .msi-taskbar { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; }
 .msi-desktop[data-desktop-host] .msi-taskbar-search { box-sizing: border-box; border: 0; text-align: left; }
@@ -73,9 +154,20 @@
 }
 .msi-taskbar-tray > #presenterToggle:hover { background: rgb(255 255 255 / 13%); }
 
+@media (max-width: 760px) {
+  .msi-desktop[data-desktop-host] .msi-taskbar:has(> .msi-desktop-note-task:not([hidden])) .msi-taskbar-search { display: none; }
+}
+
 @media (max-width: 530px) {
   .msi-desktop[data-desktop-host] .msi-taskbar-search,
   .msi-desktop[data-desktop-host] .msi-taskbar-tray[aria-hidden] { display: none; }
+}
+
+@media (max-width: 440px) {
+  .msi-taskbar:has(> .msi-desktop-note-task:not([hidden])) > :is([data-desktop-app], .msi-desktop-note-task) {
+    flex-basis: 32px;
+    margin-inline: 2px;
+  }
 }
 
 @media (max-width: 380px) {

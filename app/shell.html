@@ -31,6 +31,7 @@
   </script>
   <!-- 公共页面外壳。样式与脚本在 app/ 中；单文件交付版由 npm run build:standalone 生成。 -->
   <link rel="stylesheet" href="../chat.css">
+  <link rel="stylesheet" href="../chat-turn-navigation.css">
   <!-- @overview-only -->
   <link rel="stylesheet" href="../preview-toggle.css">
   <!-- @end-overview-only -->
@@ -38,6 +39,7 @@
   <link rel="stylesheet" href="../../demo/agent-removal.css"><link rel="stylesheet" href="../settings-dialog.css">
   <link rel="stylesheet" href="../settings-skills.css">
   <link rel="stylesheet" href="../code-change.css">
+  <!-- @include timeline-toolbar-styles -->
   <link rel="stylesheet" href="../timeline-swim.css">
   <link rel="stylesheet" href="../desktop.css">
   <link rel="stylesheet" href="../markdown-preview.css">
@@ -316,43 +318,45 @@
         </div>
 
         <div class="wzh-chat-body">
-          <div class="wzh-chat-messages" id="trainChatMessages">
-            <div class="wzh-chat-welcome">
-              <div class="wzh-chat-welcome-hero">
-                <canvas class="wzh-chat-welcome-dots" aria-hidden="true"></canvas>
-                <img class="wzh-chat-welcome-logo" src="../../src/pic/icon/msinsightbotAvatar.png" alt="">
-                <div class="wzh-chat-welcome-text">你好，我是性能分析助手</div>
-              </div>
-              <div class="wzh-chat-guide-list">
-                <button class="wzh-chat-guide-card" type="button" data-scenario="module-statistic-ready" data-prompt="帮我统计拆分模型每一层的耗时，MoE模块每个算子耗时，所有层平均下来MoE模块耗时多少">
-                  <img class="wzh-chat-guide-icon" src="../../src/pic/icon/guidecard1.png" alt="">
-                  <span class="wzh-chat-guide-text">
-                    <span class="wzh-chat-guide-title">内存优化诊断分析</span>
-                    <span class="wzh-chat-guide-sub">
-                      <span class="wzh-chat-guide-tag"><img src="../../src/pic/icon/quote.svg" alt="">Profiling数据</span>
-                      <span class="wzh-chat-guide-desc">智能分析复用策略与分块方案</span>
+          <div class="chat-turn-transcript">
+            <div class="wzh-chat-messages" id="trainChatMessages">
+              <div class="wzh-chat-welcome">
+                <div class="wzh-chat-welcome-hero">
+                  <canvas class="wzh-chat-welcome-dots" aria-hidden="true"></canvas>
+                  <img class="wzh-chat-welcome-logo" src="../../src/pic/icon/msinsightbotAvatar.png" alt="">
+                  <div class="wzh-chat-welcome-text">你好，我是性能分析助手</div>
+                </div>
+                <div class="wzh-chat-guide-list">
+                  <button class="wzh-chat-guide-card" type="button" data-scenario="module-statistic-ready" data-prompt="帮我统计拆分模型每一层的耗时，MoE模块每个算子耗时，所有层平均下来MoE模块耗时多少">
+                    <img class="wzh-chat-guide-icon" src="../../src/pic/icon/guidecard1.png" alt="">
+                    <span class="wzh-chat-guide-text">
+                      <span class="wzh-chat-guide-title">内存优化诊断分析</span>
+                      <span class="wzh-chat-guide-sub">
+                        <span class="wzh-chat-guide-tag"><img src="../../src/pic/icon/quote.svg" alt="">Profiling数据</span>
+                        <span class="wzh-chat-guide-desc">智能分析复用策略与分块方案</span>
+                      </span>
                     </span>
-                  </span>
-                </button>
-                <button class="wzh-chat-guide-card" type="button" data-prompt="快慢卡诊断分析：对比通信/计算差异并帮我定位慢卡">
-                  <img class="wzh-chat-guide-icon" src="../../src/pic/icon/guidecard2.png" alt="">
-                  <span class="wzh-chat-guide-text">
-                    <span class="wzh-chat-guide-title">快慢卡诊断分析</span>
-                    <span class="wzh-chat-guide-sub">
-                      <span class="wzh-chat-guide-tag"><img src="../../src/pic/icon/quote.svg" alt="">快慢卡</span>
-                      <span class="wzh-chat-guide-desc">快速对比通信/计算差异并定位慢卡</span>
+                  </button>
+                  <button class="wzh-chat-guide-card" type="button" data-prompt="快慢卡诊断分析：对比通信/计算差异并帮我定位慢卡">
+                    <img class="wzh-chat-guide-icon" src="../../src/pic/icon/guidecard2.png" alt="">
+                    <span class="wzh-chat-guide-text">
+                      <span class="wzh-chat-guide-title">快慢卡诊断分析</span>
+                      <span class="wzh-chat-guide-sub">
+                        <span class="wzh-chat-guide-tag"><img src="../../src/pic/icon/quote.svg" alt="">快慢卡</span>
+                        <span class="wzh-chat-guide-desc">快速对比通信/计算差异并定位慢卡</span>
+                      </span>
                     </span>
-                  </span>
-                </button>
-                <button class="wzh-chat-guide-card" type="button" data-scenario="knowledge" data-prompt="帮我统计拆分模型每一层的耗时，MoE模块每个算子耗时，所有层平均下来MoE模块耗时多少">
-                  <img class="wzh-chat-guide-icon" src="../../src/pic/icon/guidecard3.png" alt="">
-                  <span class="wzh-chat-guide-text">
-                    <span class="wzh-chat-guide-title">咨询领域知识，增强RAG的对话</span>
-                    <span class="wzh-chat-guide-sub">
-                      <span class="wzh-chat-guide-desc">输入问题，检索知识库并生成排查步骤</span>
+                  </button>
+                  <button class="wzh-chat-guide-card" type="button" data-scenario="knowledge" data-prompt="帮我统计拆分模型每一层的耗时，MoE模块每个算子耗时，所有层平均下来MoE模块耗时多少">
+                    <img class="wzh-chat-guide-icon" src="../../src/pic/icon/guidecard3.png" alt="">
+                    <span class="wzh-chat-guide-text">
+                      <span class="wzh-chat-guide-title">咨询领域知识，增强RAG的对话</span>
+                      <span class="wzh-chat-guide-sub">
+                        <span class="wzh-chat-guide-desc">输入问题，检索知识库并生成排查步骤</span>
+                      </span>
                     </span>
-                  </span>
-                </button>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -821,6 +825,7 @@
   <script defer src="../demo-screenshot.js"></script>
   <script defer src="../code-change.js"></script>
   <script defer src="../profiler-topology.js"></script>
+  <script defer src="../chat-turn-navigation.js"></script>
   <script defer src="../assistant.js"></script>
   <script defer src="../markdown-editor.js"></script>
   <script defer src="../tuning-document.js"></script>

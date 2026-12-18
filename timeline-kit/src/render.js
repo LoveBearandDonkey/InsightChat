@@ -10,8 +10,10 @@ export function mountTimeline(container, {
     let isDark = dark;
     let events;
     let stopRankExpansion;
-    let stopKeepingBottomPanelClosed;
+    let stopPreservingBottomPanel;
     let stopCenteringLocation;
+    let stopDecoratingPanels;
+    let zoomObserver;
     const interactionEvents = ['pointerdown', 'click', 'wheel', 'keydown'];
 
     function onFrameInput(event) {
@@ -21,27 +23,27 @@ export function mountTimeline(container, {
     }
 
     function releaseBottomPanelGuard() {
-        stopKeepingBottomPanelClosed?.();
-        stopKeepingBottomPanelClosed = undefined;
+        stopPreservingBottomPanel?.();
+        stopPreservingBottomPanel = undefined;
     }
 
-    function preserveCollapsedBottomPanel() {
-        if (stopKeepingBottomPanelClosed) return;
+    function preserveBottomPanel() {
+        if (stopPreservingBottomPanel) return;
         const drawer = frame.contentDocument?.querySelector('.bottomPanelContainer')?.closest('.dragContainer');
         const panel = drawer?.parentElement;
-        if (drawer?.getAttribute('aria-disabled') !== 'true' || !panel) return;
+        if (!panel) return;
 
-        // Hold the collapsed height until the native toggle can close its first-selection popup.
+        // Native location may toggle the details panel as it selects an event.
+        const collapsed = drawer.getAttribute('aria-disabled') === 'true';
         const previousMaxHeight = panel.style.maxHeight;
-        panel.style.maxHeight = `${panel.clientHeight}px`;
+        if (collapsed) panel.style.maxHeight = `${panel.clientHeight}px`;
         const observer = new MutationObserver(() => {
-            if (drawer.getAttribute('aria-disabled') !== 'false') return;
+            if ((drawer.getAttribute('aria-disabled') === 'true') === collapsed) return;
             releaseBottomPanelGuard();
-            const toggle = panel.querySelector(':scope > [data-testid="drawer-btn"], :scope > .buttonShow [data-testid="drawer-btn"]');
-            toggle?.dispatchEvent(new frame.contentWindow.MouseEvent('click', { bubbles: true }));
+            toggleNativeDetails(panel);
         });
         observer.observe(drawer, { attributes: true, attributeFilter: ['aria-disabled'] });
-        stopKeepingBottomPanelClosed = () => {
+        stopPreservingBottomPanel = () => {
             observer.disconnect();
             panel.style.maxHeight = previousMaxHeight;
         };
@@ -60,6 +62,91 @@ export function mountTimeline(container, {
     function setTheme(nextDark) {
         isDark = nextDark;
         send('setTheme', { isDark });
+    }
+
+    function activateTool(name) {
+        const control = frame.contentDocument?.querySelector(`[data-testid="${name}"]`);
+        control?.dispatchEvent(new frame.contentWindow.MouseEvent('click', { bubbles: true }));
+    }
+
+    function watchZoom(update) {
+        const doc = frame.contentDocument;
+        function bindZoom() {
+            const zoom = doc.querySelector('[data-testid="tool-zoom-in"]')?.parentElement?.parentElement;
+            if (!zoom?.querySelector('span')) return;
+            const updateValue = () => update(zoom.querySelector('span')?.textContent ?? '');
+            zoomObserver.disconnect();
+            zoomObserver = new MutationObserver(updateValue);
+            zoomObserver.observe(zoom, { childList: true, characterData: true, subtree: true });
+            zoom.style.display = 'none';
+            const searchButton = doc.querySelector('[data-testid="tool-search"]');
+            if (searchButton) {
+                // Keep an anchor for the native search popover without adding another tab stop.
+                searchButton.style.position = 'absolute';
+                searchButton.style.visibility = 'hidden';
+            }
+            updateValue();
+        }
+        zoomObserver = new MutationObserver(bindZoom);
+        zoomObserver.observe(doc.body, { childList: true, subtree: true });
+        bindZoom();
+    }
+
+    async function findByName(name) {
+        const doc = frame.contentDocument;
+        const view = frame.contentWindow;
+        const findInput = () => doc.querySelector('.insight-category-search-overlay:not(.ant-tooltip-hidden) input.ant-input');
+        if (!findInput()) activateTool('tool-search');
+        const input = findInput() ?? await new Promise(resolve => {
+            const observer = new MutationObserver(() => {
+                const node = findInput();
+                if (!node) return;
+                clearTimeout(timeout);
+                observer.disconnect();
+                resolve(node);
+            });
+            const timeout = setTimeout(() => {
+                observer.disconnect();
+                resolve(null);
+            }, 1500);
+            observer.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+        });
+        if (!input) return false;
+        const setValue = Object.getOwnPropertyDescriptor(view.HTMLInputElement.prototype, 'value').set;
+        setValue.call(input, name);
+        input.dispatchEvent(new view.Event('input', { bubbles: true }));
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        input.dispatchEvent(new view.KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, bubbles: true }));
+        return true;
+    }
+
+    function watchSwimlaneOutline(update) {
+        const doc = frame.contentDocument;
+        let chart;
+        const measure = () => {
+            if (!chart) return;
+            const rect = chart.getBoundingClientRect();
+            const viewport = frame.getBoundingClientRect();
+            const edges = [rect.top, viewport.width - rect.right, viewport.height - rect.bottom, rect.left];
+            const { borderRadius, borderTopWidth } = doc.defaultView.getComputedStyle(chart);
+            update({ inset: edges.map(edge => `${edge}px`).join(' '), borderRadius, borderTopWidth });
+        };
+        const observer = new ResizeObserver(measure);
+        const waitForChart = new MutationObserver(observeChart);
+        function observeChart() {
+            chart = doc.querySelector('[data-kit-panels] > .topC');
+            if (!chart) return;
+            waitForChart.disconnect();
+            observer.observe(chart);
+            measure();
+        }
+        observer.observe(frame);
+        waitForChart.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-kit-panels'] });
+        observeChart();
+        return () => {
+            waitForChart.disconnect();
+            observer.disconnect();
+        };
     }
 
     async function query(module, args, signal) {
@@ -114,12 +201,7 @@ export function mountTimeline(container, {
     const initialRanks = new Set();
     const ready = new Promise(resolve => frame.addEventListener('load', resolve, { once: true })).then(() => {
         const frameDocument = frame.contentDocument;
-        if (frameDocument) {
-            // Matching the host's color scheme keeps the iframe's transparent margins visible over its background.
-            const style = frameDocument.createElement('style');
-            style.textContent = 'html:has(> body.theme_dark) { color-scheme: dark; }';
-            frameDocument.head.append(style);
-        }
+        if (frameDocument) stopDecoratingPanels = decorateNativePanels(frameDocument, container);
         frameDocument?.addEventListener('scroll', onFrameScroll, { capture: true, passive: true });
         for (const type of interactionEvents) {
             frameDocument?.addEventListener(type, onFrameInput, { capture: true, passive: true });
@@ -272,13 +354,15 @@ export function mountTimeline(container, {
     function showLocation(location, canCenter) {
         pendingRanks.clear();
         stopRankExpansion?.();
-        preserveCollapsedBottomPanel();
+        preserveBottomPanel();
         stopCenteringLocation?.();
         send('locateUnit', location.target);
         stopCenteringLocation = centerLocatedOperator(frame, location.target, canCenter);
     }
 
     function dispose() {
+        zoomObserver?.disconnect();
+        stopDecoratingPanels?.();
         stopRankExpansion?.();
         stopCenteringLocation?.();
         releaseBottomPanelGuard();
@@ -288,7 +372,153 @@ export function mountTimeline(container, {
         window.removeEventListener('message', onMessage);
         frame.remove();
     }
-    return { ready, dispose, prepareLocation, showLocation, setTheme };
+    return { ready, dispose, prepareLocation, showLocation, setTheme, activateTool, watchZoom, watchSwimlaneOutline, findByName };
+}
+
+function toggleNativeDetails(split) {
+    const native = split.querySelector(':scope > [data-testid="drawer-btn"], :scope > .buttonShow [data-testid="drawer-btn"]');
+    native?.dispatchEvent(new split.ownerDocument.defaultView.MouseEvent('click', { bubbles: true }));
+}
+
+function decorateNativePanels(doc, container) {
+    const style = doc.createElement('style');
+    style.textContent = `
+        html:has(> body.theme_dark) { color-scheme: dark; }
+
+        [data-kit-panels] {
+          box-sizing: border-box;
+          padding: 4px 16px 12px;
+        }
+
+        [data-kit-panels] > .topC,
+        [data-kit-panels] > .bottomC > .dragContainer {
+          box-sizing: border-box;
+          overflow: hidden;
+          border: 1px solid var(--kit-panel-border);
+          border-radius: 8px;
+          background: var(--kit-panel-background);
+        }
+
+        [data-kit-panels] > .topC { min-height: 0; padding: 0 !important; }
+        /* The native renderer sets its own dark surfaces inside the bordered panels. */
+        body.theme_dark [data-kit-panels] > .topC :is(
+          #main-container, .timeStamp, #main-container > .gap, #main-container > .gap > .bottomC,
+          .unit:not(.unit-selected) > .unit-info
+        ),
+        body.theme_dark [data-kit-panels] .bottomPanelContainer :is(
+          .ant-tabs-content-holder, .ant-tabs-content, .ant-tabs-tabpane,
+          .ant-tabs-tabpane > div, .ant-tabs-tabpane > div > div, .ant-tabs-tabpane .bottomC,
+          .ant-card, .ant-card-head, .ant-card-head-wrapper, .ant-card-head-title, .ant-card-body
+        ) {
+          background-color: var(--kit-panel-background);
+        }
+        [data-kit-panels] > .bottomC {
+          margin-top: 12px;
+          max-height: min(52dvh, 332px);
+        }
+        [data-kit-panels] > .bottomC > .buttonShow,
+        [data-kit-panels] > .bottomC > .splitLine[aria-disabled="true"] { display: none; }
+        [data-kit-panels] > .bottomC > .splitLine {
+          top: -12px;
+          height: 12px;
+          border: 0;
+          background: transparent;
+        }
+        [data-kit-panels] .bottomPanelContainer > .ant-tabs > .ant-tabs-nav { padding: 0 8px 0 16px; }
+
+        .kit-details-toggle {
+          display: inline-grid;
+          flex: 0 0 28px;
+          place-items: center;
+          align-self: center;
+          width: 28px;
+          height: 28px;
+          padding: 0;
+          border: 0;
+          border-radius: 4px;
+          background: transparent;
+          color: var(--kit-panel-foreground);
+          cursor: pointer;
+        }
+        .kit-details-toggle:hover { background: var(--kit-panel-hover); }
+        .kit-details-toggle:focus-visible { outline: 2px solid var(--kit-panel-focus); outline-offset: -2px; }
+        .kit-details-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+        .kit-details-toggle[aria-expanded="true"] .kit-expand-icon,
+        .kit-details-toggle[aria-expanded="false"] .kit-collapse-icon { display: none; }
+    `;
+    doc.head.append(style);
+
+    const colors = {
+        '--kit-panel-border': '--divider-strong',
+        '--kit-panel-background': '--surface-1',
+        '--kit-panel-foreground': '--foreground-secondary',
+        '--kit-panel-hover': '--brand-fill',
+        '--kit-panel-focus': '--brand-blue',
+    };
+    const syncColors = () => {
+        const computed = getComputedStyle(container);
+        for (const [name, token] of Object.entries(colors)) {
+            doc.documentElement.style.setProperty(name, computed.getPropertyValue(token));
+        }
+    };
+    syncColors();
+    const themeObserver = new MutationObserver(syncColors);
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-ms-theme'] });
+
+    let drawerObserver;
+    let lifetime;
+    const mounted = new MutationObserver(setup);
+    mounted.observe(doc.body, { childList: true, subtree: true });
+    setup();
+    function setup() {
+        const details = doc.querySelector('.bottomC > .dragContainer > .bottomPanelContainer');
+        const tabBar = details?.querySelector(':scope > .ant-tabs > .ant-tabs-nav');
+        if (!tabBar) return;
+        mounted.disconnect();
+        lifetime = new AbortController();
+        const { signal } = lifetime;
+        const drawer = details.parentElement;
+        const split = drawer.parentElement;
+        split.parentElement.dataset.kitPanels = '';
+        details.id ||= 'kit-native-details';
+        const button = doc.createElement('button');
+        button.type = 'button';
+        button.className = 'kit-details-toggle';
+        button.setAttribute('aria-controls', details.id);
+        button.innerHTML = '<svg class="kit-expand-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 10 5-5 5 5"/></svg>' +
+            '<svg class="kit-collapse-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg>';
+        tabBar.append(button);
+
+        const isCollapsed = () => drawer.getAttribute('aria-disabled') === 'true';
+        const syncButton = () => {
+            button.title = isCollapsed() ? '展开详情栏' : '收起详情栏';
+            button.setAttribute('aria-label', button.title);
+            button.setAttribute('aria-expanded', String(!isCollapsed()));
+        };
+        const toggle = () => toggleNativeDetails(split);
+        const openOnTab = event => {
+            const popup = tabBar.querySelector('.ant-tabs-nav-more')?.getAttribute('aria-controls');
+            const tab = tabBar.contains(event.target) && event.target.closest('[role="tab"]');
+            const overflowTab = popup && doc.getElementById(popup)?.contains(event.target) &&
+                event.target.closest('[role="option"], [role="menuitem"]');
+            if ((tab || overflowTab) && isCollapsed()) queueMicrotask(() => { if (isCollapsed()) toggle(); });
+        };
+        button.addEventListener('click', toggle, { signal });
+        doc.addEventListener('click', openOnTab, { capture: true, signal });
+        doc.addEventListener('keydown', event => {
+            if (!event.repeat && (event.key === 'Enter' || event.key === ' ')) openOnTab(event);
+        }, { capture: true, signal });
+        drawerObserver = new MutationObserver(syncButton);
+        drawerObserver.observe(drawer, { attributes: true, attributeFilter: ['aria-disabled'] });
+        syncButton();
+    }
+
+    return () => {
+        lifetime?.abort();
+        drawerObserver?.disconnect();
+        themeObserver.disconnect();
+        mounted.disconnect();
+    };
 }
 
 function centerLocatedOperator(frame, target, canCenter) {

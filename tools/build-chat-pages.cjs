@@ -8,6 +8,7 @@ const esbuild = require('esbuild');
 const root = path.resolve(__dirname, '..');
 const app = path.join(root, 'app');
 const pages = path.join(app, 'pages');
+const livePreviewPort = JSON.parse(fs.readFileSync(path.join(root, '.vscode/settings.json'), 'utf8'))['liveServer.settings.port'];
 const entries = { 'chat.html': 'overview', 'timeline.html': 'timeline', 'compare.html': 'compare' };
 const titles = { overview: '智能对话 · 空白工作台', timeline: '时间线 · 智能对话工作台', compare: '任务对比 · 智能对话工作台' };
 
@@ -21,6 +22,12 @@ function renderPage(view) {
   html = html.replace('<title>智能对话 · 空白工作台</title>', '<title>' + titles[view] + '</title>');
   html = html.replace(/<!-- @include pages\/([\w-]+\.html) -->/g, (_, file) =>
     fs.readFileSync(path.join(pages, file), 'utf8').trimEnd());
+  const kit = fs.readFileSync(path.join(root, 'timeline-kit/index.html'), 'utf8');
+  const toolbarStyles = kit.match(/<style id="timeline-toolbar-styles">[\s\S]*?<\/style>/)?.[0];
+  const toolbarControls = kit.match(/<!-- @timeline-toolbar-controls:start -->\s*([\s\S]*?)\s*<!-- @timeline-toolbar-controls:end -->/)?.[1];
+  if (!toolbarStyles || !toolbarControls) throw new Error('Timeline Kit toolbar styles or controls are missing');
+  html = html.replace('<!-- @include timeline-toolbar-styles -->', () => toolbarStyles);
+  html = html.replace('<!-- @include timeline-toolbar-controls -->', () => toolbarControls);
   // 概览页已有两处专属外观；生成时保留它们，其余结构仍共用 shell 和视图片段。
   const overview = view === 'overview';
   html = html.replace(/^[ \t]*<!-- @overview-only -->\r?\n([\s\S]*?)^[ \t]*<!-- @end-overview-only -->\r?\n/gm,
@@ -34,6 +41,7 @@ function renderPage(view) {
       : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.5"></rect><path d="M14 4h7v16h-7z"></path><path d="M14 9h7M14 15h7"></path></svg>',
     __CODE_DIR_LABEL__: overview ? '项目' : '代码',
     __CODE_DIR_ACTION__: overview ? '绑定本地项目' : '代码目录',
+    __LIVE_PREVIEW_PORT__: String(livePreviewPort),
     // Embed masks so they also render when the generated page is opened via file://.
     __FOLDER_LINE_SVG__: fs.readFileSync(path.join(root, 'src/pic/icon/folder-line.svg')).toString('base64'),
     __ADDFILE_SVG__: fs.readFileSync(path.join(root, 'src/pic/icon/addfile.svg')).toString('base64'),

@@ -6,6 +6,17 @@
 (function () {
   'use strict';
 
+  const workbenchSource = document.currentScript?.src;
+  const filePreview = location.protocol === 'file:';
+  const livePreviewPort = document.getElementById('msiTimelineKitFrame')?.dataset.livePreviewPort;
+  let timelineKitUrl;
+  let timelineKitLoadFailed = false;
+  if (workbenchSource && /^https?:$/.test(location.protocol)) {
+    timelineKitUrl = new URL('../timeline-kit/index.html?embed=1', workbenchSource);
+  } else if (workbenchSource && filePreview && /^\d+$/.test(livePreviewPort)) {
+    timelineKitUrl = new URL('/timeline-kit/index.html?embed=1&fileHost=1', `http://127.0.0.1:${livePreviewPort}`);
+  }
+
   /* ══ 1. 性能任务目录:data 下的任务 → 各任务的 rank 目录 ════════════ */
   const RANK_FILES = [
     'trace_view.json',            // Timeline 主件,Text 模式必出
@@ -572,6 +583,7 @@
         renderTree();
         renderContentTitle();
         document.getElementById('contentCard')?.classList.add('has-no-tasks');
+        syncTimelineKit();
       }
     } else {
       renderTree();
@@ -610,7 +622,6 @@
         return '<button class="msi-title-picker-option' + (current ? ' is-current' : '') + '" type="button"' +
           ' role="option" aria-selected="' + (current ? 'true' : 'false') + '" data-title-task="' + taskIndex + '">' +
           '<span class="msi-title-picker-option-name">' + esc(task.name) + '</span>' +
-          (current ? '<span class="msi-title-picker-option-check" aria-hidden="true">✓</span>' : '') +
         '</button>';
       }).join('');
       title.innerHTML = '<button class="msi-title-picker-toggle" type="button" aria-haspopup="listbox" aria-expanded="false">' +
@@ -699,6 +710,7 @@
     if (heading) heading.hidden = !active;
     renderTree(oldPositions);
     renderContentTitle();
+    syncTimelineKit();
     refreshCompareSwimlanes();
     if (active) setSelectionPanelCollapsed(true);
     syncSmartCompareButton();
@@ -890,6 +902,10 @@
     renderTree();
     renderContentTitle();
     syncOverviewTabAvailability();
+    if (!compareMode && selected.task.name === 'level2' && document.getElementById('msiTimelinePanel')?.hidden) {
+      activateAnalysisTab('timeline');
+    }
+    syncTimelineKit();
     window.MSI_ANCHOR_NAME = selected.task.name;
     window.dispatchEvent(new CustomEvent('msi:task-selected', { detail: { taskName: selected.task.name } }));
     selectedTraceTaskId = null;
@@ -3540,6 +3556,51 @@
     });
   }
 
+  function syncTimelineKit() {
+    const frame = document.getElementById('msiTimelineKitFrame');
+    if (!frame || !timelineKitUrl) return false;
+    const panel = frame.parentElement;
+    const error = document.getElementById('msiTimelineKitError');
+    const active = !compareMode && selected.task.name === 'level2' &&
+      !deletedTasks.has(PROF_TASKS.indexOf(selected.task));
+    panel.classList.toggle('has-timeline-kit', active);
+    frame.hidden = !active || timelineKitLoadFailed;
+    if (error) error.hidden = !active || !timelineKitLoadFailed;
+    if (active && !panel.hidden && !frame.hasAttribute('src')) {
+      let timeout;
+      const syncTheme = () => frame.contentWindow?.postMessage({
+        type: 'msi-timeline-kit-theme', theme: document.documentElement.dataset.themeId,
+      }, timelineKitUrl.origin);
+      const loadFrame = () => {
+        timelineKitLoadFailed = false;
+        frame.hidden = false;
+        if (error) error.hidden = true;
+        clearTimeout(timeout);
+        timeout = setTimeout(() => {
+          timelineKitLoadFailed = true;
+          syncTimelineKit();
+        }, 12000);
+        timelineKitUrl.searchParams.set('theme', document.documentElement.dataset.themeId);
+        frame.src = timelineKitUrl.href;
+      };
+      window.addEventListener('message', (event) => {
+        if (event.source !== frame.contentWindow || event.origin !== timelineKitUrl.origin ||
+            event.data?.type !== 'msi-timeline-kit-ready') return;
+        clearTimeout(timeout);
+        timelineKitLoadFailed = false;
+        syncTimelineKit();
+        syncTheme();
+      });
+      new MutationObserver(syncTheme).observe(document.documentElement, {
+        attributes: true, attributeFilter: ['data-theme-id'],
+      });
+      if (error && filePreview) error.querySelector('p').textContent = '时间线回放加载失败。请启动此工作区的 Live Server 后重试。';
+      error?.querySelector('button').addEventListener('click', loadFrame);
+      loadFrame();
+    }
+    return active;
+  }
+
   function activateAnalysisTab(name) {
     if (!['overview', 'timeline', 'memory', 'operator', 'tuning-document'].includes(name)) return false;
     if (name === 'overview' && (compareMode || selected.task.name !== 'profile_dir')) return false;
@@ -3564,7 +3625,7 @@
       const detail = document.getElementById('msiOvIssueDetail');
       if (detail) detail.textContent = error.message;
     });
-    if (name === 'timeline') requestAnimationFrame(() => {
+    if (name === 'timeline' && !syncTimelineKit()) requestAnimationFrame(() => {
       renderRuler();
       if (selectedTraceTaskId) drawTraceTaskLinks();
       else drawPreviewTaskLinks();

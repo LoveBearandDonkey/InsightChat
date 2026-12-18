@@ -37,7 +37,7 @@
   const ideWebviewHost = webviews.parentElement;
   const webviewTheme = window.MS_WEBVIEW_THEME;
   let renderedTab, lastWebview, agentHost=false, agentThemeId=null;
-  const isWebview = tab => presetWebviews.has(tab) || ['@task','@fsdp','@inference',repairReviewTab,'@s1'].includes(tab) || tab.startsWith('@mindspeed/');
+  const isWebview = tab => presetWebviews.has(tab) || constraintViews.has(tab) || ['@task','@fsdp','@inference',repairReviewTab,'@s1'].includes(tab) || tab.startsWith('@mindspeed/');
   const visibleWebview = () => isWebview(active) ? active : agentHost ? lastWebview : '';
   const mindspeedRepairText = '请按 MindSpeed 工作台的方案修复演示代码，更新相关配置，并展示本次修改的 Diff。';
   const repairReply = '<p>已按方案修复演示代码。<br>本次文件改动已汇总，可打开卡片查看逐行差异。<br>目标环境复验待执行。</p>';
@@ -45,6 +45,9 @@
   const online = window.MS_ONLINE_WEBVIEWS;
   const localStrategyMap = 'vendor/fsdp-strategy-map/index.html';
   const constraintHistory = window.MS_CONSTRAINT_HISTORY;
+  const constraintViews = new Map((constraintHistory?.rounds||[]).map(({id,label})=>[
+    '@constraint/'+id,{url:constraintHistory.url+'?case='+encodeURIComponent(id),title:label+' · 配置约束'},
+  ]));
   const capacityRound = constraintHistory?.rounds.find(round=>round.id==='capacity');
   const capacitySuggestion = {action:'constraint-capacity', glyph:'dashboard', label:'训练配置容量预估'};
   const chatSuggestions = [
@@ -84,6 +87,7 @@
   }
   function label(path) {
     if(presetWebviews.has(path))return presetWebviews.get(path).title;
+    if(constraintViews.has(path))return constraintViews.get(path).title;
     return path===repairReviewTab?'代码变更':path.startsWith('@mindspeed/')?'MindSpeed · 配置校验':path==='@fsdp'?fsdp.title:path==='@inference'?inference.title:path==='@task'?'MindStudio · 配置任务':path==='@s1'?'64 → 32 卡 · 配置证据':path==='@diff'?'model.yaml (缩卡候选)':path==='@settings'?'设置':path==='@story'?story.id+' · '+story.short:path.split('/').pop();
   }
   function renderTabs() {
@@ -286,14 +290,14 @@
     const cards=chatSuggestions.map(({action,glyph,label})=>`<button type="button" class="suggestion" data-action="${action}">${icon(glyph)}<span>${label}</span>${icon('arrow-right')}</button>`).join('');
     return `<div class="welcome ide-chat-only"><div class="welcome-mark">${icon('copilot-large')}</div><h2>使用 Agent 构建</h2><p>从代码到运行，描述你要完成的任务。Agent 可以使用工作区中的文件和工具。</p><div class="chat-suggestions">${cards}</div><p class="shortcut-note">添加文件上下文 <kbd>Ctrl</kbd> + <kbd>#</kbd></p></div>`+agentChat.welcome(chatSuggestions);
   }
-  function chatTopic(){
+  function chatTopic(fallback='聊天'){
     if(chatTitles.has(chatSessionId))return chatTitles.get(chatSessionId);
     if(messages[0]?.historyTitle)return messages[0].historyTitle;
     const question=messages.find(m=>m.role==='user');
-    if(!question)return '聊天';
+    if(!question)return fallback;
     const content=document.createElement('div');content.innerHTML=question.html;
     const text=content.textContent.replace(/\s+/g,' ').trim();
-    return text.length>24?text.slice(0,24)+'…':text||'聊天';
+    return text.length>24?text.slice(0,24)+'…':text||fallback;
   }
   const chatMessages=$('chatMessages');
   const ideChatHost=chatMessages.parentElement;
@@ -355,7 +359,7 @@
   }
   function fillChat(text, start = text.length) {
     setChatDraft(text);
-    const input=$(agentHost && !$('agentGui').hidden?'agentChatInput':'chatInput');
+    const input=$(agentHost && !$('agentConversation').hidden?'agentChatInput':'chatInput');
     input.focus();
     input.setSelectionRange(start, start);
     if (!start) input.scrollTop = 0;
@@ -396,6 +400,15 @@
     container.append(view);
     if (tab==='@task') return renderTaskWebview(view);
     if (tab==='@s1') {view.innerHTML=S1.render(storyState());return;}
+    if(constraintViews.has(tab)){
+      const {url,title}=constraintViews.get(tab);
+      setInteractiveWebviewAddress(view,url);
+      view.innerHTML=`<iframe class="mindspeed-webview" title="${esc(title)}" src="${esc(url)}" sandbox="allow-scripts allow-same-origin"></iframe>`;
+      const embedded=view.querySelector('iframe');
+      webviewTheme.register(embedded,'constraint');
+      trackWebviewLocation(embedded,view);
+      return;
+    }
     if (tab.startsWith('@mindspeed/')) {
       const id=tab.slice('@mindspeed/'.length);
       const url=mindspeedViews.get(id)||'/demo/mindspeed/workbench.html#handoff='+encodeURIComponent(id);
@@ -524,6 +537,7 @@
         const pinned=chatBottomGap()<24;
         $('demoPendingReply').querySelector('.value').innerHTML=draft.html;
         if (pinned) scrollChatToBottom();
+        if (agentHost) document.dispatchEvent(new CustomEvent('msdemo:reply-progress',{detail:draft.html}));
         timer=setTimeout(type,26);
         return;
       }
@@ -957,7 +971,7 @@
     const standalone=esc(constraintHistory.url+'?'+query);
     const embedded=esc(constraintHistory.url+'?embed=inline&'+query);
     const label=esc(round.label);
-    return {html:`<details class="constraint-tool-call" open><summary>${icon('chevron-right')}${icon('tools')}${constraintToolLabel(round)}</summary><section class="constraint-inline-card" data-theme="dark" aria-label="${label} MCP 卡片"><header class="constraint-inline-heading"><span>${label}</span><a href="${standalone}" target="_blank" rel="noopener">独立打开 ↗</a></header><iframe data-constraint-case="${esc(round.id)}" title="${label}交互卡片" src="${embedded}"></iframe></section></details><p class="constraint-answer" data-constraint-answer="${esc(round.id)}" hidden></p>`};
+    return {html:`<details class="constraint-tool-call" open><summary>${icon('chevron-right')}${icon('tools')}${constraintToolLabel(round)}</summary><section class="constraint-inline-card" data-theme="dark" aria-label="${label} MCP 卡片"><header class="constraint-inline-heading"><span>${label}</span><a href="${standalone}" data-constraint-preview="${esc(round.id)}" target="_blank" rel="noopener">独立打开 ↗</a></header><iframe data-constraint-case="${esc(round.id)}" title="${label}交互卡片" src="${embedded}"></iframe></section></details><p class="constraint-answer" data-constraint-answer="${esc(round.id)}" hidden></p>`};
   }
   const builtInHistory=[
     ...demoHistories.map(({id,title,question,answer})=>({id,title,transcript:()=>[
@@ -1042,7 +1056,12 @@
     setAgentHost,webviewState,renderWebviewAddress,openWebview:openDemoWebview,closeWebview:closeTab,reloadWebview,
     setAgentTheme:value=>{agentThemeId=value;syncWebviewTheme();},
     chatHistory:chatHistoryEntries,selectChatHistory,
-    chatState:()=>({id:chatSessionId,title:chatTopic(),messages,busy,context,taskId:storyState().taskId}),
+    chatState:()=>({
+      id:chatSessionId,title:chatTopic('新建对话'),messages,busy,context,taskId:storyState().taskId,
+      draft:pendingReply?.thread===messages?{
+        html:pendingReply.html,phase:pendingReply.thinking?'waiting':pendingReply.toolLoading?'tool':'output',
+      }:null,
+    }),
     composerState:()=>({draft:$('chatInput').value,busy,context,mode:chatMode}),
     setChatDraft,setContext,chooseContext,chooseChatMode,
     renameChat:title=>{chatTitles.set(chatSessionId,title);$('chatTitle').textContent=title;$('chatTitle').title=title;document.dispatchEvent(new Event('msdemo:chat-changed'));},

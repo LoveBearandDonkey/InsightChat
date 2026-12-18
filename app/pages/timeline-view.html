@@ -1,24 +1,5 @@
 <div class="msi-analysis-stage msi-timeline-panel" id="msiTimelinePanel" role="tabpanel" aria-label="时间线" hidden>
-            <div class="msi-toolbar">
-              <button class="msi-tb-btn" type="button">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"></path></svg>
-                <span>Timeline View</span>
-                <svg class="msi-tb-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-              </button>
-              <div class="msi-tb-zoom" role="group" aria-label="时间轴缩放">
-                <button class="msi-tb-zoom-btn" type="button" id="msiZoomOut" aria-label="缩小时间轴">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg>
-                </button>
-                <span class="msi-tb-zoom-val" id="msiZoomVal" aria-live="polite">1.2s</span>
-                <button class="msi-tb-zoom-btn" type="button" id="msiZoomIn" aria-label="放大时间轴">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-                </button>
-              </div>
-              <label class="msi-tb-search">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4-4"></path></svg>
-                <input type="search" placeholder="搜索" aria-label="搜索">
-              </label>
-            </div>
+            <!-- @include timeline-toolbar-controls -->
 
             <div class="msi-timeline-swims" id="msiTimelineSwims">
               <div class="msi-swim" id="msiSwim">
@@ -164,4 +145,9 @@
               </div>
             </footer>
 
+            <iframe class="msi-timeline-kit-frame" id="msiTimelineKitFrame" title="四卡训练时间线与智能诊断" data-live-preview-port="__LIVE_PREVIEW_PORT__" hidden></iframe>
+            <div class="msi-timeline-kit-error" id="msiTimelineKitError" hidden>
+              <p role="status">时间线回放加载失败。</p>
+              <button class="msi-tb-btn" type="button">重试</button>
+            </div>
             </div>

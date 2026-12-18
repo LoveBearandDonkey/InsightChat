@@ -31,11 +31,77 @@
   </script>
   <!-- 公共页面外壳。样式与脚本在 app/ 中；单文件交付版由 npm run build:standalone 生成。 -->
   <link rel="stylesheet" href="../chat.css">
+  <link rel="stylesheet" href="../chat-turn-navigation.css">
   <link rel="stylesheet" href="../preview-toggle.css">
   <link rel="stylesheet" href="../msds-scrollbar.css">
   <link rel="stylesheet" href="../../demo/agent-removal.css"><link rel="stylesheet" href="../settings-dialog.css">
   <link rel="stylesheet" href="../settings-skills.css">
   <link rel="stylesheet" href="../code-change.css">
+  <style id="timeline-toolbar-styles">
+    :root { --timeline-toolbar-block-padding: 12px; }
+    .msi-toolbar {
+      flex: 0 0 auto;
+      display: flex; align-items: center; gap: 8px;
+      padding: var(--timeline-toolbar-block-padding) 16px;
+    }
+    .msi-tb-btn {
+      height: 32px;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 0 12px;
+      border: 1px solid var(--divider-strong); border-radius: var(--radius-md, var(--button-radius, 8px));
+      background: var(--surface-1);
+      color: var(--foreground);
+      font-size: 13px; cursor: pointer; white-space: nowrap;
+    }
+    :is(.msi-tb-btn, .msi-tb-zoom):is(:hover, :focus-visible, :focus-within, .is-active, .is-selected, [aria-pressed="true"], [aria-expanded="true"]):not(:disabled) {
+      border-color: var(--brand-blue);
+      color: var(--brand-blue);
+    }
+    .msi-tb-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .msi-tb-caret { width: 13px !important; height: 13px !important; opacity: .7; }
+    /* 时间轴缩放:左减右加,中间是当前时间窗长度 */
+    .msi-tb-zoom {
+      height: 32px;
+      display: inline-flex; align-items: center;
+      border: 1px solid var(--divider-strong); border-radius: var(--radius-md, var(--button-radius, 8px));
+      background: var(--surface-1);
+      overflow: hidden;
+    }
+    .msi-tb-zoom-btn {
+      width: 30px; height: 100%;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 0; background: transparent;
+      color: var(--foreground); cursor: pointer;
+    }
+    .msi-tb-zoom-btn:disabled { color: var(--foreground-muted); opacity: .45; cursor: default; background: transparent; }
+    .msi-tb-zoom-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+    .msi-tb-zoom-val {
+      min-width: 46px;
+      padding: 0 2px;
+      align-self: stretch;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--foreground); font-size: 13px; font-variant-numeric: tabular-nums;
+    }
+    .msi-tb-zoom:is(:hover, :focus-within) :is(.msi-tb-zoom-btn:not(:disabled), .msi-tb-zoom-val) { color: var(--brand-blue); }
+    .msi-tb-search {
+      flex: 1 1 auto;
+      min-width: 120px;
+      height: 32px;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 0 12px;
+      border: 1px solid var(--border-line, var(--divider-strong)); border-radius: var(--radius-md, var(--button-radius, 8px));
+      background: var(--surface-1);
+    }
+    .msi-tb-search svg { width: 15px; height: 15px; flex-shrink: 0; fill: none; stroke: var(--foreground-muted); stroke-width: 1.8; stroke-linecap: round; }
+    .msi-tb-search:focus-within { border-color: var(--brand-blue); }
+    .msi-tb-search input {
+      flex: 1 1 auto; min-width: 0;
+      border: 0; outline: 0; background: transparent;
+      color: var(--foreground); font: inherit; font-size: 13px;
+    }
+    .msi-tb-search input::placeholder { color: var(--foreground-placeholder); }
+    .msi-tb-search input::-webkit-search-cancel-button { display: none; }
+  </style>
   <link rel="stylesheet" href="../timeline-swim.css">
   <link rel="stylesheet" href="../desktop.css">
   <link rel="stylesheet" href="../markdown-preview.css">
@@ -286,25 +352,25 @@
 
             <div class="msi-analysis-stage msi-timeline-panel" id="msiTimelinePanel" role="tabpanel" aria-label="时间线" hidden>
             <div class="msi-toolbar">
-              <button class="msi-tb-btn" type="button">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"></path></svg>
-                <span>Timeline View</span>
-                <svg class="msi-tb-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-              </button>
-              <div class="msi-tb-zoom" role="group" aria-label="时间轴缩放">
-                <button class="msi-tb-zoom-btn" type="button" id="msiZoomOut" aria-label="缩小时间轴">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg>
-                </button>
-                <span class="msi-tb-zoom-val" id="msiZoomVal" aria-live="polite">1.2s</span>
-                <button class="msi-tb-zoom-btn" type="button" id="msiZoomIn" aria-label="放大时间轴">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-                </button>
-              </div>
-              <label class="msi-tb-search">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4-4"></path></svg>
-                <input type="search" placeholder="搜索" aria-label="搜索">
-              </label>
-            </div>
+          <button class="msi-tb-btn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"></path></svg>
+            <span>Timeline View</span>
+            <svg class="msi-tb-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+          </button>
+          <div class="msi-tb-zoom" role="group" aria-label="时间轴缩放">
+            <button class="msi-tb-zoom-btn" type="button" id="msiZoomOut" aria-label="缩小时间轴">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg>
+            </button>
+            <span class="msi-tb-zoom-val" id="msiZoomVal" aria-live="polite">1.2s</span>
+            <button class="msi-tb-zoom-btn" type="button" id="msiZoomIn" aria-label="放大时间轴">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+            </button>
+          </div>
+          <label class="msi-tb-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4-4"></path></svg>
+            <input type="search" placeholder="搜索" aria-label="搜索">
+          </label>
+        </div>
 
             <div class="msi-timeline-swims" id="msiTimelineSwims">
               <div class="msi-swim" id="msiSwim">
@@ -450,6 +516,11 @@
               </div>
             </footer>
 
+            <iframe class="msi-timeline-kit-frame" id="msiTimelineKitFrame" title="四卡训练时间线与智能诊断" data-live-preview-port="5504" hidden></iframe>
+            <div class="msi-timeline-kit-error" id="msiTimelineKitError" hidden>
+              <p role="status">时间线回放加载失败。</p>
+              <button class="msi-tb-btn" type="button">重试</button>
+            </div>
             </div>
 
             <section class="msi-analysis-stage msi-memory" id="msiMemoryPanel" role="tabpanel" aria-label="内存分析" hidden>
@@ -675,43 +746,45 @@
         </div>
 
         <div class="wzh-chat-body">
-          <div class="wzh-chat-messages" id="trainChatMessages">
-            <div class="wzh-chat-welcome">
-              <div class="wzh-chat-welcome-hero">
-                <canvas class="wzh-chat-welcome-dots" aria-hidden="true"></canvas>
-                <img class="wzh-chat-welcome-logo" src="../../src/pic/icon/msinsightbotAvatar.png" alt="">
-                <div class="wzh-chat-welcome-text">你好，我是性能分析助手</div>
-              </div>
-              <div class="wzh-chat-guide-list">
-                <button class="wzh-chat-guide-card" type="button" data-scenario="module-statistic-ready" data-prompt="帮我统计拆分模型每一层的耗时，MoE模块每个算子耗时，所有层平均下来MoE模块耗时多少">
-                  <img class="wzh-chat-guide-icon" src="../../src/pic/icon/guidecard1.png" alt="">
-                  <span class="wzh-chat-guide-text">
-                    <span class="wzh-chat-guide-title">内存优化诊断分析</span>
-                    <span class="wzh-chat-guide-sub">
-                      <span class="wzh-chat-guide-tag"><img src="../../src/pic/icon/quote.svg" alt="">Profiling数据</span>
-                      <span class="wzh-chat-guide-desc">智能分析复用策略与分块方案</span>
+          <div class="chat-turn-transcript">
+            <div class="wzh-chat-messages" id="trainChatMessages">
+              <div class="wzh-chat-welcome">
+                <div class="wzh-chat-welcome-hero">
+                  <canvas class="wzh-chat-welcome-dots" aria-hidden="true"></canvas>
+                  <img class="wzh-chat-welcome-logo" src="../../src/pic/icon/msinsightbotAvatar.png" alt="">
+                  <div class="wzh-chat-welcome-text">你好，我是性能分析助手</div>
+                </div>
+                <div class="wzh-chat-guide-list">
+                  <button class="wzh-chat-guide-card" type="button" data-scenario="module-statistic-ready" data-prompt="帮我统计拆分模型每一层的耗时，MoE模块每个算子耗时，所有层平均下来MoE模块耗时多少">
+                    <img class="wzh-chat-guide-icon" src="../../src/pic/icon/guidecard1.png" alt="">
+                    <span class="wzh-chat-guide-text">
+                      <span class="wzh-chat-guide-title">内存优化诊断分析</span>
+                      <span class="wzh-chat-guide-sub">
+                        <span class="wzh-chat-guide-tag"><img src="../../src/pic/icon/quote.svg" alt="">Profiling数据</span>
+                        <span class="wzh-chat-guide-desc">智能分析复用策略与分块方案</span>
+                      </span>
                     </span>
-                  </span>
-                </button>
-                <button class="wzh-chat-guide-card" type="button" data-prompt="快慢卡诊断分析：对比通信/计算差异并帮我定位慢卡">
-                  <img class="wzh-chat-guide-icon" src="../../src/pic/icon/guidecard2.png" alt="">
-                  <span class="wzh-chat-guide-text">
-                    <span class="wzh-chat-guide-title">快慢卡诊断分析</span>
-                    <span class="wzh-chat-guide-sub">
-                      <span class="wzh-chat-guide-tag"><img src="../../src/pic/icon/quote.svg" alt="">快慢卡</span>
-                      <span class="wzh-chat-guide-desc">快速对比通信/计算差异并定位慢卡</span>
+                  </button>
+                  <button class="wzh-chat-guide-card" type="button" data-prompt="快慢卡诊断分析：对比通信/计算差异并帮我定位慢卡">
+                    <img class="wzh-chat-guide-icon" src="../../src/pic/icon/guidecard2.png" alt="">
+                    <span class="wzh-chat-guide-text">
+                      <span class="wzh-chat-guide-title">快慢卡诊断分析</span>
+                      <span class="wzh-chat-guide-sub">
+                        <span class="wzh-chat-guide-tag"><img src="../../src/pic/icon/quote.svg" alt="">快慢卡</span>
+                        <span class="wzh-chat-guide-desc">快速对比通信/计算差异并定位慢卡</span>
+                      </span>
                     </span>
-                  </span>
-                </button>
-                <button class="wzh-chat-guide-card" type="button" data-scenario="knowledge" data-prompt="帮我统计拆分模型每一层的耗时，MoE模块每个算子耗时，所有层平均下来MoE模块耗时多少">
-                  <img class="wzh-chat-guide-icon" src="../../src/pic/icon/guidecard3.png" alt="">
-                  <span class="wzh-chat-guide-text">
-                    <span class="wzh-chat-guide-title">咨询领域知识，增强RAG的对话</span>
-                    <span class="wzh-chat-guide-sub">
-                      <span class="wzh-chat-guide-desc">输入问题，检索知识库并生成排查步骤</span>
+                  </button>
+                  <button class="wzh-chat-guide-card" type="button" data-scenario="knowledge" data-prompt="帮我统计拆分模型每一层的耗时，MoE模块每个算子耗时，所有层平均下来MoE模块耗时多少">
+                    <img class="wzh-chat-guide-icon" src="../../src/pic/icon/guidecard3.png" alt="">
+                    <span class="wzh-chat-guide-text">
+                      <span class="wzh-chat-guide-title">咨询领域知识，增强RAG的对话</span>
+                      <span class="wzh-chat-guide-sub">
+                        <span class="wzh-chat-guide-desc">输入问题，检索知识库并生成排查步骤</span>
+                      </span>
                     </span>
-                  </span>
-                </button>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1193,6 +1266,7 @@
   <script defer src="../demo-screenshot.js"></script>
   <script defer src="../code-change.js"></script>
   <script defer src="../profiler-topology.js"></script>
+  <script defer src="../chat-turn-navigation.js"></script>
   <script defer src="../assistant.js"></script>
   <script defer src="../markdown-editor.js"></script>
   <script defer src="../tuning-document.js"></script>

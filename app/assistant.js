@@ -13,6 +13,7 @@
   // 收尾前对一下:对不上说明"我这轮已经被丢掉了",直接撒手。
   let chatEpoch = 0;
   let restoreChatContext = () => {};
+  let refreshTurnNavigation;
 
   // ── 首屏点阵底纹:canvas 逐点画一块椭圆形淡出的点阵,替代原来的 src/pic/点阵背景.png。
   // 之所以不引现成的点阵库(Magic UI DotPattern / react-bits DotGrid 之类):那些都是 React 组件,
@@ -873,6 +874,7 @@
     stickToBottom = true; // 新一轮提问:重新跟随最新内容
     const card = document.createElement('div');
     card.className = 'wzh-chat-qcard is-pinned' + (contextItems.length ? ' has-context' : '');
+    card.dataset.turnQuestion = o.turnQuestion || text || o.attachments?.[0]?.name || '附件';
     card.innerHTML =
       '<button class="wzh-chat-qcard-toggle" type="button" aria-expanded="true" title="收起提问">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>' +
@@ -1491,6 +1493,37 @@
     return bar;
   }
 
+  function initTurnNavigation(messages) {
+    if (!messages || !window.MSI_CHAT_TURNS) return;
+    const { mountTurnNavigation, previewText } = window.MSI_CHAT_TURNS;
+    const update = mountTurnNavigation(messages.parentElement, messages, {
+      getMessage: (card) => card,
+      getPreview({ reply }) {
+        const answer = reply?.querySelector('.wzh-chat-answer');
+        const excerpt = answer?.querySelector('p')?.textContent || answer?.textContent || '';
+        return previewText(excerpt) || (activeRoundBody && reply?.contains(activeRoundBody) ? '正在回复…' : '');
+      },
+      keyScope: $('trainChatPanel'),
+      onJump() { stickToBottom = false; },
+    });
+
+    refreshTurnNavigation = () => {
+      const turns = [];
+      for (const child of messages.children) {
+        if (child.matches('.wzh-chat-qcard')) {
+          const question = (child.dataset.turnQuestion || child.querySelector('.wzh-chat-qcard-text')?.textContent || '')
+            .replace(/#\{([^}]+)\}/g, '$1');
+          turns.push({ index: child, question: previewText(question) });
+        } else if (turns.length && child.matches('.wzh-chat-message.ai')) {
+          turns.at(-1).reply = child;
+        }
+      }
+      update(turns[0]?.index, turns);
+    };
+    new MutationObserver(refreshTurnNavigation).observe(messages, { childList: true });
+    refreshTurnNavigation();
+  }
+
   // ── 回到底部 ─────────────────────────────────────────────────────────────
   // 只要视线离开了底部就浮出来；思考中换成跳动的三个点，暗示「下面还在长内容」，
   // 而不只是「下面有你没看过的内容」。可见性跟着 updateChatFade 一起在滚动帧里更新。
@@ -1863,6 +1896,7 @@
     const input = $('trainChatInput');
     syncCodeInputPlaceholder(); // 回答期间也照常可输入
     syncSendState();
+    refreshTurnNavigation?.();
     if (!busy) {
       resolveStreamingNote(); // 必须赶在 flushChatQueue 之前:排队的下一问就是新模型答的了
       focusChatInput();  // 调用方都是先置 chatStreaming=false 再调本函数,这里能正常拿回焦点
@@ -2684,6 +2718,7 @@
     if (!opts?.alreadyDisplayed) appendQuestionCard(PROFILING_QUESTION, {
       context: profilingHistoryContext,
       sessionTitle: PROFILING_SESSION_TITLE,
+      turnQuestion: opts?.turnQuestion,
     });
 
     const { el: aiDiv, bodyEl } = createAiMessageShell();
@@ -2980,7 +3015,7 @@
     }
 
     // 其余输入触发本地「性能诊断」演示。
-    runProfilingDiagnosisScenario(sendOpts);
+    runProfilingDiagnosisScenario({ ...sendOpts, turnQuestion: text });
   }
 
   function initPanelToggle() {
@@ -4520,6 +4555,8 @@
   }
 
   function boot() {
+    const msgEl = $('trainChatMessages');
+    initTurnNavigation(msgEl);
     // Esc 由打开的图片预览优先处理，其次关闭上传菜单或停止回答。
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
@@ -4529,6 +4566,7 @@
         return;
       }
       const uploadOpen = $('trainChatUploadPop')?.hidden === false;
+      if (!uploadOpen && $('trainChatMessagesTurnPreview')?.hidden === false && $('trainChatPanel')?.contains(e.target)) return;
       if (!uploadOpen && (!chatStreaming || chatStopped)) return;
       e.preventDefault();
       e.stopPropagation();
@@ -4548,7 +4586,6 @@
     initAgentSwitch();
     initModeSwitch();
     initModelSwitch();
-    const msgEl = $('trainChatMessages');
     msgEl?.addEventListener('scroll', () => scheduleFadeUpdate(), { passive: true });
     // 只认这几种"确实是用户自己动的"操作,程序化的 scrollTo 不会触发它们,
     // 所以不需要再去区分某次 scroll 事件是谁发起的。

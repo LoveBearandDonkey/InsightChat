@@ -48,15 +48,19 @@
         <button id="msiNotepadEditTab" data-mode="edit" type="button" role="tab" aria-controls="msiNotepadEdit" aria-selected="true">编辑</button>
         <button id="msiNotepadPreviewTab" data-mode="preview" type="button" role="tab" aria-controls="msiNotepadPreview" aria-selected="false" tabindex="-1">预览</button>
       </div>
-      <div class="msi-markdown-tools" role="group" aria-label="Markdown 格式"></div>
-      <div class="msi-notepad-text-tools">
-        <select class="msi-notepad-text-style" aria-label="文字样式">
-          <option value="0">正文</option>
-          <option value="1">一级标题</option>
-          <option value="2">二级标题</option>
-          <option value="3">三级标题</option>
-        </select>
+      <div class="msi-notepad-formatting">
+        <div class="msi-markdown-tools" role="group" aria-label="Markdown 格式"></div>
+        <button class="msi-notepad-icon-button msi-notepad-more-button" type="button" title="更多工具" aria-label="更多工具" popovertarget="msiNotepadMore" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+        </button>
+        <div class="msi-markdown-tools msi-notepad-more" id="msiNotepadMore" role="group" aria-label="更多工具" popover="auto"></div>
       </div>
+      <select class="msi-notepad-text-style" aria-label="文字样式">
+        <option value="0">正文</option>
+        <option value="1">一级标题</option>
+        <option value="2">二级标题</option>
+        <option value="3">三级标题</option>
+      </select>
       <button class="msi-notepad-icon-button" type="button" data-notepad-theme aria-label="深色主题" aria-pressed="false" title="切换到深色主题">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg>
       </button>
@@ -83,6 +87,8 @@
   const characterCount = frame.querySelector('[data-count]');
   const textStyle = frame.querySelector('.msi-notepad-text-style');
   const themeButton = frame.querySelector('[data-notepad-theme]');
+  const moreButton = frame.querySelector('.msi-notepad-more-button');
+  const moreTools = frame.querySelector('.msi-notepad-more');
   const maximizeButton = frame.querySelector('[data-maximize]');
   const resizeEdges = { n: '上边缘', e: '右边缘', s: '下边缘', w: '左边缘', ne: '右上角', se: '右下角', sw: '左下角', nw: '左上角' };
   let composing = false;
@@ -277,6 +283,7 @@
   });
 
   function setActive(active) {
+    if (!active) moreTools.hidePopover();
     frame.classList.toggle('is-active', active);
     taskButton.classList.toggle('is-active', active);
   }
@@ -334,17 +341,71 @@
   document.addEventListener('msi:window-activated', () => setActive(false));
   document.getElementById('showDesktop')?.addEventListener('click', manager.hide);
 
-  const formattingTools = frame.querySelector('.msi-markdown-tools');
+  const formatting = frame.querySelector('.msi-notepad-formatting');
+  const formattingTools = formatting.firstElementChild;
   mountToolbar(formattingTools, editor, {
     prepare: () => { if (!preview.hidden) setPreview(false); },
     documentId: () => activeId,
     report,
   });
-  const textTools = frame.querySelector('.msi-notepad-text-tools');
-  const imageButton = formattingTools.querySelector('[data-markdown-action="image"]');
-  imageButton.classList.add('msi-notepad-icon-button');
-  textTools.prepend(imageButton);
-  formattingTools.append(textTools);
+  formattingTools.append(textStyle);
+  const formatControls = [...formattingTools.querySelectorAll('button'), textStyle];
+  let visibleCount = formatControls.length;
+  let controlWidths;
+
+  function positionMoreTools() {
+    const trigger = moreButton.getBoundingClientRect();
+    const windowBounds = frame.getBoundingClientRect();
+    moreTools.style.top = `${trigger.bottom + 4}px`;
+    moreTools.style.right = `${window.innerWidth - windowBounds.right + 12}px`;
+    moreTools.style.maxHeight = `${Math.max(0, windowBounds.bottom - trigger.bottom - 12)}px`;
+    moreTools.style.maxWidth = `${Math.max(0, windowBounds.width - 24)}px`;
+  }
+
+  function fitFormatControls() {
+    const available = formatting.clientWidth;
+    if (!available) return;
+    controlWidths ??= formatControls.map((control) => control.getBoundingClientRect().width);
+    const gap = parseFloat(getComputedStyle(formattingTools).columnGap);
+    const fullWidth = controlWidths.reduce((total, width) => total + width, 0) + gap * (controlWidths.length - 1);
+    let nextCount = formatControls.length;
+    if (fullWidth > available) {
+      let used = parseFloat(getComputedStyle(moreButton).width);
+      nextCount = 0;
+      while (nextCount < controlWidths.length && used + gap + controlWidths[nextCount] <= available) {
+        used += gap + controlWidths[nextCount++];
+      }
+    }
+
+    if (nextCount !== visibleCount) {
+      const focused = document.activeElement;
+      const moved = formatControls.slice(Math.min(nextCount, visibleCount), Math.max(nextCount, visibleCount));
+      const hasOverflow = nextCount < formatControls.length;
+      moreButton.hidden = !hasOverflow;
+      formattingTools.hidden = nextCount === 0;
+      if (nextCount < visibleCount) moreTools.prepend(...moved);
+      else formattingTools.append(...moved);
+      if (!hasOverflow) moreTools.hidePopover();
+      if (moved.includes(focused)) {
+        const target = formattingTools.contains(focused) || moreTools.matches(':popover-open') ? focused : moreButton;
+        target.focus({ preventScroll: true });
+      } else if (focused === moreButton && !hasOverflow) {
+        moved[0]?.focus({ preventScroll: true });
+      }
+      visibleCount = nextCount;
+    }
+    if (moreTools.matches(':popover-open')) positionMoreTools();
+  }
+
+  const toolbarObserver = new ResizeObserver(fitFormatControls);
+  toolbarObserver.observe(formatting);
+  toolbarObserver.observe(frame);
+  moreTools.addEventListener('beforetoggle', (event) => {
+    if (event.newState === 'open') positionMoreTools();
+  });
+  moreTools.addEventListener('click', (event) => {
+    if (event.target.closest('[data-markdown-action]')) moreTools.hidePopover();
+  });
   frame.querySelector('[data-new-tab]').addEventListener('click', addTab);
   tabs.addEventListener('click', (event) => {
     const tab = event.target.closest('.msi-notepad-tab');
@@ -379,6 +440,7 @@
     if (!preview.hidden) setPreview(false);
     setHeadingLevel(editor, level);
     updateStatus();
+    if (moreTools.contains(textStyle)) moreTools.hidePopover();
   });
   editor.addEventListener('selectionchange', updateStatus);
   editor.addEventListener('keyup', updateStatus);
@@ -388,6 +450,7 @@
   frame.addEventListener('keydown', (event) => {
     event.stopPropagation();
     if (composing || event.isComposing) return;
+    if (event.key === 'Escape' && moreTools.matches(':popover-open')) return;
     if (event.key === 'Escape' && event.target !== textStyle) hide();
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
       event.preventDefault();

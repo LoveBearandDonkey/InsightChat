@@ -21,7 +21,6 @@
   --divider-strong: #dfe5ef;
   --state-hover: rgb(0 0 0 / 5%);
   --danger: #e32020;
-  container-type: inline-size;
   position: absolute;
   z-index: 1;
   box-sizing: border-box;
@@ -129,8 +128,7 @@
 
 .msi-notepad-tools {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: "mode formatting theme";
+  grid-template-columns: minmax(56px, 112px) minmax(28px, 1fr) auto;
   align-items: center;
   flex: none;
   gap: 4px 8px;
@@ -138,9 +136,8 @@
   border-bottom: 1px solid var(--divider-weak);
 }
 .msi-notepad-mode-tabs {
-  grid-area: mode;
   display: flex;
-  width: 112px;
+  width: 100%;
   box-sizing: border-box;
   gap: 2px;
   padding: 2px;
@@ -160,12 +157,12 @@
   color: var(--brand-blue);
   font-weight: var(--font-weight-bold, 700);
 }
-.msi-notepad-tools .msi-markdown-tools { grid-area: formatting; min-width: 0; }
-.msi-notepad-text-tools { display: flex; align-items: center; gap: 4px; }
+.msi-notepad-formatting { display: flex; align-items: center; min-width: 0; gap: 4px; }
+.msi-notepad-formatting > .msi-markdown-tools:not([popover]) { flex: none; flex-wrap: nowrap; }
 .msi-notepad-text-style {
   flex: none;
   box-sizing: border-box;
-  min-width: 88px;
+  width: 88px;
   height: 28px;
   padding-inline: 8px 4px;
   border: 0;
@@ -176,7 +173,6 @@
   cursor: pointer;
 }
 .msi-notepad-text-style:hover { background-color: var(--state-hover, var(--surface-2)); }
-.msi-notepad-tools > [data-notepad-theme] { grid-area: theme; justify-self: end; }
 .msi-notepad-tools .msi-notepad-icon-button {
   display: grid;
   place-items: center;
@@ -184,6 +180,7 @@
   padding: 0;
   border-radius: 4px;
 }
+.msi-notepad-tools .msi-notepad-icon-button[hidden] { display: none; }
 .msi-notepad-icon-button svg {
   width: 16px;
   height: 16px;
@@ -194,13 +191,35 @@
   stroke-linejoin: round;
 }
 
-@container (max-width: 320px) {
-  .msi-notepad-tools {
-    grid-template-areas:
-      "mode . theme"
-      "formatting formatting formatting";
-  }
+.msi-notepad-more-button svg { fill: currentColor; stroke: none; }
+.msi-notepad-more {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: 176px;
+  margin: 0;
+  padding: 4px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--divider-strong);
+  border-radius: 8px;
+  background: var(--surface-1);
+  color: var(--foreground);
+  box-shadow: var(--msi-window-shadow);
 }
+.msi-notepad-more:not(:popover-open) { display: none; }
+.msi-notepad-more:popover-open { display: grid; gap: 4px; }
+.msi-notepad-more > button {
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  gap: 8px;
+  width: 100%;
+  padding-inline: 8px;
+  text-align: start;
+}
+.msi-notepad-more > button::after { content: attr(aria-label); }
+.msi-notepad-more > select { width: 100%; }
 
 .msi-notepad-document, .msi-notepad-edit { display: flex; flex: 1; min-width: 0; min-height: 0; }
 

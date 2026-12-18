@@ -1,20 +1,24 @@
 import { mountTimeline } from './render.js';
-import { initializeDiagnosis } from './diagnosis.js';
+import { initializeDiagnosis, repaintDiagnosisTheme } from './diagnosis.js';
 
 const status = document.querySelector('#status');
 const locationStatus = document.querySelector('#location-status');
 const startReview = document.querySelector('#start-review');
-const review = document.querySelector('#review');
-const nativeThemeSelect = document.querySelector('#native-theme');
+const startReviewLabel = document.querySelector('#start-review-label');
+const themeSwitch = document.querySelector('#theme-switch');
+const themeOptions = [...themeSwitch.querySelectorAll('input')];
 const timelineScan = document.querySelector('#timeline-scan');
-const scanStatus = document.querySelector('#timeline-scan-status');
 const workbenchBar = document.querySelector('.workbench-bar');
 const diagnosisScrollers = [...document.querySelectorAll('.overview-scroll, .inspector-scroll')];
-const openOriginalButton = document.querySelector('#open-original');
 const captureSwitch = document.querySelector('#capture-switch');
-const tabs = [...document.querySelectorAll('.workbench-tabs [role="tab"]')];
-const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
+const viewSwitch = document.querySelector('#view-switch');
+const viewOptions = [...viewSwitch.querySelectorAll('input')];
+const panels = viewOptions.map(option => document.getElementById(option.getAttribute('aria-controls')));
+const viewToolbars = [...document.querySelector('.workbench-toolbar-controls').children];
 const locationCache = new WeakMap();
+const params = new URLSearchParams(location.search);
+const embedded = params.get('embed') === '1';
+const themeStorageKey = 'timeline-kit-theme';
 let currentView = 0;
 let visitedDiagnosis = false;
 let diagnosisFocus;
@@ -25,10 +29,78 @@ let staticPreview;
 let nativeScrolled = false;
 let nativeInteraction = 0;
 let scanTimer;
+let stopWatchingSwimlane;
 let prefetchTimer;
 let activeLocation;
 const startInstructions = '请先在 timeline-kit 目录运行 node server.js --run "<采集目录或 Trace 文件>"。看到 Timeline 地址后，再刷新这个页面或直接打开终端输出的地址。';
 const workloadLabels = new Map([['training', '训练'], ['inference', '推理']]);
+
+function setTheme(theme) {
+    const option = themeOptions.find(input => input.value === theme);
+    if (!option || theme === document.documentElement.dataset.msTheme) return;
+    option.checked = true;
+    document.documentElement.dataset.msTheme = theme;
+    repaintDiagnosisTheme();
+    nativeTimeline?.then(timeline => timeline.setTheme(theme === 'chase'), () => {});
+}
+
+if (embedded) {
+    document.body.dataset.embedded = '';
+    document.querySelector('.workbench-identity').hidden = true;
+    setTheme(params.get('theme'));
+    window.addEventListener('message', event => {
+        if (event.source !== window.parent) return;
+        const localFileHost = params.get('fileHost') === '1' && location.hostname === '127.0.0.1' && event.origin === 'null';
+        if (event.origin !== location.origin && !localFileHost) return;
+        if (event.data?.type === 'msi-timeline-kit-theme') setTheme(event.data.theme);
+    });
+    window.parent.postMessage({ type: 'msi-timeline-kit-ready' }, '*');
+} else {
+    try { setTheme(localStorage.getItem(themeStorageKey)); } catch { /* Storage can be disabled in the browser. */ }
+    themeSwitch.addEventListener('change', event => {
+        setTheme(event.target.value);
+        try { localStorage.setItem(themeStorageKey, event.target.value); } catch { /* Keep the current selection in this page. */ }
+    });
+    window.addEventListener('storage', event => {
+        if (event.key === themeStorageKey) setTheme(event.newValue ?? 'calc');
+    });
+}
+
+function bindTimelineToolbar(timeline) {
+    const toolbar = document.querySelector('.timeline-toolbar-row .msi-toolbar');
+    const view = toolbar.querySelector('.msi-tb-btn');
+    const menu = document.querySelector('#timeline-view-menu');
+    view.setAttribute('popovertarget', menu.id);
+    view.style.anchorName = '--timeline-view';
+    menu.addEventListener('click', event => {
+        const action = event.target.closest('[data-timeline-tool]');
+        if (!action) return;
+        menu.hidePopover();
+        timeline.activateTool(action.dataset.timelineTool);
+    });
+    const zoomValue = toolbar.querySelector('#msiZoomVal');
+    const zoomOut = toolbar.querySelector('#msiZoomOut');
+    const zoomIn = toolbar.querySelector('#msiZoomIn');
+    zoomValue.textContent = '';
+    zoomOut.disabled = zoomIn.disabled = true;
+    timeline.watchZoom(value => {
+        zoomValue.textContent = value;
+        zoomOut.disabled = zoomIn.disabled = !value;
+    });
+    // The native IDs describe the duration change, so zooming in shortens the window.
+    zoomOut.addEventListener('click', () => timeline.activateTool('tool-zoom-in'));
+    zoomIn.addEventListener('click', () => timeline.activateTool('tool-zoom-out'));
+    const search = toolbar.querySelector('input[type="search"]');
+    search.addEventListener('input', () => search.setCustomValidity(''));
+    search.addEventListener('keydown', async event => {
+        if (event.key !== 'Enter' || event.isComposing) return;
+        event.preventDefault();
+        if (!await timeline.findByName(search.value.trim())) {
+            search.setCustomValidity('搜索未就绪，请重试');
+            search.reportValidity();
+        }
+    });
+}
 
 function showError(error) {
     status.textContent = `Timeline 加载失败。\n${error.message}`;
@@ -137,13 +209,21 @@ function renderCaptureSwitch(captures) {
     captureSwitch.hidden = false;
 }
 
+function updateReviewLabel() {
+    const scanning = scanTimer !== undefined;
+    const idleLabel = visitedDiagnosis ? '重新诊断' : '智能诊断';
+    startReviewLabel.textContent = scanning ? '诊断中…' : idleLabel;
+    startReview.setAttribute('aria-busy', String(scanning));
+}
+
 function stopTimelineScan() {
     if (scanTimer === undefined) return;
     clearTimeout(scanTimer);
     scanTimer = undefined;
+    stopWatchingSwimlane?.();
+    stopWatchingSwimlane = undefined;
     timelineScan.hidden = true;
-    scanStatus.textContent = '';
-    startReview.disabled = false;
+    updateReviewLabel();
 }
 
 function updateHeader() {
@@ -155,28 +235,27 @@ function showView(index, { updateUrl = true, focus = false, restoreFocus = false
     stopTimelineScan();
     if (index !== currentView) {
         const activeElement = document.activeElement;
-        if (currentView === 1 && (activeElement === openOriginalButton || panels[1].contains(activeElement))) {
+        if (currentView === 1 && panels[1].contains(activeElement) && !viewSwitch.contains(activeElement)) {
             diagnosisFocus = activeElement;
         }
         locationRequest++;
         currentView = index;
     }
-    tabs.forEach((tab, position) => {
+    panels.forEach((panel, position) => {
         const active = position === index;
-        tab.tabIndex = active ? 0 : -1;
-        tab.setAttribute('aria-selected', String(active));
-        panels[position].inert = !active;
-        panels[position].setAttribute('aria-hidden', String(!active));
+        panel.inert = !active;
+        panel.setAttribute('aria-hidden', String(!active));
+        viewToolbars[position].inert = !active;
+        viewToolbars[position].setAttribute('aria-hidden', String(!active));
     });
     if (index === 1) {
         visitedDiagnosis = true;
         locationStatus.hidden = true;
     }
-    startReview.hidden = index === 1;
-    startReview.classList.toggle('msds-button--primary', !visitedDiagnosis);
-    review.hidden = index === 1 || !visitedDiagnosis;
+    viewSwitch.hidden = !visitedDiagnosis;
+    viewOptions[index].checked = true;
+    updateReviewLabel();
     document.body.dataset.view = index === 1 ? 'diagnosis' : 'native';
-    document.documentElement.dataset.msTheme = index === 1 ? panels[1].dataset.msTheme : nativeThemeSelect.value;
     updateHeader();
     for (const link of captureSwitch.querySelectorAll('a')) {
         const target = new URL(link.href);
@@ -188,7 +267,7 @@ function showView(index, { updateUrl = true, focus = false, restoreFocus = false
         if (location.hash !== hash) history.pushState(null, '', `${location.pathname}${location.search}${hash}`);
     }
     if (restoreFocus && diagnosisFocus?.isConnected) diagnosisFocus.focus({ preventScroll: true });
-    else if (focus) tabs[index].focus({ preventScroll: true });
+    else if (focus) (visitedDiagnosis ? viewOptions[index] : startReview).focus({ preventScroll: true });
 }
 
 async function openOriginal(trace, range, link) {
@@ -267,24 +346,21 @@ async function restoreView() {
 }
 
 try {
-    const kitUrl = await resolveKitUrl();
+    const kitUrl = embedded ? undefined : await resolveKitUrl();
     if (kitUrl && kitUrl.origin !== location.origin) {
         kitUrl.hash = location.hash;
         location.replace(kitUrl.href);
     } else {
         if (!kitUrl) {
-            document.querySelector('#capture-source').hidden = false;
+            document.querySelector('#capture-source').hidden = embedded;
             staticPreview = fetch('./sample/replay.json').then(response => {
                 if (!response.ok) throw new Error('无法读取四卡训练采集。');
                 return response.json();
             });
         }
-        new ResizeObserver(([{ borderBoxSize }]) => {
-            document.body.style.setProperty('--workbench-bar-height', `${borderBoxSize[0].blockSize}px`);
-        }).observe(workbenchBar);
         for (const scroller of diagnosisScrollers) scroller.addEventListener('scroll', updateHeader, { passive: true });
         nativeTimeline = mountOriginalTimeline({
-            dark: nativeThemeSelect.value === 'chase',
+            dark: document.documentElement.dataset.msTheme === 'chase',
             onError: showError,
             onScroll: scrolled => {
                 nativeScrolled = scrolled;
@@ -292,41 +368,37 @@ try {
             },
             onInteract: () => { nativeInteraction++; },
         }).then(timeline => {
-            nativeThemeSelect.addEventListener('change', () => {
-                const theme = nativeThemeSelect.value;
-                timeline.setTheme?.(theme === 'chase');
-                if (currentView === 0) document.documentElement.dataset.msTheme = theme;
-            });
-            nativeThemeSelect.disabled = false;
+            timeline.setTheme(document.documentElement.dataset.msTheme === 'chase');
+            bindTimelineToolbar(timeline);
             status.hidden = true;
             startReview.disabled = false;
             return timeline;
         });
         nativeTimeline.catch(showError);
         const showDiagnosis = initializeDiagnosis({ loadCapture, prepareLocation: prefetchLocation, openOriginal });
-        tabs.forEach((tab, index) => {
-            tab.addEventListener('click', () => {
-                showView(index);
+        viewOptions.forEach((option, index) => {
+            option.addEventListener('change', () => {
+                if (!option.checked) return;
+                showView(index, { focus: true });
                 if (index === 1) void showDiagnosis();
             });
-            tab.addEventListener('keydown', event => {
-                const next = { ArrowLeft: 1 - index, ArrowRight: 1 - index, Home: 0, End: 1 }[event.key];
-                if (next === undefined) return;
-                event.preventDefault();
-                showView(next, { focus: true });
-            });
         });
-        startReview.addEventListener('click', () => {
+        startReview.addEventListener('click', async () => {
             if (currentView !== 0 || scanTimer !== undefined) return;
-            startReview.disabled = true;
-            timelineScan.hidden = false;
-            scanStatus.textContent = staticPreview ? '正在打开诊断全景…' : '正在诊断时间线…';
             void showDiagnosis();
-            scanTimer = setTimeout(() => showView(1, { focus: true, restoreFocus: true }), 3000);
-        });
-        review.addEventListener('click', () => {
-            showView(1, { focus: true, restoreFocus: true });
-            void showDiagnosis();
+            const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 4000;
+            scanTimer = setTimeout(() => showView(1, { focus: true, restoreFocus: true }), delay);
+            updateReviewLabel();
+            if (!delay) return;
+            const timer = scanTimer;
+            const timeline = await nativeTimeline;
+            if (scanTimer !== timer) return;
+            stopWatchingSwimlane = timeline.watchSwimlaneOutline(({ inset, borderRadius, borderTopWidth }) => {
+                timelineScan.style.inset = inset;
+                timelineScan.style.borderRadius = borderRadius;
+                timelineScan.style.setProperty('--scan-border-width', borderTopWidth);
+                timelineScan.hidden = false;
+            });
         });
         window.addEventListener('pagehide', () => {
             stopTimelineScan();

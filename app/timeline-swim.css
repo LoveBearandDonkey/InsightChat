@@ -17,6 +17,10 @@
 .msi-timeline-swims.is-compare #msiSwim { border-left: 4px solid color-mix(in srgb, var(--msi-accent) 35%, var(--surface-1)); }
 .msi-timeline-swims.is-compare #msiSwimCompare { border-left: 4px solid color-mix(in srgb, var(--warning) 35%, var(--surface-1)); }
 .msi-timeline-panel { position: relative; }
+.msi-timeline-panel.has-timeline-kit > :not(.msi-timeline-kit-frame, .msi-timeline-kit-error) { display: none; }
+.msi-timeline-kit-frame:not([hidden]) { flex: 1 1 auto; width: 100%; min-height: 0; border: 0; }
+.msi-timeline-kit-error { padding: 24px 16px; color: var(--foreground-secondary); text-align: center; }
+.msi-timeline-kit-error button { margin-top: 8px; }
 /* 窄工作区里浮动鼠标工具栏可能伸到详情栏上方；详情栏必须接收自己的点击。 */
 .msi-timeline-panel .msi-content-foot:not(.is-collapsed) { position: relative; z-index: 15; }
 .msi-mouse-tools {

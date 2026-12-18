@@ -34,7 +34,6 @@
 .agent-client.is-sidebar-collapsed .agent-sidebar-menu-icon{mask-image:url('../src/pic/icon/Collapsed.svg')}
 .agent-client.is-sidebar-collapsed #agentSidebarToggle:is(:hover,:focus-visible) .agent-sidebar-menu-icon{mask-image:url('../src/pic/icon/Expanded.svg')}
 .agent-client.is-sidebar-drawer-open #agentSidebarToggle:is(:hover,:focus-visible) .agent-sidebar-menu-icon{mask-image:url('../src/pic/icon/Expand.svg')}
-.agent-client.is-tui #agentSidebarToggle{display:none}
 .agent-client[data-theme='dark'] .wzh-chat-session-pen{filter:invert(1)}
 .agent-client .agent-chat-heading>small{font-size:var(--agent-font-caption);color:var(--foreground-secondary);white-space:nowrap}
 .agent-client #chatMessages{font-size:var(--agent-font-body);scrollbar-width:thin;scrollbar-color:var(--divider-strong) transparent}
@@ -96,13 +95,7 @@
   .agent-client .agent-chat-heading>small{display:none}
 }
 
-.agent-client .agent-transcript-slot{
-  display:flex;
-  flex-direction:column;
-  min-height:0;
-  flex:1;
-  overflow:hidden;
-}
+.agent-client .chat-turn-transcript>#chatMessages{align-self:stretch;justify-self:center}
 /* Shared message content inside the InsightChat components. */
 .agent-client #chatMessages .ide-chat-only{display:none}
 .agent-client #chatMessages>.wzh-chat-qcard .value{display:contents}
