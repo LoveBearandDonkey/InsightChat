@@ -5,10 +5,15 @@
   const taskButton = desktop?.querySelector('.msi-notepad-task');
   if (!shortcut || !taskButton) return;
 
-  const { renderMarkdown, mountToolbar } = window.MSI_MARKDOWN_EDITOR;
+  const { renderMarkdown, mountToolbar, headingLevel, setHeadingLevel } = window.MSI_MARKDOWN_EDITOR;
   const legacyKey = 'msi-desktop-notepad-v1';
   const storageKey = 'msi-desktop-notepad-v2';
   const activeKey = 'msi-desktop-notepad-tab';
+  const themeKey = 'msi-desktop-notepad-theme';
+  const themePaths = {
+    calc: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',
+    chase: 'M12 3a6.5 6.5 0 0 0 7.8 8.8A8 8 0 1 1 12 3z',
+  };
   const icon = '<span class="msi-notepad-icon" aria-hidden="true"></span>';
 
   shortcut.setAttribute('aria-controls', 'msiDesktopNotepad');
@@ -22,8 +27,8 @@
   frame.hidden = true;
   frame.innerHTML = `
     <header class="msi-notepad-titlebar">
-      ${icon}<h2 id="msiNotepadTitle" class="msi-notepad-sr-only">备忘录</h2>
-      <div class="msi-notepad-tabs" role="tablist" aria-label="备忘录页签"></div>
+      ${icon}<h2 id="msiNotepadTitle" class="msi-notepad-sr-only">记事本</h2>
+      <div class="msi-notepad-tabs" role="tablist" aria-label="记事本页签"></div>
       <button type="button" data-new-tab title="新建页签" aria-label="新建页签">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg>
       </button>
@@ -34,17 +39,33 @@
       <button type="button" data-maximize title="最大化" aria-label="最大化">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h10v10H3z"/></svg>
       </button>
-      <button type="button" data-close title="关闭备忘录" aria-label="关闭备忘录">
+      <button type="button" data-close title="关闭记事本" aria-label="关闭记事本">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg>
       </button>
     </header>
-    <div class="msi-notepad-tools">
+    <div class="msi-notepad-tools" role="group" aria-label="记事本工具栏">
+      <div class="msi-notepad-mode-tabs" role="tablist" aria-label="记事本视图">
+        <button id="msiNotepadEditTab" data-mode="edit" type="button" role="tab" aria-controls="msiNotepadEdit" aria-selected="true">编辑</button>
+        <button id="msiNotepadPreviewTab" data-mode="preview" type="button" role="tab" aria-controls="msiNotepadPreview" aria-selected="false" tabindex="-1">预览</button>
+      </div>
       <div class="msi-markdown-tools" role="group" aria-label="Markdown 格式"></div>
-      <button type="button" data-preview aria-controls="msiNotepadPreview">预览</button>
+      <div class="msi-notepad-text-tools">
+        <select class="msi-notepad-text-style" aria-label="文字样式">
+          <option value="0">正文</option>
+          <option value="1">一级标题</option>
+          <option value="2">二级标题</option>
+          <option value="3">三级标题</option>
+        </select>
+      </div>
+      <button class="msi-notepad-icon-button" type="button" data-notepad-theme aria-label="深色主题" aria-pressed="false" title="切换到深色主题">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg>
+      </button>
     </div>
     <div class="msi-notepad-document" id="msiNotepadDocument" role="tabpanel">
-      <textarea aria-label="备忘录内容" placeholder="写下要记的内容…"></textarea>
-      <div class="msi-notepad-preview msi-markdown-preview" id="msiNotepadPreview" tabindex="0" aria-label="Markdown 预览" role="region" hidden></div>
+      <div class="msi-notepad-edit" id="msiNotepadEdit" role="tabpanel" aria-labelledby="msiNotepadEditTab">
+        <textarea aria-label="记事本内容" placeholder="写下要记的内容…"></textarea>
+      </div>
+      <div class="msi-notepad-preview msi-markdown-preview" id="msiNotepadPreview" role="tabpanel" aria-labelledby="msiNotepadPreviewTab" tabindex="0" hidden></div>
     </div>
     <footer class="msi-notepad-statusbar">
       <span data-caret></span><span data-count></span><span data-status role="status" hidden></span>
@@ -52,13 +73,16 @@
   desktop.append(frame);
 
   const editor = frame.querySelector('textarea');
+  const editPanel = frame.querySelector('.msi-notepad-edit');
   const preview = frame.querySelector('.msi-notepad-preview');
+  const modeTabs = Array.from(frame.querySelectorAll('[data-mode]'));
   const tabs = frame.querySelector('.msi-notepad-tabs');
   const tabPanel = frame.querySelector('.msi-notepad-document');
   const status = frame.querySelector('[data-status]');
   const caretStatus = frame.querySelector('[data-caret]');
   const characterCount = frame.querySelector('[data-count]');
-  const previewButton = frame.querySelector('[data-preview]');
+  const textStyle = frame.querySelector('.msi-notepad-text-style');
+  const themeButton = frame.querySelector('[data-notepad-theme]');
   const maximizeButton = frame.querySelector('[data-maximize]');
   const resizeEdges = { n: '上边缘', e: '右边缘', s: '下边缘', w: '左边缘', ne: '右上角', se: '右下角', sw: '左下角', nw: '左上角' };
   let composing = false;
@@ -81,7 +105,7 @@
     try {
       notes = readNotes();
     } catch (_) {
-      report('此浏览器无法保存备忘录');
+      report('此浏览器无法保存记事本');
     }
     const active = notes.find((note) => note.id === activeId && !note.closed) || notes.find((note) => !note.closed);
     activateNote(active.id);
@@ -150,6 +174,7 @@
     const line = before.split('\n').length;
     const column = caret - before.lastIndexOf('\n');
     caretStatus.textContent = '行 ' + line + '，列 ' + column;
+    textStyle.value = String(headingLevel(editor));
   }
 
   function updateCount() {
@@ -195,6 +220,7 @@
     changeNotes((items) => items.push(note));
     activateNote(note.id);
     setPreview(false);
+    focusDocument();
   }
 
   function closeTab(id) {
@@ -218,24 +244,37 @@
 
   function renderPreview() {
     preview.innerHTML = editor.value.trim()
-      ? renderMarkdown(editor.value)
+      ? renderMarkdown(editor.value, { starHeadings: true })
       : '<p>暂无内容</p>';
   }
 
   function setPreview(visible) {
-    editor.hidden = visible;
+    editPanel.hidden = visible;
     preview.hidden = !visible;
-    previewButton.textContent = visible ? '编辑' : '预览';
+    for (const tab of modeTabs) {
+      const selected = (tab.dataset.mode === 'preview') === visible;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+    }
     if (visible) renderPreview();
-    focusDocument();
   }
 
-  const themeSource = document.getElementById('agentClient') || document.documentElement;
-  function syncTheme() {
-    frame.dataset.msTheme = themeSource.dataset.themeId || 'calc';
+  function setTheme(theme) {
+    const dark = theme === 'chase';
+    frame.dataset.msTheme = dark ? 'chase' : 'calc';
+    themeButton.setAttribute('aria-pressed', String(dark));
+    themeButton.title = dark ? '切换到浅色主题' : '切换到深色主题';
+    themeButton.querySelector('path').setAttribute('d', themePaths[frame.dataset.msTheme]);
   }
-  syncTheme();
-  new MutationObserver(syncTheme).observe(themeSource, { attributeFilter: ['data-theme-id'] });
+
+  let savedTheme;
+  try { savedTheme = localStorage.getItem(themeKey); } catch (_) { /* Use the default theme. */ }
+  setTheme(savedTheme);
+  themeButton.addEventListener('click', () => {
+    const theme = frame.dataset.msTheme === 'chase' ? 'calc' : 'chase';
+    setTheme(theme);
+    try { localStorage.setItem(themeKey, theme); } catch (_) { /* Keep the theme for the current page. */ }
+  });
 
   function setActive(active) {
     frame.classList.toggle('is-active', active);
@@ -254,11 +293,11 @@
     },
     minSize: { w: 256, h: 192 },
     resizeClass: 'msi-window-resize',
-    resizeLabel: (edge) => '调整备忘录窗口' + resizeEdges[edge],
+    resizeLabel: (edge) => '调整记事本窗口' + resizeEdges[edge],
     onActivate: () => setActive(true),
     onVisibility: (visible, maximized) => {
       taskButton.setAttribute('aria-expanded', String(visible));
-      taskButton.setAttribute('aria-label', visible ? '切换备忘录窗口' : '打开备忘录');
+      taskButton.setAttribute('aria-label', visible ? '切换记事本窗口' : '打开记事本');
       taskButton.title = taskButton.getAttribute('aria-label');
       maximizeButton.title = maximized ? '还原窗口' : '最大化';
       maximizeButton.setAttribute('aria-label', maximizeButton.title);
@@ -295,11 +334,17 @@
   document.addEventListener('msi:window-activated', () => setActive(false));
   document.getElementById('showDesktop')?.addEventListener('click', manager.hide);
 
-  mountToolbar(frame.querySelector('.msi-markdown-tools'), editor, {
+  const formattingTools = frame.querySelector('.msi-markdown-tools');
+  mountToolbar(formattingTools, editor, {
     prepare: () => { if (!preview.hidden) setPreview(false); },
     documentId: () => activeId,
     report,
   });
+  const textTools = frame.querySelector('.msi-notepad-text-tools');
+  const imageButton = formattingTools.querySelector('[data-markdown-action="image"]');
+  imageButton.classList.add('msi-notepad-icon-button');
+  textTools.prepend(imageButton);
+  formattingTools.append(textTools);
   frame.querySelector('[data-new-tab]').addEventListener('click', addTab);
   tabs.addEventListener('click', (event) => {
     const tab = event.target.closest('.msi-notepad-tab');
@@ -319,7 +364,22 @@
       document.getElementById('msiNotepadTab-' + activeId).focus();
     }
   });
-  previewButton.addEventListener('click', () => setPreview(preview.hidden));
+  for (const [index, tab] of modeTabs.entries()) {
+    tab.addEventListener('click', () => setPreview(tab.dataset.mode === 'preview'));
+    tab.addEventListener('keydown', (event) => {
+      const next = { ArrowLeft: 1 - index, ArrowRight: 1 - index, Home: 0, End: 1 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      setPreview(modeTabs[next].dataset.mode === 'preview');
+      modeTabs[next].focus();
+    });
+  }
+  textStyle.addEventListener('change', () => {
+    const level = Number(textStyle.value);
+    if (!preview.hidden) setPreview(false);
+    setHeadingLevel(editor, level);
+    updateStatus();
+  });
   editor.addEventListener('selectionchange', updateStatus);
   editor.addEventListener('keyup', updateStatus);
   editor.addEventListener('compositionstart', () => { composing = true; });
@@ -328,13 +388,14 @@
   frame.addEventListener('keydown', (event) => {
     event.stopPropagation();
     if (composing || event.isComposing) return;
-    if (event.key === 'Escape') hide();
+    if (event.key === 'Escape' && event.target !== textStyle) hide();
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
       event.preventDefault();
       save();
     }
   });
   window.addEventListener('storage', (event) => {
+    if (event.key === themeKey || event.key === null) setTheme(event.newValue);
     if ((event.key === storageKey || event.key === null) && !composing && !unsaved) load();
   });
   try { activeId = sessionStorage.getItem(activeKey); } catch (_) { /* Open the first note. */ }

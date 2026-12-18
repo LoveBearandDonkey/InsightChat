@@ -11,6 +11,17 @@
 }
 
 .msi-notepad {
+  --brand-blue: #0077ff;
+  --msi-accent: var(--brand-blue);
+  --surface-1: #fff;
+  --surface-2: #f2f2f2;
+  --foreground: #000;
+  --foreground-secondary: #4e5865;
+  --divider-weak: #ebeff6;
+  --divider-strong: #dfe5ef;
+  --state-hover: rgb(0 0 0 / 5%);
+  --danger: #e32020;
+  container-type: inline-size;
   position: absolute;
   z-index: 1;
   box-sizing: border-box;
@@ -26,7 +37,18 @@
 }
 
 .msi-notepad[hidden], .msi-notepad [hidden] { display: none; }
-.msi-notepad[data-ms-theme="chase"] { color-scheme: dark; }
+.msi-notepad[data-ms-theme="chase"] {
+  --brand-blue: #317af7;
+  --surface-1: #161616;
+  --surface-2: #1c1c1c;
+  --foreground: #e6e6e6;
+  --foreground-secondary: #b3b3b3;
+  --divider-weak: rgb(255 255 255 / 10%);
+  --divider-strong: var(--divider-weak);
+  --state-hover: rgb(255 255 255 / 6%);
+  --danger: #d94838;
+  color-scheme: dark;
+}
 .msi-notepad.is-active { z-index: 10; }
 .msi-desktop:has(> .msi-notepad.is-active) > .msi-taskbar { display: flex; }
 .msi-notepad.is-maximized { border-radius: 0; }
@@ -106,19 +128,81 @@
 .msi-notepad-tab > [data-close-tab] { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; }
 
 .msi-notepad-tools {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "mode formatting theme";
   align-items: center;
-  justify-content: space-between;
   flex: none;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: 4px 8px;
   padding: 4px 12px;
   border-bottom: 1px solid var(--divider-weak);
 }
-.msi-notepad-tools > [data-preview] { margin-inline-start: auto; padding: 0 8px; }
-.msi-notepad-tools .msi-markdown-tools > button { border-radius: 4px; }
+.msi-notepad-mode-tabs {
+  grid-area: mode;
+  display: flex;
+  width: 112px;
+  box-sizing: border-box;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.msi-notepad-mode-tabs button {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  color: var(--foreground-secondary);
+}
+.msi-notepad-mode-tabs button[aria-selected="true"] {
+  background: var(--surface-1);
+  color: var(--brand-blue);
+  font-weight: var(--font-weight-bold, 700);
+}
+.msi-notepad-tools .msi-markdown-tools { grid-area: formatting; min-width: 0; }
+.msi-notepad-text-tools { display: flex; align-items: center; gap: 4px; }
+.msi-notepad-text-style {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 88px;
+  height: 28px;
+  padding-inline: 8px 4px;
+  border: 0;
+  border-radius: 4px;
+  background-color: var(--surface-1);
+  color: var(--foreground);
+  font: var(--font-size-control-sm, 12px)/16px var(--font-sans, sans-serif);
+  cursor: pointer;
+}
+.msi-notepad-text-style:hover { background-color: var(--state-hover, var(--surface-2)); }
+.msi-notepad-tools > [data-notepad-theme] { grid-area: theme; justify-self: end; }
+.msi-notepad-tools .msi-notepad-icon-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  padding: 0;
+  border-radius: 4px;
+}
+.msi-notepad-icon-button svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
-.msi-notepad-document { display: flex; flex: 1; min-width: 0; min-height: 0; }
+@container (max-width: 320px) {
+  .msi-notepad-tools {
+    grid-template-areas:
+      "mode . theme"
+      "formatting formatting formatting";
+  }
+}
+
+.msi-notepad-document, .msi-notepad-edit { display: flex; flex: 1; min-width: 0; min-height: 0; }
 
 .msi-notepad textarea, .msi-notepad-preview {
   box-sizing: border-box;
@@ -138,7 +222,7 @@
 
 .msi-notepad textarea { outline: none; resize: none; }
 .msi-notepad textarea:focus-visible { outline: none; }
-.msi-notepad-document > textarea { background: transparent; }
+.msi-notepad textarea { background: transparent; }
 .msi-notepad textarea::placeholder { color: var(--foreground-secondary); }
 .msi-notepad-statusbar {
   display: flex;

@@ -1,6 +1,8 @@
 /* Markdown shared by the tuning document and desktop notepad. */
 (function () {
-  function renderMarkdown(source) {
+  const notepadHeadingPrefix = /^(#{1,6}|\*{1,3})[ \t]/;
+
+  function renderMarkdown(source, { starHeadings = false } = {}) {
     const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
     })[char]);
@@ -25,10 +27,12 @@
     const out = [];
     const tableSeparator = (line) => /^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?\s*$/.test(line);
     const cells = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim());
-    const listMatch = (line) => line.match(/^\s*(?:([-+*])|(\d+)[.)])\s+(.+)$/);
+    const listMatch = (line) => starHeadings && notepadHeadingPrefix.test(line)
+      ? null : line.match(/^\s*(?:([-+*])|(\d+)[.)])\s+(.+)$/);
+    const headingPrefix = starHeadings ? notepadHeadingPrefix : /^(#{1,6})\s+/;
     const isBlockStart = (index) => {
       const line = lines[index];
-      return /^\s*```/.test(line) || /^#{1,6}\s+/.test(line) || /^\s*>/.test(line) ||
+      return /^\s*```/.test(line) || headingPrefix.test(line) || /^\s*>/.test(line) ||
         /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line) || !!listMatch(line) ||
         (line.includes('|') && index + 1 < lines.length && tableSeparator(lines[index + 1]));
     };
@@ -44,20 +48,22 @@
         out.push('<pre><code>' + escape(code.join('\n')) + '</code></pre>');
         continue;
       }
-      if (line.includes('|') && i + 1 < lines.length && tableSeparator(lines[i + 1])) {
+      const heading = starHeadings ? line.match(headingPrefix) : line.match(/^(#{1,6})\s+(.+)$/);
+      const headingText = heading && (starHeadings ? line.slice(heading[0].length).trim() : heading[2]);
+      if (line.includes('|') && !(starHeadings && heading) && i + 1 < lines.length && tableSeparator(lines[i + 1])) {
         const headers = cells(line);
         i += 2;
         const rows = [];
-        while (i < lines.length && lines[i].trim() && lines[i].includes('|')) rows.push(cells(lines[i++]));
+        while (i < lines.length && lines[i].trim() && lines[i].includes('|') &&
+          !(starHeadings && headingPrefix.test(lines[i]))) rows.push(cells(lines[i++]));
         out.push('<table><thead><tr>' + headers.map((cell) => '<th>' + inline(cell) + '</th>').join('') +
           '</tr></thead><tbody>' + rows.map((row) => '<tr>' + row.map((cell) => '<td>' + inline(cell) + '</td>').join('') +
           '</tr>').join('') + '</tbody></table>');
         continue;
       }
-      const heading = line.match(/^(#{1,6})\s+(.+)$/);
-      if (heading) {
+      if (headingText) {
         const level = heading[1].length;
-        out.push('<h' + level + '>' + inline(heading[2]) + '</h' + level + '>');
+        out.push('<h' + level + '>' + inline(headingText) + '</h' + level + '>');
         i++; continue;
       }
       if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { out.push('<hr>'); i++; continue; }
@@ -104,18 +110,49 @@
     }
   }
 
-  function insertList(editor, numbered) {
+  function selectedLines(editor) {
     const { value, selectionStart, selectionEnd } = editor;
     const start = selectionStart === 0 ? 0 : value.lastIndexOf('\n', selectionStart - 1) + 1;
     // A selection ending at the next line's start does not include that line.
     const last = Math.max(selectionStart, selectionEnd - 1);
     const nextBreak = value.indexOf('\n', last);
     const end = nextBreak === -1 ? value.length : nextBreak;
+    return { start, end, lines: value.slice(start, end).split('\n') };
+  }
+
+  function headingLevel(editor) {
+    const { lines } = selectedLines(editor);
+    const levels = new Set(lines.filter((line) => line.trim())
+      .map((line) => line.match(notepadHeadingPrefix)?.[1].length || 0));
+    if (levels.size === 0) return 0;
+    if (levels.size === 1) return levels.values().next().value;
+    return -1;
+  }
+
+  function setHeadingLevel(editor, level) {
+    const { start, end, lines } = selectedLines(editor);
+    const prefix = level ? '*'.repeat(level) + ' ' : '';
+    const text = lines.map((line) => {
+      if (lines.length > 1 && !line.trim()) return line;
+      return prefix + line.replace(notepadHeadingPrefix, '');
+    }).join('\n');
+    if (editor.selectionStart !== editor.selectionEnd) {
+      replaceText(editor, start, end, text, 0, text.length);
+      return;
+    }
+    const oldPrefixLength = lines[0].match(notepadHeadingPrefix)?.[0].length || 0;
+    const caret = Math.max(0, editor.selectionStart - start - oldPrefixLength) + prefix.length;
+    replaceText(editor, start, end, text, caret);
+  }
+
+  function insertList(editor, numbered) {
+    const { selectionStart, selectionEnd } = editor;
+    const { start, end, lines } = selectedLines(editor);
     const singleCaret = selectionStart === selectionEnd;
-    const selected = value.slice(start, end);
+    const selected = editor.value.slice(start, end);
     let number = 0;
     const prefixPattern = /^([ \t]*)(?:(?:[-+*]|\d+[.)])[ \t]+)?/;
-    const list = selected.split('\n').map((line) => {
+    const list = lines.map((line) => {
       if (!singleCaret && !line.trim()) return line;
       const prefix = numbered ? ++number + '. ' : '- ';
       return line.replace(prefixPattern, '$1' + prefix);
@@ -206,5 +243,5 @@
     return (disabled) => { buttons.forEach((button) => { button.disabled = disabled; }); };
   }
 
-  window.MSI_MARKDOWN_EDITOR = { renderMarkdown, mountToolbar };
+  window.MSI_MARKDOWN_EDITOR = { renderMarkdown, mountToolbar, headingLevel, setHeadingLevel };
 })();

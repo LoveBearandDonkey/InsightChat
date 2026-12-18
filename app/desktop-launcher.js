@@ -11,7 +11,7 @@
     { id: 'code', label: 'Visual Studio Code', title: 'Visual Studio\nCode', route: 'demo/index.html', local: isDemo },
     { id: 'agent', label: 'MindStudio Agent', title: 'MindStudio\nAgent', route: 'demo/index.html?app=msagent', local: isDemo },
     { id: 'insight', label: 'MindStudio Insight', title: 'MindStudio\nInsight', route: 'app/pages/chat.html', local: !isDemo },
-    { id: 'notepad', label: '备忘录', title: '备忘录', local: true },
+    { id: 'notepad', label: '记事本', title: '记事本', local: true },
   ];
 
   function appControl(app, shortcut) {
