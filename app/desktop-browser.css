@@ -34,7 +34,15 @@
 
 .msi-browser.is-active { z-index: 11; }
 .msi-desktop:has(> .msi-browser.is-active) > .msi-taskbar { display: flex; }
-.msi-browser.is-maximized { --browser-radius: 0px; }
+.msi-desktop:has(> .msi-browser.is-active.is-maximized) > .msi-taskbar { display: none; }
+.msi-browser.is-maximized {
+  --browser-radius: 0px;
+  --browser-border-width: 0px;
+  /* The floating window's inline size reserves space for the taskbar. */
+  width: 100% !important;
+  height: 100% !important;
+  box-shadow: none;
+}
 .msi-browser.is-maximized > .msi-window-resize,
 .msi-browser[hidden], .msi-browser [hidden] { display: none; }
 
@@ -52,7 +60,7 @@
 .msi-browser-titlebar {
   justify-content: space-between;
   flex: none;
-  min-height: 44px;
+  min-height: 40px;
   padding-inline: 8px;
   gap: 8px;
   border-radius: var(--browser-inner-radius) var(--browser-inner-radius) 0 0;
