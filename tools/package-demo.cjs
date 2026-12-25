@@ -4,7 +4,7 @@ const path=require('node:path');
 const {root}=require('./demo-assets-common.cjs');
 const {verify}=require('./demo-assets.cjs');
 const desktopAssets=[
-  'src/pic/Windows_Notepad_icon.png','src/pic/wallpaper.jpg','src/pic/wallpaper-light.jpg',
+  'src/pic/Windows_Notepad_icon.png','src/pic/chrome.webp','src/pic/wallpaper.jpg','src/pic/wallpaper-light.jpg',
   'src/pic/wallpaper-purple.png','src/pic/screenimage.png','src/pic/visual upgrade',
   'release-scroll-msinsight.html','v15-report-modules-pto.html','v15-report-modules-pto.css',
   'assets/pto-design-system',

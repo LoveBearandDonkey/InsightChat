@@ -6,7 +6,7 @@ const mindspeed=require('./mindspeed-bridge.cjs');
 const demoAssets=require('../tools/demo-assets.cjs');
 const root=path.resolve(__dirname,'..');
 const port=Number(process.argv[2]||2027);
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png','.json':'application/json; charset=utf-8','.ttf':'font/ttf','.woff':'font/woff','.woff2':'font/woff2'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.json':'application/json; charset=utf-8','.ttf':'font/ttf','.woff':'font/woff','.woff2':'font/woff2'};
 const server=http.createServer(async(req,res)=>{
   if(await mindspeed.handle(req,res,new URL(req.url,'http://localhost')))return;
   let file;

@@ -4,6 +4,7 @@
   const $ = id => document.getElementById(id);
   const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const agentChat=window.MS_AGENT_CHAT;
+  const webviewAddress=window.MS_WEBVIEW_ADDRESS;
   const key = 'mindstudio-2027-demo-workspace-s1-scale-down-v2';
   const fresh = () => ({project: DEMO.project, files: {...DEMO.files}, webviewUrl:''});
   let workspace = fresh();
@@ -114,17 +115,6 @@
     return esc(text).replace(/^([\s\w.-]+)(:)/,'<span class="tok-key">$1</span>$2').replace(/(&quot;.*?&quot;|&#39;.*?&#39;)/g,'<span class="tok-string">$1</span>').replace(/\b(true|false|\d+(?:\.\d+)?)\b/g,'<span class="tok-value">$1</span>');
   }
   function edited(path,value){workspace.files[path]=value;dirty.add(path);focusLine=0;renderTabs();if((stage>0||busy)&&fixturePaths.includes(path)){cancelResponse();stage=0;applied=false;exported=false;validationPlan=null;messages=[];say('<p>配置来源已变更，之前的检查结果已失效。固定故事不会继续生成自定义配置结论；可在演示设置中恢复初始工程。</p>');updateGuide();}}
-  function webviewAddress(source) {
-    if (!source) return {address:'',displayAddress:''};
-    const {href:address,hostname,port,pathname,search}=new URL(source, document.baseURI);
-    const hostParts=hostname.split('.');
-    const pathOnly=hostParts.length===1 || hostParts.at(-1)==='localhost' || /^\d+(?:\.\d+){3}$/.test(hostname);
-    const displayHost=hostParts.slice(hostParts.length>2 ? 1 : 0).join('.');
-    const displayPort=port ? ':'+port : '';
-    let displayAddress=(pathOnly ? pathname.replace(/^\//,'') : displayHost+displayPort+pathname)+search;
-    try { displayAddress=decodeURI(displayAddress); } catch {}
-    return {address,displayAddress};
-  }
   const webviewHistory = new WeakMap();
   function findWebview(tab) {
     return [...webviews.children].find(pane=>pane.dataset.demoView===tab);

@@ -16,6 +16,7 @@
     { id: 'agent', label: 'MindStudio Agent', title: 'MindStudio\nAgent', route: 'demo/index.html?app=msagent', host: 'demo', local: isDemo },
     { id: 'insight', label: 'MindStudio Insight', title: 'MindStudio\nInsight', route: 'app/pages/chat.html', host: 'insight', local: !isDemo },
     { id: 'notepad', label: '记事本', title: '记事本', local: true },
+    { id: 'browser', label: 'Chrome 模拟浏览器', title: 'Chrome', local: true },
   ];
 
   let readyToActivate = document.readyState === 'complete';

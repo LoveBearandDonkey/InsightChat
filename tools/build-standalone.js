@@ -127,7 +127,7 @@ html = html.replace(/<link rel="stylesheet" href="(app\/[\w.-]+\.css)">/g, (_, r
     .replaceAll("url('../src/pic/icon/", "url('src/pic/icon/")
     .replaceAll("url('../demo/assets/code.svg')", () =>
       "url('" + dataUri('code.svg', path.join(ROOT, 'demo', 'assets')) + "')")
-    .replace(/url\('\.\.\/src\/pic\/([\w.-]+\.(?:jpg|png))'\)/g,
+    .replace(/url\('\.\.\/src\/pic\/([\w.-]+\.(?:jpg|png|webp))'\)/g,
       (_, file) => "url('" + dataUri(file, path.join(ROOT, 'src', 'pic')) + "')");
   return '<style>\n' + css + '\n</style>';
 });

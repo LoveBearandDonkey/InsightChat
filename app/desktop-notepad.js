@@ -327,7 +327,7 @@
   }
 
   function deactivateOnOtherWindow(event) {
-    if (event.target.closest('.pto-ide-frame, .agent-client, #trainChatPanel, .msi-taskbar-app:not(.msi-notepad-task)')) setActive(false);
+    if (event.target.closest('.pto-ide-frame, .agent-client, #trainChatPanel, .msi-browser, .msi-taskbar-app:not(.msi-notepad-task)')) setActive(false);
   }
 
   shortcut.addEventListener('click', open);

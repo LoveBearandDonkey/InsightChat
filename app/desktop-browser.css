@@ -1,0 +1,262 @@
+[data-desktop-app='browser'] .msi-desktop-app-icon {
+  background: center / contain no-repeat url('../src/pic/chrome.webp');
+}
+
+.msi-browser {
+  --browser-surface: var(--surface-1, #fff);
+  --browser-ink: var(--foreground, #191919);
+  --browser-muted: var(--foreground-secondary, #4e5865);
+  --browser-accent: var(--brand-blue, #0077ff);
+  --browser-edge: var(--divider-strong, #dfe5ef);
+  --browser-border-width: 1px;
+  --browser-radius: 12px;
+  --browser-inner-radius: max(0px, calc(var(--browser-radius) - var(--browser-border-width)));
+  --browser-tools: color-mix(in srgb, var(--browser-accent) 4%, var(--browser-surface));
+  --browser-tabbar: color-mix(in srgb, var(--browser-accent) 10%, var(--browser-surface));
+  --browser-hover: color-mix(in srgb, var(--browser-accent) 12%, var(--browser-surface));
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  container-type: inline-size;
+  border: var(--browser-border-width) solid var(--border-line, var(--browser-edge));
+  border-radius: var(--browser-radius);
+  background: var(--browser-surface);
+  color: var(--browser-ink);
+  color-scheme: light;
+  box-shadow: var(--msi-window-shadow);
+  font: 14px/20px var(--font-sans, 'Segoe UI', 'Microsoft YaHei', sans-serif);
+}
+
+:root[data-theme='dark']:not([data-agent-theme]) .msi-browser,
+:root[data-agent-theme='chase'] .msi-browser { color-scheme: dark; }
+
+.msi-browser.is-active { z-index: 11; }
+.msi-desktop:has(> .msi-browser.is-active) > .msi-taskbar { display: flex; }
+.msi-browser.is-maximized { --browser-radius: 0px; }
+.msi-browser.is-maximized > .msi-window-resize,
+.msi-browser[hidden], .msi-browser [hidden] { display: none; }
+
+.msi-browser-titlebar,
+.msi-browser-tabstrip,
+.msi-browser-window-controls,
+.msi-browser-navigation,
+.msi-browser-history,
+.msi-browser-address {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.msi-browser-titlebar {
+  justify-content: space-between;
+  flex: none;
+  min-height: 44px;
+  padding-inline: 8px;
+  gap: 8px;
+  border-radius: var(--browser-inner-radius) var(--browser-inner-radius) 0 0;
+  background: var(--browser-tabbar);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.msi-browser.is-window-dragging .msi-browser-titlebar { cursor: grabbing; }
+.msi-browser.is-maximized .msi-browser-titlebar { cursor: default; }
+
+.msi-browser button {
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.msi-browser button:hover:enabled { background: var(--browser-hover); }
+.msi-browser button:disabled { opacity: var(--button-disabled-opacity, .42); cursor: default; }
+.msi-browser :focus-visible { outline: 2px solid var(--browser-accent); outline-offset: -2px; }
+.msi-browser .msi-browser-tool {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+
+.msi-browser svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.msi-browser-window-controls [data-browser-action='close']:hover {
+  background: var(--danger, #c42b1c);
+  color: #fff;
+}
+
+.msi-browser-tabstrip {
+  align-self: stretch;
+  flex: 1;
+  min-width: 0;
+}
+
+.msi-browser-tabs {
+  --browser-tab-junction: 8px;
+  display: flex;
+  align-self: stretch;
+  align-items: flex-end;
+  min-width: 0;
+  gap: 4px;
+  padding-inline: var(--browser-tab-junction);
+  scroll-padding-inline: var(--browser-tab-junction);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.msi-browser-tab {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  width: 176px;
+  min-height: 36px;
+  padding: 0 4px;
+  border-radius: 8px 8px 0 0;
+  color: var(--browser-muted);
+}
+
+.msi-browser-tab:has([aria-selected='true']) {
+  position: relative;
+  background: var(--browser-surface);
+  color: var(--browser-ink);
+}
+
+.msi-browser-tab:has([aria-selected='true'])::before,
+.msi-browser-tab:has([aria-selected='true'])::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: var(--browser-tab-junction);
+  height: var(--browser-tab-junction);
+  background: radial-gradient(circle var(--browser-tab-junction) at var(--browser-tab-curve-origin) top,
+      transparent calc(100% - .5px), var(--browser-surface) 100%);
+  pointer-events: none;
+}
+
+.msi-browser-tab:has([aria-selected='true'])::before {
+  --browser-tab-curve-origin: left;
+  right: 100%;
+}
+
+.msi-browser-tab:has([aria-selected='true'])::after {
+  --browser-tab-curve-origin: right;
+  left: 100%;
+}
+
+.msi-browser-tab button:hover:enabled { background: transparent; }
+
+.msi-browser-tab [role='tab'] {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+  height: 32px;
+  padding-inline: 8px;
+  font-size: 12px;
+  text-align: start;
+}
+
+.msi-browser-tab [role='tab'] span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.msi-browser-tab .msi-browser-tool { width: 24px; height: 24px; }
+
+.msi-browser-navigation {
+  flex: none;
+  gap: 8px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--browser-edge);
+  background: var(--browser-surface);
+}
+
+.msi-browser-address {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding-inline: 12px;
+  border-radius: 16px;
+  background: var(--browser-tools);
+  color: var(--browser-muted);
+}
+
+.msi-browser-address:focus-within { outline: 2px solid var(--browser-accent); outline-offset: -2px; }
+.msi-browser-address input {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--browser-ink);
+  font: inherit;
+}
+.msi-browser-address input::placeholder { color: var(--browser-muted); opacity: 1; }
+.msi-browser-address input:focus-visible { outline: none; }
+
+.msi-browser [data-browser-action='menu'] { anchor-name: --msi-browser-menu-anchor; }
+.msi-browser-menu {
+  position: fixed;
+  position-anchor: --msi-browser-menu-anchor;
+  position-area: bottom span-left;
+  inset: auto;
+  margin: 4px 0 0;
+  padding: 4px;
+  border: 1px solid var(--browser-edge);
+  border-radius: 8px;
+  background: var(--browser-surface);
+  color: var(--browser-ink);
+  box-shadow: var(--msi-window-shadow);
+}
+.msi-browser-menu button { display: block; width: 100%; padding: 8px 12px; text-align: start; }
+.msi-browser-theme-options {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--browser-edge);
+}
+.msi-browser-theme-options button { white-space: nowrap; }
+.msi-browser-theme-options button[aria-pressed='true'] { background: var(--browser-hover); }
+
+.msi-browser-pages {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 0 0 var(--browser-inner-radius) var(--browser-inner-radius);
+}
+.msi-browser-page { height: 100%; overflow: auto; }
+.msi-browser-content { display: block; width: 100%; height: 100%; border: 0; }
+.is-agent-dragging .msi-browser-content { pointer-events: none; }
+.msi-browser-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 16px;
+  color: var(--browser-muted);
+}
+.msi-browser-status a { color: var(--browser-accent); }
+
+@container (max-width: 440px) {
+  .msi-browser-tab { width: 128px; }
+}

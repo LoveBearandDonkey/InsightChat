@@ -5,6 +5,9 @@
   grid-auto-rows: 84px;
   gap: 12px;
   width: 64px;
+  max-height: calc(100% - 54px);
+  overflow-y: auto;
+  scrollbar-width: none;
 }
 
 .msi-desktop-launchers > .msi-desktop-shortcut {
@@ -158,19 +161,20 @@
   .msi-desktop[data-desktop-host] .msi-taskbar:has(> .msi-desktop-note-task:not([hidden])) .msi-taskbar-search { display: none; }
 }
 
-@media (max-width: 530px) {
+@media (max-width: 560px) {
   .msi-desktop[data-desktop-host] .msi-taskbar-search,
   .msi-desktop[data-desktop-host] .msi-taskbar-tray[aria-hidden] { display: none; }
 }
 
 @media (max-width: 440px) {
-  .msi-taskbar:has(> .msi-desktop-note-task:not([hidden])) > :is([data-desktop-app], .msi-desktop-note-task) {
+  .msi-taskbar > :is([data-desktop-app], .msi-desktop-note-task) {
     flex-basis: 32px;
     margin-inline: 2px;
   }
 }
 
 @media (max-width: 380px) {
+  .msi-taskbar > :is([data-desktop-app], .msi-desktop-note-task) { flex-basis: 28px; }
   .msi-desktop[data-desktop-host] .msi-taskbar-tray { display: none; }
   .msi-desktop[data-desktop-host] .msi-taskbar-clock { flex-basis: 64px; width: 64px; }
 }
