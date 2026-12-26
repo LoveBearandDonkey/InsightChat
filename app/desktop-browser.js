@@ -17,6 +17,7 @@
       title: '性能采集实验台',
       url: new URL('性能采集实验台.html', profilerSite).href,
       header: 'header.evidence-toolbar-band',
+      extraStyles: 'body[data-page="sandbox"] .lab-page { padding-top: 8px; }',
       defaultTheme: 'calc',
       defaultSelected: true,
     },
@@ -181,7 +182,10 @@
       if (view.theme) embedded.addEventListener('load', () => syncPageTheme(view), { once: true, signal: request.signal });
       embedded.srcdoc = html.replace(head, (tag) => `${tag}
         <base href="${preset.url}" target="_blank">
-        <style>${preset.header}{display:none!important}</style>
+        <style>
+          ${preset.header} { display: none !important; }
+          ${preset.extraStyles || ''}
+        </style>
         <script>(${initializeEmbeddedPage.toString()})(${JSON.stringify(view.theme || '')}, ${JSON.stringify(pageThemeMessage)});<\/script>`);
       page.replaceChildren(embedded);
     } catch (_) {
