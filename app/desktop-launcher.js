@@ -92,8 +92,8 @@
     control.className = shortcut ? 'msi-desktop-shortcut' : 'msi-taskbar-app';
     if (!shortcut && app.id === 'notepad') control.classList.add('msi-notepad-task');
     control.dataset.desktopApp = app.id;
-    control.title = '打开 ' + app.label;
-    control.setAttribute('aria-label', control.title);
+    control.title = (shortcut ? '双击打开 ' : '打开 ') + app.label;
+    control.setAttribute('aria-label', '打开 ' + app.label);
     control.innerHTML = '<span class="msi-desktop-app-icon" aria-hidden="true"></span>';
     if (shortcut) {
       const label = document.createElement('span');
@@ -115,6 +115,20 @@
   shortcuts.style.left = HORIZONTAL_GAP + 'px';
   shortcuts.setAttribute('aria-label', '桌面快捷方式');
   shortcuts.append(...apps.map((app) => appControl(app, true)));
+
+  // Keep both pointer clicks on the desktop until the native double-click completes.
+  // Keyboard activation and requests from the other desktop use clicks with detail 0.
+  shortcuts.addEventListener('click', (event) => {
+    if (event.detail === 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+  shortcuts.addEventListener('dblclick', (event) => {
+    const shortcut = event.target.closest('.msi-desktop-shortcut');
+    if (!shortcut || event.button !== 0) return;
+    event.preventDefault();
+    shortcut.click();
+  });
 
   const note = document.createElement('aside');
   note.id = 'msiDesktopNote';

@@ -127,6 +127,20 @@
   color:var(--foreground-secondary);
 }
 .agent-client #chatMessages .constraint-tool-call>summary{color:var(--foreground-secondary)}
+.agent-client .wzh-chat-guide-list{
+  --guide-card-max:400px;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));
+  grid-auto-rows:1fr;
+  justify-items:center;
+  gap:var(--space-3);
+  max-width:calc(2 * var(--guide-card-max) + var(--space-3));
+  padding-inline:0;
+}
+.agent-client .wzh-chat-guide-card{max-width:var(--guide-card-max)}
+.agent-client .wzh-chat-guide-sub{display:flex;align-items:baseline}
+.agent-client .wzh-chat-guide-tag{flex:none}
+.agent-client .wzh-chat-guide-desc{text-wrap:balance}
 .agent-client #chatMessages .wzh-chat-guide-card:focus-visible{outline:2px solid var(--brand-blue);outline-offset:2px}
 .agent-client .wzh-chat-welcome-text{font-size:20px}
 
@@ -159,11 +173,9 @@
 }
 #nativeMenu.agent-composer-menu>button:is(:hover,:focus-visible){background:var(--state-hover)}
 @container agent-window (max-width:1000px){
-  .agent-client .wzh-chat-guide-list{padding-inline:16px}
   .agent-client .wzh-chat-welcome-text{font-size:18px}
 }
 @container agent-window (max-width:760px){
-  .agent-client .wzh-chat-guide-list{padding-inline:8px}
   .agent-client .wzh-chat-welcome-text{font-size:16px}
   .agent-client .wzh-chat-tool{padding-inline:8px}
 }

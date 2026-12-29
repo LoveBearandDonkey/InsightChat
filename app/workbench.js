@@ -3938,6 +3938,10 @@
     initAnalysisTabs();
     const entry = document.documentElement.dataset.entryView;
     activateAnalysisTab(entry === 'overview' ? 'overview' : 'timeline');
+    // Demo handoff only selects the built-in four-rank recording. No local file access.
+    if (entry === 'overview' && new URLSearchParams(location.search).get('capture') === 'level2') {
+      selectTask(PROF_TASKS.find(task => task.name === 'level2'));
+    }
     if (entry === 'compare') {
       setCompareMode(true);
       const requested = new URLSearchParams(window.location.search).get('compare');

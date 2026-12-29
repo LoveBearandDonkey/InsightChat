@@ -19,6 +19,40 @@ window.MS_MSPROF_DEMO = (() => {
     };
   }
 
+  // The guided conversation starts with the lab's default training preset.
+  // Both links target the same session, so the second turn can use edited settings.
+  const openingQuestion = '我在一台 8 卡昇腾服务器上微调模型，想先看训练慢在哪儿。先采 1 个 Rank 试试，怎么选采集时段和详细程度？会多花多少时间、占多少空间？';
+  const question = '就按当前配置生成 collect.sh。哪些参数控制采集时段和详细程度？我想先核对命令，暂时别启动训练。';
+  function planTurn(value, previous) {
+    if (value.includes(question) || (previous === 'msprof-config' && /collect\.sh|命令|脚本|代码/i.test(value))) {
+      return {
+        action: 'msprof-plans',
+        ...reply('msprof-plans', '已按当前配置生成 collect.sh，尚未启动训练。先核对 --application 里的训练命令。--delay 和 --duration 分别控制延迟和采集时长，--task-time 控制算子时间线的详细程度，--runtime-api 决定是否记录 Runtime 接口调用。'),
+      };
+    }
+    if (value.includes(openingQuestion) || (/采集/.test(value) && /时段|开销|成本/.test(value) && /训练|微调/.test(value))) {
+      return {
+        action: 'msprof-config', next: question,
+        ...reply('msprof-config', '先看稳定训练阶段。用 msProf 的「均衡」档，跳过启动的前 10 秒，再采 10 秒。按 1 个 Rank 估算，训练耗时增加约 3.2%，原始数据约 288 MB。可以在「采集配置」里切换到「轻量」，对比开销和数据量。'),
+      };
+    }
+  }
+
+  function codeReview(changes) {
+    if (!Array.isArray(changes) || !changes.length || changes.some(file => !file?.name || !Array.isArray(file.rows))) return;
+    const files = Object.fromEntries(changes.map(({name, rows}) => {
+      const added = rows.filter(row => row.type === 'add').length;
+      const removed = rows.filter(row => row.type === 'remove').length;
+      const lines = rows.map(({type, oldLine, newLine, text}) => [
+        type === 'add' ? 'added' : type === 'remove' ? 'removed' : 'context',
+        Number(newLine || oldLine) || '', text,
+      ]);
+      return [name, {added, removed, lines}];
+    }));
+    const children = Object.keys(files).map(name => ({name, modified:true}));
+    return {files, project:{name:'采集方案', children}, selectedPath:children[0].name};
+  }
+
   // Recorded from the lab's default CLI training scenario, one Rank for 10 seconds.
   const columns = ['采集策略', '性能开销', '原始数据'];
   const rows = [['轻量', '0.5%', '118 MB'], ['均衡', '3.2%', '288 MB'], ['详细', '4.6%', '298 MB']];
@@ -57,5 +91,5 @@ window.MS_MSPROF_DEMO = (() => {
       },
     ],
   };
-  return {title, views, history};
+  return {title, views, history, codeReview, openingQuestion, question, planTurn};
 })();

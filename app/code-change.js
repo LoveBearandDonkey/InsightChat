@@ -25,22 +25,28 @@
     return button;
   }
 
-  function createCodeChangeAnswerCard() {
+  function changeSummary(files) {
+    const entries = Object.values(files);
+    const total = key => entries.reduce((sum, file) => sum + file[key], 0);
+    return entries.length + ' 个文件 · <b>+' + total('added') + '</b> <em>−' + total('removed') + '</em>';
+  }
+
+  function createCodeChangeAnswerCard({files = CODE_CHANGE_FILES} = {}) {
     const card = createAnswerVisualizationCard('code', { title: '代码变更', desc: '' });
     card.classList.add('wzh-chat-viz-card--code');
-    card.querySelector('.wzh-chat-viz-card-desc').innerHTML =
-      '2 个文件 · <b>+7</b> <em>−3</em>';
+    card.querySelector('.wzh-chat-viz-card-desc').innerHTML = changeSummary(files);
     card.insertAdjacentHTML('beforeend',
       '<span class="wzh-code-card-files">' +
-        '<span class="wzh-code-card-file"><span>model/config.py</span><b>+3</b><em>−1</em></span>' +
-        '<span class="wzh-code-card-file"><span>model/pipeline.py</span><b>+4</b><em>−2</em></span>' +
+        Object.entries(files).map(([path, file]) =>
+          '<span class="wzh-code-card-file"><span>' + escHtml(path) + '</span><b>+' + file.added + '</b><em>−' + file.removed + '</em></span>'
+        ).join('') +
       '</span>');
     return card;
   }
 
   const CODE_CHANGE_FILES = {
     'model/config.py': {
-      added: 3, removed: 1,
+      added: 3, removed: 1, hunk: '-16,4 +16,6',
       lines: [
         ['context', 16, '    pipeline_stages: int = 4'],
         ['context', 17, '    num_layers: int = 32'],
@@ -52,7 +58,7 @@
       ],
     },
     'model/pipeline.py': {
-      added: 4, removed: 2,
+      added: 4, removed: 2, hunk: '-38,4 +38,6',
       lines: [
         ['context', 38, 'def build_stage_layers(config, stage_id):'],
         ['context', 39, '    """Return the decoder layers assigned to this PP stage."""'],
@@ -89,13 +95,13 @@
     ],
   };
 
-  function createCodeChangeView() {
+  function createCodeChangeView({files = CODE_CHANGE_FILES, project = CODE_PROJECT_TREE, selectedPath: initialPath = 'model/pipeline.py'} = {}) {
     const view = document.createElement('div');
     view.className = 'wzh-code-review';
     view.innerHTML =
       '<section class="pto-ide-frame__pane wzh-code-diff-pane" aria-label="代码变更详情">' +
         '<header class="wzh-code-pane-head"><span class="wzh-code-pane-title">变更</span>' +
-          '<span class="wzh-code-pane-summary">已编辑 2 个文件 <b>+7</b> <em>−3</em></span></header>' +
+          '<span class="wzh-code-pane-summary">已编辑 ' + changeSummary(files) + '</span></header>' +
         '<div class="pto-ide-frame__pane-body wzh-code-file-list">' +
           '<div class="wzh-code-file-strip" aria-label="已更改的文件"></div>' +
           '<p class="wzh-code-no-change" hidden></p>' +
@@ -105,7 +111,7 @@
         '<header class="wzh-code-pane-head"><span class="wzh-code-pane-title">资源管理器</span></header>' +
         '<label class="wzh-code-search"><span aria-hidden="true">⌕</span>' +
           '<input type="search" placeholder="筛选文件…" aria-label="筛选工程文件"></label>' +
-        '<div class="wzh-code-tree-label">OPENPANGU-FLASH <span>2 个已修改</span></div>' +
+        '<div class="wzh-code-tree-label">' + escHtml(project.name.toUpperCase()) + ' <span>' + Object.keys(files).length + ' 个已修改</span></div>' +
         '<div class="pto-ide-frame__pane-body wzh-code-tree" role="tree"></div>' +
       '</section>';
 
@@ -142,10 +148,10 @@
         }
       });
     };
-    renderNodes(CODE_PROJECT_TREE.children, tree);
+    renderNodes(project.children, tree);
 
     const strip = view.querySelector('.wzh-code-file-strip');
-    Object.entries(CODE_CHANGE_FILES).forEach(([path, file]) => {
+    Object.entries(files).forEach(([path, file]) => {
       const entry = document.createElement('div');
       entry.className = 'wzh-code-file-entry';
       entry.dataset.path = path;
@@ -153,14 +159,13 @@
       button.type = 'button';
       button.className = 'wzh-code-changed-file';
       button.dataset.path = path;
-      button.innerHTML = '<img class="wzh-code-file-icon" src="' + pythonIcon + '" alt="">' +
+      button.innerHTML = (path.endsWith('.py') ? '<img class="wzh-code-file-icon" src="' + pythonIcon + '" alt="">' : '') +
         '<span class="wzh-code-changed-name"></span><span class="wzh-code-line-stats"><b>+' + file.added + '</b> <em>−' + file.removed + '</em></span>' +
         '<span class="wzh-code-expand-icon" aria-hidden="true">' + ANSWER_VIZ_ARROW + '</span>';
       button.querySelector('.wzh-code-changed-name').textContent = path;
       const diff = document.createElement('div');
       diff.className = 'wzh-code-diff-body';
-      diff.innerHTML = '<div class="wzh-code-hunk">@@ ' +
-        (path.endsWith('config.py') ? '-16,4 +16,6' : '-38,4 +38,6') + ' @@</div>' +
+      diff.innerHTML = (file.hunk ? '<div class="wzh-code-hunk">@@ ' + escHtml(file.hunk) + ' @@</div>' : '') +
         file.lines.map(([kind, line, source]) =>
           '<div class="wzh-code-line is-' + kind + '"><span class="wzh-code-line-num">' + line + '</span>' +
           '<span class="wzh-code-line-mark">' + (kind === 'added' ? '+' : kind === 'removed' ? '−' : ' ') + '</span>' +
@@ -169,11 +174,11 @@
       strip.appendChild(entry);
     });
 
-    const expandedPaths = new Set(Object.keys(CODE_CHANGE_FILES));
+    const expandedPaths = new Set(Object.keys(files));
     let selectedPath = null;
     const note = view.querySelector('.wzh-code-no-change');
     const selectFile = (path, toggle = false) => {
-      const hasChanges = Object.hasOwn(CODE_CHANGE_FILES, path);
+      const hasChanges = Object.hasOwn(files, path);
       if (toggle && expandedPaths.has(path)) {
         expandedPaths.delete(path);
         if (selectedPath === path) selectedPath = null;
@@ -208,7 +213,7 @@
         if (query && !folder.hidden) folder.querySelector('.wzh-code-folder-toggle').setAttribute('aria-expanded', 'true');
       });
     });
-    selectFile('model/pipeline.py');
+    selectFile(initialPath);
     return view;
   }
 

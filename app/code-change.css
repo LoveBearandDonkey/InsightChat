@@ -53,6 +53,7 @@
 }
 .wzh-code-card-file { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 12px; color: var(--foreground-secondary); font-family: var(--font-mono); }
 .wzh-code-card-file span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--foreground); }
+.wzh-code-card-file :is(b, em) { flex: none; white-space: nowrap; }
 .wzh-code-card-file b { margin-left: auto; }
 .wzh-code-card-file b,
 .wzh-code-line-stats b,
@@ -158,4 +159,11 @@
 .wzh-code-status { margin-left: auto; padding-left: 5px; color: #d6a342; font: 700 11px var(--font-mono); }
 @media (max-width: 900px) {
   .wzh-code-review { grid-template-columns: minmax(0, 1fr) minmax(180px, 36%); }
+}
+/* When the tree only repeats the changed files, give narrow previews to the diff. */
+.wzh-code-review:not(:has(.wzh-code-folder)) { container: flat-review / inline-size; }
+@container flat-review (max-width: 520px) {
+  .wzh-code-diff-pane { grid-column: 1 / -1; }
+  .wzh-code-review .wzh-code-tree-pane { display: none; }
+  .wzh-code-review .wzh-code-line { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 }

@@ -31,6 +31,7 @@
   const localWebviewSandbox='allow-scripts allow-same-origin allow-forms allow-downloads';
   const fsdp = window.MS_FSDP_DEMO;
   const msprof = window.MS_MSPROF_DEMO;
+  const captureRun = window.MS_DYNAMIC_CAPTURE;
   let captureUrl = msprof.views['msprof-config'].url;
   const inference = window.MS_INFERENCE_DEMO;
   const codeReview = window.MSI_CODE_CHANGE;
@@ -40,11 +41,10 @@
   const ideWebviewHost = webviews.parentElement;
   const webviewTheme = window.MS_WEBVIEW_THEME;
   let renderedTab, lastWebview, agentHost=false, agentThemeId=null;
-  const isWebview = tab => presetWebviews.has(tab) || constraintViews.has(tab) || ['@task','@fsdp','@msprof','@inference',repairReviewTab,'@s1'].includes(tab) || tab.startsWith('@mindspeed/');
+  const isWebview = tab => presetWebviews.has(tab) || constraintViews.has(tab) || ['@task','@fsdp','@msprof',captureRun?.tab,'@inference',repairReviewTab,'@s1'].includes(tab) || tab.startsWith('@mindspeed/');
   const visibleWebview = () => isWebview(active) ? active : agentHost ? lastWebview : '';
   const mindspeedRepairText = '请按 MindSpeed 工作台的方案修复演示代码，更新相关配置，并展示本次修改的 Diff。';
-  const repairReply = '<p>已按方案修复演示代码。<br>本次文件改动已汇总，可打开卡片查看逐行差异。<br>目标环境复验待执行。</p>';
-  let repairDraft;
+  let repairDraft, activeReview;
   const online = window.MS_ONLINE_WEBVIEWS;
   const localStrategyMap = 'vendor/fsdp-strategy-map/index.html';
   const constraintHistory = window.MS_CONSTRAINT_HISTORY;
@@ -56,6 +56,8 @@
   const chatSuggestions = [
     {action:'start', glyph:'checklist', label:'检查当前训练配置'},
     {action:'fsdp-optimize', glyph:'code', label:'训练加速和访存寻优'},
+    {action:'msprof-plan', glyph:'pulse', label:'性能采集方案拟定'},
+    ...(captureRun?[{action:'dynamic-capture', glyph:'dashboard', label:'动态采集'}]:[]),
     {action:'inference-start', glyph:'graph', label:'推理性能仿真'},
     ...(capacityRound?[capacitySuggestion]:[]),
   ];
@@ -90,6 +92,7 @@
     $('fileTree').innerHTML=branch(root); $('projectLabel').textContent=workspace.project.toUpperCase();$('commandProject').textContent=workspace.project+' [SSH: npu-dev-01]';
   }
   function label(path) {
+    if(captureRun && path===captureRun.tab)return '训练大盘';
     if(path==='@msprof')return msprof.title;
     if(presetWebviews.has(path))return presetWebviews.get(path).title;
     if(constraintViews.has(path))return constraintViews.get(path).title;
@@ -134,7 +137,7 @@
     }
     const {displayAddress}=webviewAddress(view?.dataset.pageUrl);
     const text=bar.querySelector('.webview-address-text');
-    text.textContent=tab==='@fsdp' || tab==='@msprof' ? displayAddress.split('/').pop() || label(tab) : displayAddress||label(tab);
+    text.textContent=tab===captureRun?.tab ? view?.dataset.pageUrl||label(tab) : tab==='@fsdp' || tab==='@msprof' ? displayAddress.split('/').pop() || label(tab) : displayAddress||label(tab);
     text.title=text.textContent;
     const [back,forward,reload]=bar.querySelectorAll('[data-webview-nav]');
     const focused=bar.contains(document.activeElement) ? document.activeElement : null;
@@ -341,11 +344,11 @@
         const attachment=m.context?`<div class="request-attachments wzh-chat-qcard-anchor"><button class="wzh-chat-qcard-context-item" data-source="${esc(m.context)}">${fileIcon(m.context)}<span>${esc(m.context.split('/').pop())}</span></button></div>`:'';
         return `<article class="interactive-item-container interactive-request wzh-chat-qcard${m.context?' has-context':''}${i===lastQuestion?' is-pinned':''}">${agentChat.questionToggle()}<div class="value">${attachment}<div class="wzh-chat-qcard-text">${m.html}</div></div></article>`;
       }
-      return `<article class="interactive-item-container interactive-response wzh-chat-message ai wzh-chat-body-content"><div class="header"><span class="thinking-complete">思考完成${icon('chevron-right')}</span></div><div class="value wzh-chat-answer">${m.html}</div>${answerActions(i)}</article>`;
+      return `<article class="interactive-item-container interactive-response wzh-chat-message ai wzh-chat-body-content" data-message-index="${i}"><div class="header"><span class="thinking-complete">思考完成${icon('chevron-right')}</span></div><div class="value wzh-chat-answer">${m.html}</div>${answerActions(i)}</article>`;
     }).join('');
-    const pending = draft ? `<article id="demoPendingReply" class="interactive-item-container interactive-response wzh-chat-message ai wzh-chat-body-content" aria-busy="true"><div class="header"><span class="thinking-complete" role="status">${draft.thinking ? `${icon('loading codicon-modifier-spin')}正在思考` : '思考完成' + icon('chevron-right')}</span></div>${draft.toolLoading||''}<div class="value wzh-chat-answer" inert>${draft.html}</div></article>` : '';
+    const pending = draft ? `<article id="demoPendingReply" class="interactive-item-container interactive-response wzh-chat-message ai wzh-chat-body-content" aria-busy="true"><div class="header"><span class="thinking-complete" role="status">${draft.thinking ? `${icon('loading codicon-modifier-spin')}${esc(draft.pendingLabel || '正在思考')}` : '思考完成' + icon('chevron-right')}</span></div>${draft.toolLoading||''}<div class="value wzh-chat-answer" inert>${draft.html}</div></article>` : '';
     chatMessages.innerHTML=articles+pending||welcome();
-    quickActions.hidden=!messages.length;
+    quickActions.hidden=!messages.length || chatSessionId===captureRun?.history.id;
     scrollChatToBottom();
     if (draft || followReply) {
       replyResizeObserver.observe(chatMessages);
@@ -371,22 +374,59 @@
     frame.classList.remove('chat-hidden');
     fillChat(text,0);
   }
-  function replyToRepair(question) {
-    const card=codeReview.createCodeChangeAnswerCard();
+  function replyToRepair(question, review) {
+    const card=codeReview.createCodeChangeAnswerCard(review);
     card.dataset.action='repair-review';
-    typeDemoReply(question,()=>({html:repairReply,trailingHtml:card.outerHTML}));
+    const summary=review?'已按采集方案修改代码。':'已按方案修复演示代码。';
+    const html=`<p>${summary}<br>本次文件改动已汇总，可打开卡片查看逐行差异。<br>目标环境复验待执行。</p>`;
+    const trailingHtml=card.outerHTML+(review && captureRun ? captureRun.launchControl : '');
+    typeDemoReply(question,()=>({html,trailingHtml,review}),review ? {pendingLabel:'正在修改代码',preserveDraft:true} : undefined);
+  }
+  function openRepairReview(index) {
+    // Each card keeps the plan as it was when applied, even after the lab changes.
+    const message=index===undefined ? messages.findLast(item=>Object.hasOwn(item,'review')) : messages[index];
+    if (activeReview!==message?.review) {
+      activeReview=message?.review;
+      findWebview(repairReviewTab)?.remove();
+    }
+    openDemoWebview(repairReviewTab);
+  }
+  function captureOrigin(embedded) {
+    // MessageEvent uses the document origin, which can be opaque for file: and data:.
+    return embedded.dataset.source==='online' ? 'null' : window.origin;
+  }
+  function postCaptureMessage(embedded,message) {
+    const origin=captureOrigin(embedded);
+    embedded.contentWindow?.postMessage(message,origin==='null'?'*':origin);
+  }
+  function syncCaptureBusy() {
+    const embedded=$('msprofFrame');
+    if (embedded) postCaptureMessage(embedded,{type:'insightchat:msprof-busy',busy});
   }
   function expandEditorArea() {
     frame.classList.add('sidebar-hidden', 'terminal-hidden');
     frame.classList.remove('terminal-maximized');
     if (frame.classList.contains('chat-maximized')) $('chatMaximize').click();
   }
+  function navigateCapture(view) {
+    const embedded=view.querySelector('iframe');
+    const route=new URL(captureUrl,document.baseURI);
+    setInteractiveWebviewAddress(view,captureUrl);
+    // The configuration and the generated code are two panes of one running lab.
+    if (embedded.dataset.scenario===route.search) {
+      postCaptureMessage(embedded,{type:'insightchat:msprof-pane',hash:route.hash,instant:!embedded.offsetWidth});
+      return;
+    }
+    embedded.dataset.scenario=route.search;
+    // A standalone host can supply the same lab as a self-contained document.
+    online.mount(embedded,msprof.snapshot?.(route),captureUrl,
+      localWebviewSandbox+' allow-popups allow-popups-to-escape-sandbox');
+  }
   function openDemoWebview(tab, action) {
     if (tab==='@msprof' && Object.hasOwn(msprof.views,action)) {
       captureUrl=msprof.views[action].url;
-      // Each scenario has its own query. Pane changes keep that scenario's live form.
-      const iframe=findWebview(tab)?.querySelector('iframe');
-      if (iframe && iframe.contentDocument?.URL!==new URL(captureUrl,document.baseURI).href) iframe.src=captureUrl;
+      const view=findWebview(tab);
+      if (view) navigateCapture(view);
     }
     if (agentHost) document.dispatchEvent(new Event('msdemo:reveal-webview'));
     else expandEditorArea();
@@ -407,12 +447,14 @@
     view.dataset.demoView=tab;
     container.append(view);
     if (tab==='@task') return renderTaskWebview(view);
+    if (captureRun && tab===captureRun.tab) return captureRun.mount(view);
     if (tab==='@s1') {view.innerHTML=S1.render(storyState());return;}
     if (tab==='@msprof') {
-      setInteractiveWebviewAddress(view,captureUrl);
-      view.innerHTML=`<iframe class="mindspeed-webview" title="${msprof.title}" src="${esc(captureUrl)}" sandbox="${localWebviewSandbox} allow-popups allow-popups-to-escape-sandbox" allow="clipboard-write"></iframe>`;
+      view.innerHTML=`<iframe id="msprofFrame" class="mindspeed-webview" title="${msprof.title}" allow="clipboard-write"></iframe>`;
       const embedded=view.querySelector('iframe');
+      navigateCapture(view);
       webviewTheme.register(embedded,'msprof');
+      embedded.addEventListener('load',syncCaptureBusy);
       trackWebviewLocation(embedded,view);
       return;
     }
@@ -436,7 +478,7 @@
       document.dispatchEvent(new CustomEvent('msi:mindspeed-frame',{detail:{id,frame:embedded}}));
       return;
     }
-    if(tab===repairReviewTab){view.append(codeReview.createCodeChangeView());return;}
+    if(tab===repairReviewTab){view.append(codeReview.createCodeChangeView(activeReview));return;}
     const preset=presetWebviews.get(tab);
     if(preset){
       setInteractiveWebviewAddress(view,preset.url);
@@ -535,13 +577,11 @@
   function questionHtml(question) {
     return `<p>${esc(question).replace(/\n/g, '<br>')}</p>`;
   }
-  async function typeDemoReply(question, answer, {attachContext=false,charsPerTick=6}={}) {
+  async function typeDemoReply(question, answer, {attachContext=false,charsPerTick=6,pendingLabel,preserveDraft=false}={}) {
     if (busy) return;
     messages.push({role:'user',html:questionHtml(question),context:attachContext?context:null});
-    const input=$('chatInput');
-    input.value='';
-    input.dispatchEvent(new Event('input'));
-    const draft = {thread:messages, controller:new AbortController(), thinking:true, html:''};
+    if (!preserveDraft) setChatDraft('');
+    const draft = {thread:messages, controller:new AbortController(), thinking:true, pendingLabel, html:''};
     pendingReply=draft;
     busy=true;
     updateGuide();
@@ -650,6 +690,24 @@
       }));
       return;
     }
+    if (captureRun?.accepts(value,chatSessionId)) {
+      event.preventDefault();
+      event.stopPropagation();
+      setChatDraft('');
+      captureRun.ask(value);
+      return;
+    }
+    const capture=msprof.planTurn(value,messages.at(-1)?.captureAction);
+    if (capture) {
+      event.preventDefault();
+      event.stopPropagation();
+      const {action,next,html,copyText}=capture;
+      typeDemoReply(value,()=>({html,copyText,captureAction:action,onComplete:()=>{
+        openDemoWebview('@msprof',action);
+        if (next && !input.value) setChatDraft(next);
+      }}),{charsPerTick:matchMedia('(prefers-reduced-motion: reduce)').matches?Infinity:2});
+      return;
+    }
     if (fsdp.isOpening(value)) {
       event.preventDefault();
       event.stopPropagation();
@@ -699,6 +757,16 @@
       return {...fsdp.answer(esc,data),onComplete:()=>openStrategy('#strategy-simulation',page)};
     });
   }, true);
+  window.addEventListener('message', event => {
+    if (event.data?.type!=='insightchat:msprof-apply' || visibleWebview()!=='@msprof' || busy) return;
+    const embedded=$('msprofFrame');
+    if (!embedded || event.source!==embedded.contentWindow || event.origin!==captureOrigin(embedded)) return;
+    const review=msprof.codeReview(event.data.files);
+    if (!review) return;
+    frame.classList.remove('chat-hidden');
+    const files=Object.keys(review.files).join(' 和 ');
+    replyToRepair(`请按当前采集方案修改 ${files}，并展示改动。`,review);
+  });
   window.addEventListener('message', event => {
     if (event.data?.type!=='insightchat:mindspeed-apply' || !visibleWebview()?.startsWith('@mindspeed/')) return;
     const workbench=webviews.querySelector('[data-demo-view]:not([hidden]) .mindspeed-webview');
@@ -773,7 +841,7 @@
     $('s1Progress').style.width=(isS1?(stage+1)/10*100:0)+'%';
     $('problemCount').textContent=isS1&&stage>0&&stage<3?'1':'0';$('statusWarnings').textContent=isS1&&stage>0&&stage<3?'1':'0';$('changesBadge').hidden=!applied;
     $('chatSend').hidden=busy;$('chatStop').hidden=!busy;$('chatSend').disabled=busy||!$('chatInput').value.trim();
-    syncTask();document.dispatchEvent(new CustomEvent('msdemo:state-changed'));
+    syncTask();syncCaptureBusy();document.dispatchEvent(new CustomEvent('msdemo:state-changed'));
   }
   function fixtureValid(){return fixturePaths.every(path=>workspace.files[path]===(path==='configs/model.yaml'&&applied?S1.config(S1.pick({candidate})):DEMO.files[path]));}
   function renderTranscript(){
@@ -909,7 +977,8 @@
   $('storyNav').onclick=e=>{const b=e.target.closest('[data-story]');if(b)selectStory(b.dataset.story);};
   function handleChatClick(e){
     const action=e.target.closest('[data-action]')?.dataset.action;
-    if(action==='repair-review'){openDemoWebview(repairReviewTab);return;}
+    if(action==='dynamic-capture' && captureRun)return selectChatHistory(captureRun.history.id);
+    if(action==='repair-review')return openRepairReview(e.target.closest('[data-message-index]').dataset.messageIndex);
     if(Object.hasOwn(msprof.views,action)){
       e.preventDefault();
       return openDemoWebview('@msprof',action);
@@ -917,6 +986,7 @@
     if(action==='fsdp-config'||action==='fsdp-map'||action==='inference-view')e.preventDefault();
     if(action==='fsdp-config')return openStrategy('#memory-modeling');
     if(action==='fsdp-map')return openStrategy('#strategy-simulation');
+    if(action==='msprof-plan')return fillChat(messages.at(-1)?.captureAction==='msprof-config'?msprof.question:msprof.openingQuestion);
     if(action==='fsdp-optimize')return fillChat(messages.length?fsdp.question:fsdp.openingQuestion);
     if(action)({'inference-start':()=>fillChat(inference.question),'inference-view':()=>openDemoWebview('@inference'),'constraint-capacity':()=>fillChat(capacityRound.question),start:()=>startCheck(),task:openTask,evidence:()=>openDemoWebview('@s1'),test:shortTest,export:exportPackage,explain:explainFile,files:()=>openCommands()})[action]?.();
     const source=e.target.closest('[data-source]');if(source)revealSource(source.dataset.source,Number(source.dataset.line)||0);
@@ -1052,6 +1122,7 @@
     return {html:`<details class="constraint-tool-call" open><summary>${icon('chevron-right')}${icon('tools')}${constraintToolLabel(round)}</summary><section class="constraint-inline-card" data-theme="dark" aria-label="${label} MCP 卡片"><header class="constraint-inline-heading"><span>${label}</span><a href="${standalone}" data-constraint-preview="${esc(round.id)}" target="_blank" rel="noopener">独立打开 ↗</a></header><iframe data-constraint-case="${esc(round.id)}" title="${label}交互卡片" src="${embedded}"></iframe></section></details><p class="constraint-answer" data-constraint-answer="${esc(round.id)}" hidden></p>`};
   }
   const builtInHistory=[
+    ...(captureRun?[captureRun.history]:[]),
     ...demoHistories.map(entry=>({id:entry.id,title:entry.title,transcript:()=>(entry.rounds || [entry]).flatMap(({question,answer},index)=>[
       {role:'user',html:questionHtml(question),historyTitle:index===0?entry.title:undefined},
       {role:'assistant',...answer()},
@@ -1074,6 +1145,7 @@
     const entry=builtInHistory.find(item=>item.id===id);
     const transcript=chatSessions.get(id)?.messages || entry?.transcript();
     if (transcript) showChatSession(id,transcript);
+    if (captureRun && id===captureRun.history.id) openDemoWebview(captureRun.tab);
   }
   function beginChatSession(){
     rememberChat();
@@ -1131,13 +1203,14 @@
     openMindspeed:(id,url)=>{if(url)mindspeedViews.set(id,url);openDemoWebview('@mindspeed/'+id);},
     revealSource,reviewDiff:()=>{document.dispatchEvent(new CustomEvent('msi:window-open'));reviewDiff();},
     start:()=>{selectStory('S1');startCheck();},next,exportPackage,chooseCandidate,openEvidence:()=>openDemoWebview('@s1'),
-    setAgentHost,webviewState,renderWebviewAddress,openWebview:openDemoWebview,openStrategy,closeWebview:closeTab,reloadWebview,
+    setAgentHost,webviewState,renderWebviewAddress,openWebview:openDemoWebview,openStrategy,openRepairReview,closeWebview:closeTab,reloadWebview,
     setAgentTheme:value=>{agentThemeId=value;syncWebviewTheme();},
     chatHistory:chatHistoryEntries,selectChatHistory,
     chatState:()=>({
       id:chatSessionId,title:chatTopic('新建对话'),messages,busy,context,taskId:storyState().taskId,
       draft:pendingReply?.thread===messages?{
         html:pendingReply.html,phase:pendingReply.thinking?'waiting':pendingReply.toolLoading?'tool':'output',
+        pendingLabel:pendingReply.pendingLabel,
       }:null,
     }),
     composerState:()=>({draft:$('chatInput').value,busy,context,mode:chatMode}),
@@ -1156,6 +1229,9 @@
     const button=target.getBoundingClientRect();
     if (button.left<row.left) quickActions.scrollLeft+=button.left-row.left;
     else if (button.right>row.right) quickActions.scrollLeft+=button.right-row.right;
+  });
+  captureRun?.connect(thread=>{
+    if(messages===thread)renderChat({followReply:true});
   });
   renderAll();renderPanel();
 })();

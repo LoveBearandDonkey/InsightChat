@@ -1,3 +1,5 @@
+@import url("../timeline-kit/src/msds/buttons.css");
+
 /* FSDP-style side rails with a single, narrower estimate in the middle. */
 .evidence-toolbar-band { display: none; }
 body[data-page=sandbox] .lab-page {
@@ -65,15 +67,23 @@ body[data-page=sandbox] .lab-page {
   min-height: 0;
   height: auto;
   container-type: inline-size;
-}
-.lab-panel .command-panel, .command-panel > .terminal { border-radius: 0 16px 16px 0; }
-.command-panel > .terminal {
-  overflow-y: auto;
-  padding: 0 16px 16px;
+  gap: 0;
+  border: 1px solid var(--divider-strong);
   border-left: 0;
+  border-radius: 0 16px 16px 0;
   background: var(--side-panel-gradient);
 }
-.terminal .launch-diff { min-height: min(200px, 36vh); }
+/* Keep the action visible while settings and code scroll independently. */
+.command-panel > .terminal {
+  overflow-y: auto;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.capture-actions { flex: none; padding: 12px 16px 16px; }
+.capture-actions .msds-button { width: 100%; font-size: 14px; line-height: 20px; }
+.terminal :is(.launch-diff,.command-surface,.capture-environment) { min-height: min(200px, 36vh); }
 .lab-panel :is(.controls-header,.preview-header,.terminal-head) {
   min-height: 56px;
   padding: 12px 16px;
@@ -225,7 +235,7 @@ body[data-page=sandbox] .lab-page {
 @media (max-width: 559px) {
   body[data-page=sandbox] .lab-page { padding-inline: 8px; }
   #lab-panel .body-grid { --rail-width: 36px; --cost-width: 34%; }
-  .lab-panel :is(.controls,.preview,.terminal) { padding-inline: 8px; }
+  .lab-panel :is(.controls,.preview,.terminal,.capture-actions) { padding-inline: 8px; }
   .lab-panel :is(.controls-header,.preview-header,.config-view-tabs) { margin-inline: -8px; padding-inline: 8px; }
   .lab-panel .controls-header .controls-title { font-size: 14px; white-space: nowrap; }
   .lab-panel #controls-header #launch-choose { padding-inline: 8px; }

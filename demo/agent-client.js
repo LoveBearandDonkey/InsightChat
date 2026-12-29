@@ -45,7 +45,17 @@
   const frame=document.createElement('section');frame.id='agentClient';frame.className='agent-client';frame.hidden=true;frame.setAttribute('aria-label','MindStudio Agent 独立客户端');
   frame.innerHTML=`
     <header class="agent-titlebar" id="agentTitlebar">
-      <div class="agent-title-left"><button id="agentSidebarToggle" type="button" title="收起对话侧栏" aria-label="收起对话侧栏" aria-controls="agentTopics" aria-expanded="true"><span class="agent-sidebar-menu-icon" aria-hidden="true"></span></button><div class="agent-brand-lockup"><span class="agent-brand-logo"><img src="assets/agent-brand-logo.svg" width="24" height="24" alt="" draggable="false"></span><span class="agent-brand" title="MindStudio Agent">MS Agent</span></div><div class="agent-mode-switch" role="tablist" aria-label="客户端形态"><button id="agentGuiMode" role="tab" aria-selected="true" title="GUI · 图形界面" aria-label="GUI · 图形界面">${svgIcon('gui')}</button><button id="agentTuiMode" role="tab" aria-selected="false" title="TUI · 终端界面" aria-label="TUI · 终端界面">${svgIcon('terminal')}</button></div></div>
+      <div class="agent-title-left">
+        <button id="agentSidebarToggle" type="button" title="收起对话侧栏" aria-label="收起对话侧栏" aria-controls="agentTopics" aria-expanded="true"><span class="agent-sidebar-menu-icon" aria-hidden="true"></span></button>
+        <button id="agentHome" class="agent-brand-lockup" type="button" title="新对话" aria-label="MS Agent 新对话">
+          <span class="agent-brand-logo"><img src="assets/agent-brand-logo.svg" width="24" height="24" alt="" draggable="false"></span>
+          <span class="agent-brand">MS Agent</span>
+        </button>
+        <div class="agent-mode-switch" role="tablist" aria-label="客户端形态">
+          <button id="agentGuiMode" role="tab" aria-selected="true" title="GUI · 图形界面" aria-label="GUI · 图形界面">${svgIcon('gui')}</button>
+          <button id="agentTuiMode" role="tab" aria-selected="false" title="TUI · 终端界面" aria-label="TUI · 终端界面">${svgIcon('terminal')}</button>
+        </div>
+      </div>
       <div class="agent-title-right"><button id="agentThemeToggle" class="agent-theme-toggle" type="button" aria-label="切换客户端主题"></button><button id="agentPreviewToggle" class="preview-toggle" type="button" aria-controls="agentPreview" aria-expanded="false" aria-label="???????" title="???????"><span class="preview-toggle-icon" aria-hidden="true"></span></button><button id="agentMinimize" class="agent-window-button" title="最小化" aria-label="最小化 msAgent">${windowIcon('minimize')}</button><button id="agentMaximize" aria-pressed="false" class="agent-window-button" title="最大化" aria-label="最大化 msAgent">${windowIcon('maximize')}</button><button id="agentClose" class="agent-window-button agent-window-close" title="关闭" aria-label="关闭 msAgent">${windowIcon('close')}</button></div>
     </header>
     <div id="agentGui" class="agent-gui">
@@ -136,7 +146,57 @@
       if(!visible&&desktop.dataset.activeWindow==='agent')activate('main');
     },
   });
-  function open(){wm.open();render();if(activeDialog)dialogControls(activeDialog)[0]?.focus();}
+  // Keep launch state in this document only. Reloading starts a fresh visit.
+  let firstOpen=true,closedView=null;
+  function showNewChat(){
+    closeDialog(false);
+    showPreview(false);
+    setMode('gui');
+    // The shared IDE chat cancels a running reply when starting a new session.
+    if(!current().busy)newTopic();
+  }
+  function open(){
+    wm.open();
+    // Preserve the live run and its confirmation card when switching from VS Code.
+    const run=window.MS_DYNAMIC_CAPTURE;
+    if(run && current().id===run.history.id){
+      firstOpen=false;
+      closedView=null;
+      setMode('gui');
+      host.openWebview(run.tab);
+      return;
+    }
+    if(firstOpen){
+      firstOpen=false;
+      showNewChat();
+      return;
+    }
+    if(closedView){
+      // The window retains its page and GUI/TUI mode. The IDE can change
+      // the shared conversation or selected preview while the window is closed.
+      const {chatId,previewId}=closedView;
+      closedView=null;
+      const thread=current();
+      if(!activeTopicPage&&!thread.busy){
+        if(chatId&&chatId!==thread.id)host.selectChatHistory(chatId);
+        else if(!chatId&&thread.messages.length)host.newChat();
+      }
+      if(previewId){
+        const {selected,tabs}=host.webviewState();
+        if(selected!==previewId&&tabs.some(tab=>tab.id===previewId))host.openWebview(previewId);
+      }
+    }
+    render();
+    if(activeDialog)dialogControls(activeDialog)[0]?.focus();
+  }
+  function closeAgent(){
+    const thread=current();
+    closedView={
+      chatId:thread.messages.length?thread.id:null,
+      previewId:$('agentPreview').hidden?null:host.webviewState().selected,
+    };
+    wm.hide();
+  }
   function updateConversationVisibility(){
     conversation.hidden=Boolean(activeTopicPage)||mode!=='gui';
     tui.hidden=Boolean(activeTopicPage)||mode!=='tui';
@@ -437,7 +497,7 @@
     progress.hidden=!busy;
     const label=progress.querySelector('[role="status"]');
     const phase=draft?.phase;
-    const state=busy?({tool:'正在读取工具结果',output:'正在输出'}[phase]||'等待回复'):'';
+    const state=busy?({tool:'正在读取工具结果',output:'正在输出'}[phase]||draft?.pendingLabel||'等待回复'):'';
     if(label.textContent!==state)label.textContent=state;
     const text=busy&&draft?.html?plain(draft.html,'table,details,button,a,[hidden],[aria-hidden="true"]'):'';
     const output=progress.querySelector('.agent-tui-draft');
@@ -464,9 +524,9 @@
     $('agentTuiProject').textContent=directory;
     $('agentTuiDirectory').textContent=directory;
     const output=log.querySelector('.agent-tui-transcript');
-    const markup=thread.messages.map(m=>m.role==='user'
+    const markup=thread.messages.map((m,index)=>m.role==='user'
       ? '<div class="agent-tui-request"><span class="agent-tui-shell-prompt" aria-hidden="true">❯</span><span>'+esc(plain(m.html))+'</span></div>'
-      : '<div class="agent-tui-response"><span class="agent-tui-response-marker" aria-hidden="true">●</span>'+tuiReply(m)+'</div>');
+      : '<div class="agent-tui-response" data-message-index="'+index+'"><span class="agent-tui-response-marker" aria-hidden="true">●</span>'+tuiReply(m)+'</div>');
     const firstChange=markup.findIndex((message,index)=>message!==tuiMessageMarkup[index]);
     if(firstChange!==-1||markup.length!==tuiMessageMarkup.length){
       const follow=topicChanged||log.scrollHeight-log.scrollTop-log.clientHeight<24;
@@ -620,8 +680,19 @@
   }
   async function copy(text,button){try{if(!navigator.clipboard)throw Error();await navigator.clipboard.writeText(text);if(button){const original=button.innerHTML;button.innerHTML=icon('check');setTimeout(()=>button.innerHTML=original,1200);}else notify('已复制');}catch(_){notify('当前浏览器未允许复制，可选择配置文本手动复制。');}}
 
-  $('desktopAgent').onclick=open;taskbarButton.onclick=()=>{if(!wm.visible||desktop.dataset.activeWindow!=='agent')open();else wm.hide();};document.addEventListener('msagent:open',open);document.addEventListener('msi:window-activated',()=>activate('main'));ide.addEventListener('pointerdown',()=>activate('main'),{capture:true});$('showDesktop').addEventListener('click',()=>wm.hide());
-  $('agentMinimize').onclick=()=>wm.hide();$('agentClose').onclick=()=>wm.hide();$('agentMaximize').onclick=()=>wm.maximize();$('agentGuiMode').onclick=()=>setMode('gui');$('agentTuiMode').onclick=()=>setMode('tui');$('agentSidebarToggle').onclick=()=>setSidebarCollapsed(!frame.classList.contains('is-sidebar-collapsed'));$('agentNewTopic').onclick=newTopic;
+  $('desktopAgent').onclick=open;
+  $('agentHome').onclick=showNewChat;
+  taskbarButton.onclick=()=>{
+    if(wm.visible&&desktop.dataset.activeWindow==='agent')return wm.hide();
+    open();
+  };
+  document.addEventListener('msagent:open',open);
+  document.addEventListener('msi:window-activated',()=>activate('main'));
+  ide.addEventListener('pointerdown',()=>activate('main'),{capture:true});
+  $('showDesktop').addEventListener('click',()=>wm.hide());
+  $('agentMinimize').onclick=()=>wm.hide();
+  $('agentClose').onclick=closeAgent;
+  $('agentMaximize').onclick=()=>wm.maximize();$('agentGuiMode').onclick=()=>setMode('gui');$('agentTuiMode').onclick=()=>setMode('tui');$('agentSidebarToggle').onclick=()=>setSidebarCollapsed(!frame.classList.contains('is-sidebar-collapsed'));$('agentNewTopic').onclick=newTopic;
   $('agentTopicTitleButton').onclick=beginTopicTitleEdit;$('agentTopicTitleInput').onblur=()=>endTopicTitleEdit(true);$('agentTopicTitleInput').onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();endTopicTitleEdit(e.key==='Enter');$('agentTopicTitleButton').focus();}};
   $('agentThemeToggle').onclick=()=>applyTheme(themes[(themes.findIndex(t=>t.id===themeId)+1)%themes.length].id,true);
   $('agentSidebarToggle').addEventListener('pointerenter',()=>setSidebarDrawer(true));
@@ -650,7 +721,14 @@
     setTopicSearchOpen(false);
   };
   frame.querySelectorAll('[data-agent-page]').forEach(button=>{
-    button.onclick=()=>setTopicPage(button);
+    button.onclick=()=>{
+      const run=window.MS_DYNAMIC_CAPTURE;
+      if(button===$('agentMonitoring') && run && current().id===run.history.id) {
+        host.openWebview(run.tab);
+        return;
+      }
+      setTopicPage(button);
+    };
   });
   $('agentTopics').addEventListener('scroll',hideTopicTooltip,{passive:true});
   $('agentTopicList').addEventListener('pointerover',e=>{const button=e.target.closest('[data-topic]');if(button&&!button.contains(e.relatedTarget))showTopicTooltip(button);});$('agentTopicList').addEventListener('pointerout',e=>{const button=e.target.closest('[data-topic]');if(button&&!button.contains(e.relatedTarget))hideTopicTooltip();});$('agentTopicList').addEventListener('focusin',e=>{const button=e.target.closest('[data-topic]');if(button)showTopicTooltip(button);});$('agentTopicList').addEventListener('focusout',hideTopicTooltip);$('agentTopicList').addEventListener('scroll',hideTopicTooltip,{passive:true});window.addEventListener('resize',hideTopicTooltip);
@@ -753,6 +831,7 @@
   function openTuiArtifact(target,link){
     const artifact=Array.from(tuiArtifacts.values()).find(artifact=>artifact.target===target);
     if(artifact?.tab==='@fsdp')return host.openStrategy(artifact.hash);
+    if(artifact?.tab==='@repair')return host.openRepairReview(link?.closest('[data-message-index]')?.dataset.messageIndex);
     if(artifact)return host.openWebview(artifact.tab,artifact.action);
     const reference=link||Array.from(tui.querySelectorAll('[data-tui-preview]')).find(link=>link.dataset.tuiPreview===target);
     if(reference&&target.startsWith('mindspeed/'))return host.openMindspeed(target.slice('mindspeed/'.length),reference.href);
@@ -912,7 +991,11 @@
   document.addEventListener('msdemo:chat-changed',render);
   document.addEventListener('msdemo:composer-changed',syncComposer);
   document.addEventListener('msdemo:webviews-changed',renderPreview);
-  document.addEventListener('msdemo:reveal-webview',()=>{setTopicPage(null);showPreview(true);});
+  document.addEventListener('msdemo:reveal-webview',()=>{
+    setTopicPage(null);
+    if(current().id===window.MS_DYNAMIC_CAPTURE?.history.id && frame.clientWidth<1080)setSidebarCollapsed(true);
+    showPreview(true);
+  });
   function setPreviewWidth(requested){const panel=mode==='gui'?conversation:tui,available=panel.getBoundingClientRect().width+$('agentPreview').getBoundingClientRect().width;if(!available)return;const max=Math.max(0,available-380),min=Math.min(available/2,max),width=Math.min(max,Math.max(min,requested));frame.style.setProperty('--agent-preview-track',(width/(available-width))+'fr');$('agentPreviewResize').setAttribute('aria-valuemin',String(Math.round(min/available*100)));$('agentPreviewResize').setAttribute('aria-valuemax',String(Math.round(max/available*100)));$('agentPreviewResize').setAttribute('aria-valuenow',String(Math.round(width/available*100)));}
   $('agentPreviewResize').addEventListener('pointerdown',event=>{if(event.button!==0)return;event.preventDefault();const start=event.clientX,width=$('agentPreview').getBoundingClientRect().width;document.body.classList.add('is-agent-dragging');const move=e=>setPreviewWidth(width+start-e.clientX);const end=()=>{document.body.classList.remove('is-agent-dragging');window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end);};window.addEventListener('pointermove',move);window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);});$('agentPreviewResize').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();setPreviewWidth($('agentPreview').getBoundingClientRect().width+(e.key==='ArrowLeft'?20:-20));});
   document.addEventListener('keydown',e=>{if(desktop.dataset.activeWindow!=='agent'||activeDialog)return;if(e.ctrlKey&&e.key.toLowerCase()==='n'){e.preventDefault();newTopic();}if(e.ctrlKey&&e.key.toLowerCase()==='b'){e.preventDefault();setSidebarCollapsed(!frame.classList.contains('is-sidebar-collapsed'));}if(e.key==='Escape'){hideTopicTooltip();if(current().busy)host.stopChat();}});
