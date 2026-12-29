@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: LoveBearandDonkey/AI-Development-Toolchain
-          ref: ${{ github.event_name == 'schedule' && 'main' || '4e21b59a31aadc8305b6e79b301cdeb1e12d570d' }}
+          ref: ${{ github.event_name == 'schedule' && 'main' || 'de9bde10970487b0799a23ed3361129213ad944b' }}
           path: AI-Development-Toolchain
       - uses: actions/setup-node@v4
         with:

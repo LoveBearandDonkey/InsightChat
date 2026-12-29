@@ -1,8 +1,26 @@
-/* Shared shortcuts and taskbar for the two desktop entry pages. */
+/* Shared desktop layout, shortcuts and taskbar for the two entry pages. */
 (() => {
   const desktop = document.getElementById('msiDesktop');
   const taskbar = desktop?.querySelector('.msi-taskbar');
   if (!taskbar) return;
+
+  // VS Code, MS Agent and Insight share these defaults and keep independent resize state.
+  const HORIZONTAL_GAP = 24;
+  const VERTICAL_GAP = 16;
+  // The desktop excludes the presenter. Reserve the taskbar even while it is hidden by maximize.
+  const bounds = () => ({
+    width: desktop.clientWidth,
+    height: Math.max(0, desktop.clientHeight - (taskbar.offsetHeight || 42)),
+  });
+  function defaultRect({ width, height } = bounds()) {
+    return {
+      x: HORIZONTAL_GAP,
+      y: VERTICAL_GAP,
+      w: Math.max(0, width - HORIZONTAL_GAP * 2),
+      h: Math.max(0, height - VERTICAL_GAP * 2),
+    };
+  }
+  window.MS_DEMO_WINDOW_LAYOUT = Object.freeze({ bounds, defaultRect });
 
   const isDemo = desktop.dataset.desktopHost === 'demo';
   if (!isDemo) desktop.dataset.desktopHost = 'insight';
@@ -93,12 +111,15 @@
 
   const shortcuts = document.createElement('nav');
   shortcuts.className = 'msi-desktop-launchers';
+  // Keep the left margin clear of partially visible shortcut labels.
+  shortcuts.style.left = HORIZONTAL_GAP + 'px';
   shortcuts.setAttribute('aria-label', '桌面快捷方式');
   shortcuts.append(...apps.map((app) => appControl(app, true)));
 
   const note = document.createElement('aside');
   note.id = 'msiDesktopNote';
   note.className = 'msi-desktop-note';
+  note.hidden = window !== window.top;
   note.setAttribute('aria-labelledby', 'msiDesktopNoteTitle');
   note.innerHTML = `
     <header class="msi-desktop-note-header">
@@ -141,7 +162,7 @@
   const restoreNote = document.createElement('button');
   restoreNote.type = 'button';
   restoreNote.className = 'msi-taskbar-app msi-desktop-note-task';
-  restoreNote.hidden = true;
+  restoreNote.hidden = !note.hidden;
   restoreNote.title = '恢复便签';
   restoreNote.setAttribute('aria-label', restoreNote.title);
   restoreNote.setAttribute('aria-controls', note.id);

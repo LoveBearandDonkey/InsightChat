@@ -1,10 +1,10 @@
 (() => {
   const scenes = {text: '文本生成', video: '视频生成', throughput: '吞吐优化'};
   const deployments = {
-    mixed: ['PD 混部', 'Prefill 和 Decode 在同一实例中执行，可按时延约束搜索吞吐。'],
-    pd: ['PD 配比', '为 Prefill 和 Decode 分别指定单实例设备数，再比较实例配比。'],
-    prefill: ['Prefill', '评估 Prefill 阶段，使用 TTFT 约束。'],
-    decode: ['Decode', '评估 Decode 阶段，使用 TPOT 约束。']
+    mixed: ['混部 · 端到端', 'Prefill 和 Decode 在同一实例中执行，可按时延约束搜索吞吐。'],
+    pd: ['分离 · 端到端', '在下方硬件环境中设置 Prefill 和 Decode 的每实例设备数，再比较实例配比。'],
+    prefill: ['仅 P', '评估 Prefill 阶段，使用 TTFT 约束。'],
+    decode: ['仅 D', '评估 Decode 阶段，使用 TPOT 约束。']
   };
   const metrics = {
     qps: ['QPS', 'req/s'], ttft: ['TTFT', 'ms'], tpot: ['TPOT', 'ms/token'],
@@ -15,8 +15,12 @@
     BF16: [1, 1, 1], W8A8: [1.13, .88, .8], W8A8C8: [1.22, .79, .65], W4A8: [1.17, .83, .56]
   };
   const colors = {A: 'var(--modeling-env-a)', B: 'var(--modeling-env-b)', C: 'var(--modeling-env-c)'};
-  const layers = {qwen32: 64, qwen8: 36, distill32: 64};
-  const modelIcons = {wan: '../pic/WAN%202.2.png', deepseek: '../pic/deepseek-32.svg', hunyuan: '../pic/hunyuan-video.png'};
+  function environmentColor(slot) {
+    return colors[slot] || 'hsl(' + (activeSlots().indexOf(slot)*137.5 % 360) + ' 55% 45%)';
+  }
+
+  const layers = {qwen32: 64, qwen8: 36, distill32: 64, loopDemo: null};
+  const modelIcons = {wan: '../pic/WAN%202.2.png', deepseek: '../pic/deepseek-32.svg', hunyuan: '../pic/hunyuan-video.png', glm:'assets/zai-logo.svg'};
   const videoModels = {
     'Wan2.2-T2V': {name: 'Wan2.2-T2V-A14B', id: 'Wan-AI/Wan2.2-T2V-A14B-Diffusers', icon: 'wan'},
     HunyuanVideo: {name: 'HunyuanVideo', id: 'tencent/HunyuanVideo', icon: 'hunyuan'}
@@ -26,10 +30,20 @@
   let focusId = '';
   let referenceId = '';
   let numberSliders = [];
+  const sliderPresets = {
+    'optimizer-input': [1, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768],
+    'optimizer-output': [1, 64, 128, 256, 512, 1024, 2048, 4096],
+    'optimizer-concurrency': [1, 2, 4, 8, 16, 32, 64, 128, 256, 512],
+    'prefix-hit': [0, 10, 25, 50, 75, 90, 99],
+    qps: [0.1, 1, 2, 5, 10, 15, 20],
+    ttft: [1, 250, 500, 1000, 1500, 2000, 3000, 5000],
+    tpot: [1, 10, 20, 30, 50, 75, 100, 150],
+    memory: [1, 16, 32, 48, 64, 96, 128, 192, 256]
+  };
   let scatterRows = {};
 
   function defaultSimulation() {
-    const common = () => ({mode: 'mixed', linear: 'DISABLED', attention: 'DISABLED', prefix: 0,
+    const common = () => ({mode: 'mixed', linear: 'DISABLED', attention: 'DISABLED', prefix: 0, loopIterations: 2, loopPolicy:'default',
       tp: [1, 2, 4, 8, 16], pp: [1], partitions: {}});
     return {text: {...common(), mode: 'prefill', numQueries: 32, queryLength: 2048, contextLength: 0, tp: [1]},
       throughput: {...common(), prefillDevices: 2, decodeDevices: 4}, video: {
@@ -71,6 +85,7 @@
   function builtinModelId() { return isVideo() ? videoModels[current().videoModel]?.id || current().videoModel : MODELS[state.model].id; }
   function modelId() { return modelSourceMode() === 'custom' ? current().modelId || '' : builtinModelId(); }
 
+  function isLoopModel() { return !isVideo() && modelId() === MODELS.loopDemo.id; }
   function modelMappings() {
     return [['text', MODELS], ['video', videoModels]].flatMap(([kind, presets]) =>
       Object.entries(presets).map(([key, {name, id, icon}]) => ({
@@ -101,8 +116,8 @@
     const selectedId = builtinModelId(), kind = isVideo() ? 'video' : 'text';
     builtin.innerHTML = modelMappings().filter(preset => preset.kind === kind).map(preset =>
       `<button type="button" data-model-preset="${esc(preset.key)}" aria-pressed="${preset.id === selectedId}">
-       <img class="model-card-icon" src="${esc(modelIcons[preset.icon])}" alt="" width="32" height="32">
-       <span class="model-card-copy"><span>${esc(preset.name)}</span><code>${esc(preset.id)}</code><small>可识别名称 ${esc(preset.aliases.join('、'))}</small></span>
+       ${preset.icon ? `<img class="model-card-icon" src="${esc(modelIcons[preset.icon])}" alt="" width="32" height="32">` : ''}
+       <span class="model-card-copy"><span>${esc(preset.name)}</span><small>可识别名称 ${esc(preset.aliases.join('、'))}</small></span>
       </button>`).join('');
   }
   function precisionLabel() {
@@ -192,6 +207,9 @@
   function inputIssues() {
     const cfg = current();
     if (modelSourceMode() === 'custom' && !modelId()) return ['请填写模型 ID 或本地模型目录。'];
+    if (isLoopModel() && (!Number.isInteger(cfg.loopIterations) || cfg.loopIterations < 1 || cfg.loopIterations > 16))
+      return ['共享层循环次数须为 1–16 的整数。'];
+    if(!isVideo()&&cfg.mode!=='decode'&&(!Number.isFinite(cfg.prefix)||cfg.prefix<0||cfg.prefix>99))return ['Prefix Cache命中率须为0–99%。'];
     const positive = value => Number.isInteger(value) && value > 0;
     if (isVideo()) {
       if (![cfg.batchSize, cfg.seqLen, cfg.height, cfg.width, cfg.frames, cfg.steps].every(positive))
@@ -221,61 +239,93 @@
         return ['PP ' + pp + ' 请填写 ' + pp + ' 个正整数，用逗号分隔' + (total ? '，层数合计 ' + total : '') + '。'];
       }
     }
-    const incompatible = activeSlots().filter(slot => !combinations(count(slot)).length);
-    if (incompatible.length) {
-      return ['环境 ' + incompatible.join('、') + ' 的设备数量与当前并行配置不兼容。'];
-    }
-    return [];
+    return activeSlots().filter(slot => !combinations(count(slot)).length).map(slot => {
+      const devices = count(slot);
+      const required = cfg.prefillDevices + cfg.decodeDevices;
+      if (cfg.mode === 'pd' && required > devices) {
+        return `环境 ${slot} 启用了 ${devices} 个设备单元，Prefill 和 Decode 各一个实例合计需要 ${required} 个。请增加设备单元数或调低每实例设备数。`;
+      }
+      return `环境 ${slot} 的设备配置与所选 TP × PP 范围没有匹配组合。请调整设备数或并行搜索范围。`;
+    });
   }
 
   function parallelFields() {
     const cfg = current();
     if (isVideo()) return;
     const selectionType = isText() ? 'radio' : 'checkbox';
-    $('parallel-title').textContent = isText() ? '并行配置' : '并行搜索范围';
-    $('parallel-choices').innerHTML = [['tp', [1, 2, 4, 8, 16]], ['pp', [1, 2, 4]]].map(([kind, choices]) =>
-      '<div class="demo-choices"><span>' + kind.toUpperCase() + (isText() ? ' 尺寸' : ' 搜索尺寸') + '</span>' +
+    $('parallel-title').textContent = '并行方案';
+    const partitions = $('pp-partitions');
+    const choicesRoot = $('parallel-choices');
+    choicesRoot.innerHTML = [['tp', [1, 2, 4, 8, 16]], ['pp', [1, 2, 4]]].map(([kind, choices]) =>
+      '<div class="parallel-choice-group" data-parallel-group="' + kind + '"><div class="demo-choices"><span>' + kind.toUpperCase() + (isText() ? ' 尺寸' : ' 搜索尺寸') + '</span>' +
       choices.map(n => '<label><input type="' + selectionType + '" name="parallel-' + kind + '" data-search="' + kind + '" value="' + n + '"' +
-        (cfg[kind].includes(n) ? ' checked' : '') + '><span>' + n + '</span></label>').join('') + '</div>'
+        (cfg[kind].includes(n) ? ' checked' : '') + '><span>' + n + '</span></label>').join('') + '</div></div>'
     ).join('');
+    choicesRoot.querySelector('[data-parallel-group="pp"]').append(partitions);
     partitionFields();
   }
 
   function partitionFields() {
-    $('pp-partitions').hidden = !isOptimizer();
-    if (!isOptimizer()) return;
-    $('pp-partitions').innerHTML = current().pp.filter(pp => pp > 1).map(pp =>
-      '<div class="field demo-partition"><label for="pp-layers-' + pp + '">PP ' + pp + ' 层分配 <small>' +
-      (layerCount() ? '共 ' + layerCount() + ' 层，' : '') + '留空自动均分</small></label><input type="text" id="pp-layers-' + pp + '" data-partition="' + pp +
-      '" placeholder="' + partitionText(pp) + '" value="' + esc(current().partitions[pp] || '') + '"></div>'
-    ).join('');
+    const partitions = $('pp-partitions');
+    const sizes = isOptimizer() ? current().pp.filter(pp => pp > 1) : [];
+    partitions.hidden = sizes.length === 0;
+    const totalLayers = sizes.length ? layerCount() : null;
+    partitions.innerHTML = sizes.map(pp =>
+      '<div class="field demo-partition"><label for="pp-layers-' + pp + '">PP ' + pp + ' 层分配</label>' +
+      '<input type="text" id="pp-layers-' + pp + '" data-partition="' + pp + '" aria-describedby="pp-partitions-hint"' +
+      ' placeholder="' + partitionText(pp) + '" value="' + esc(current().partitions[pp] || '') + '"></div>'
+    ).join('') + (sizes.length ? '<p id="pp-partitions-hint" class="subtle">' +
+      (totalLayers ? '共 ' + totalLayers + ' 层。' : '') + '留空时自动均分。</p>' : '');
   }
 
   function renderForm() {
+    window.simulationTemplates?.refresh();
     const cfg = current(), video = isVideo(), optimizer = isOptimizer(), phase = phaseOnly();
     document.querySelectorAll('[data-scenario]').forEach(button =>
       button.setAttribute('aria-pressed', String(button.dataset.scenario === state.scenario)));
     $('deploy-field').hidden = $('throughput-workload').hidden = $('business-targets').hidden = !optimizer;
-    $('disagg-phase').hidden = !optimizer || !phase;
-    $('pd-instance-settings').hidden = !optimizer || cfg.mode !== 'pd';
+    $('disagg-phase').hidden = !optimizer;
+    const instanceSettings = $('pd-instance-settings');
+    (instanceSettings.closest('#pd-instance-group') || instanceSettings).hidden = !optimizer || cfg.mode !== 'pd';
     $('text-workload').hidden = !isText();
     $('text-parallel').hidden = $('prefix-field').hidden = video;
     $('video-workload').hidden = $('video-dtype-field').hidden = !video;
-    $('deploy-hint').textContent = deployments[cfg.mode][1];
-    const choices = {'model-source-mode': modelSourceMode(), 'deploy-mode': phase ? 'disagg' : cfg.mode, 'disagg-phase': cfg.mode, 'text-phase': cfg.mode};
+    const deployment = document.querySelector('.deployment-group');
+    if (deployment) (deployment.closest('#config-deployment') || deployment).hidden = video;
+    const textPhase = document.querySelector('[name="text-phase"]')?.closest('fieldset');
+    if (textPhase) {
+      textPhase.hidden = !isText();
+      if (deployment && textPhase.parentElement !== deployment) deployment.append(textPhase);
+    }
+    const deployHint = $('deploy-hint');
+    const scope = isText() ? textPhase : $('disagg-phase');
+    if (scope && deployHint.parentElement !== scope) scope.append(deployHint);
+    deployHint.textContent = deployments[cfg.mode][1];
+    const choices = {'model-source-mode': modelSourceMode(), 'deploy-mode': phase ? (cfg.architecture||'disagg') : cfg.mode==='pd'?'disagg':'mixed', 'disagg-phase': phase?cfg.mode:'endtoend', 'text-phase': cfg.mode};
     for (const field of document.querySelectorAll('.demo-simulation input[type="radio"]')) {
       if (Object.hasOwn(choices, field.name)) field.checked = field.value === choices[field.name];
     }
     renderModelSource();
+    const loopHost=$(isText()?'text-workload':'throughput-workload');
+    const loopSettings = $('loop-settings');
+    if ($('model-select').nextElementSibling !== loopSettings) $('model-select').after(loopSettings);
+    const loadGrid = loopHost.querySelector('.task-input-grid');
+    const prefixField = $('prefix-field');
+    if (prefixField.parentElement !== loadGrid) loadGrid.append(prefixField);
+    $('loop-settings').hidden = !isLoopModel();
+    $('loop-iterations').disabled = !isLoopModel()||cfg.loopPolicy!=='fixed';
+    $('loop-count-field').hidden=cfg.loopPolicy!=='fixed';
     const load = workload();
-    const values = {...cfg, inputLength: load.input, outputLength: load.output, maxConcurrency: load.concurrency};
+    const values = {...cfg, loopPolicy:cfg.loopPolicy||'default', inputLength: load.input, outputLength: load.output, maxConcurrency: load.concurrency};
     for (const field of document.querySelectorAll('.demo-simulation [data-setting]')) {
       const value = values[field.dataset.setting];
       if (field.type === 'checkbox') field.checked = Boolean(value);
       else if (field.type === 'radio') field.checked = field.value === value;
       else field.value = value ?? '';
     }
-    document.querySelector('[data-setting="cfgParallel"]').disabled = !cfg.useCfg;
+    const cfgParallel = document.querySelector('[data-setting="cfgParallel"]');
+    cfgParallel.disabled = !cfg.useCfg;
+    cfgParallel.closest('label').hidden = !cfg.useCfg;
     $('prefix-hit').value = cfg.prefix;
     $('prefix-hit').disabled = cfg.mode === 'decode';
     document.querySelectorAll('#target-fields > .field').forEach(field => {
@@ -287,7 +337,7 @@
 
   function bindNumberSliders(root) {
     numberSliders = numberSliders.filter(({field}) => field.isConnected);
-    for (const field of root.querySelectorAll('input[data-slider-max], input[data-slider-budget]')) {
+    for (const field of root.querySelectorAll('input[data-slider-max], input[data-slider-budget], input[data-slider-presets]')) {
       const control = document.createElement('div');
       control.className = 'numeric task-slider';
       const track = document.createElement('div');
@@ -296,22 +346,45 @@
       slider.type = 'range';
       slider.min = field.dataset.sliderMin || field.min;
       slider.max = field.dataset.sliderMax || slider.min;
-      slider.step = field.dataset.sliderStep || field.step;
+      slider.step = '1';
+      slider.min = String(Math.ceil(Number(slider.min)||0));
       slider.setAttribute('aria-label', field.labels[0].textContent.trim() + '滑动调节');
+      const presets = field.dataset.sliderPresets?.split(',').map(Number) ?? sliderPresets[field.id];
       const limits = document.createElement('div');
       limits.className = 'task-slider-limits';
       limits.setAttribute('aria-hidden', 'true');
       const minLabel = document.createElement('span'), maxLabel = document.createElement('span');
-      minLabel.textContent = fmt(slider.min);
-      limits.append(minLabel, maxLabel);
+      if (presets) {
+        slider.min = '0';
+        slider.max = String(presets.length - 1);
+        track.className = 'task-slider-preset-track';
+        limits.classList.add('task-slider-ticks');
+        const showOdd = ['optimizer-output', 'optimizer-concurrency', 'prefix-hit', 'qps'].includes(field.id);
+        presets.forEach((value, index) => {
+          const tick = document.createElement('span');
+          const endpoint = index === 0 || index === presets.length - 1;
+          tick.className = 'task-slider-tick';
+          if (endpoint) tick.classList.add(index === 0 ? 'is-first' : 'is-last');
+          if (endpoint || (index > 1 && index < presets.length - 2 && index % 2 === Number(showOdd))) {
+            const label = document.createElement('span');
+            label.textContent = field.id === 'prefix-hit' ? value + '%' : String(value);
+            tick.append(label);
+          }
+          tick.style.left = `${index / (presets.length - 1) * 100}%`;
+          limits.append(tick);
+        });
+      } else {
+        minLabel.textContent = fmt(slider.min);
+        limits.append(minLabel, maxLabel);
+      }
       track.append(slider, limits);
       field.before(control);
       control.append(track, field);
       slider.addEventListener('input', () => {
-        field.value = slider.value;
+        field.value = presets ? String(presets[Number(slider.value)]) : slider.value;
         field.dispatchEvent(new Event('input', {bubbles: true}));
       });
-      numberSliders.push({field, slider, maxLabel});
+      numberSliders.push({field, slider, maxLabel, presets});
     }
   }
 
@@ -319,7 +392,19 @@
     const counts = activeSlots().map(count);
     const budget = counts.length && counts.every(value => Number.isInteger(value) && value > 0)
       ? Math.min(...counts) : 0;
-    for (const {field, slider, maxLabel} of numberSliders) {
+    for (const {field, slider, maxLabel, presets} of numberSliders) {
+      if (presets) {
+        const value = Number(field.value);
+        const index = presets.reduce((nearest, preset, position) =>
+          Math.abs(preset - value) < Math.abs(presets[nearest] - value) ? position : nearest, 0);
+        slider.value = index;
+        slider.disabled = field.disabled;
+        slider.style.setProperty('--task-slider-fill', `${index / (presets.length - 1) * 100}%`);
+        const spokenValue = field.value === '' ? '未设置' :
+          `${field.value}${field.id === 'prefix-hit' ? '%' : ''}${presets[index] === value ? '' : '，手动输入'}`;
+        slider.setAttribute('aria-valuetext', spokenValue);
+        continue;
+      }
       const min = Number(slider.min);
       if (field.dataset.sliderBudget) {
         const other = current()[field.dataset.sliderBudget];
@@ -348,6 +433,7 @@
     }
     $('prefix-value').value = current().mode === 'decode' ? '仅 Prefill 生效' : current().prefix + '%';
     syncNumberSliders();
+    if($('prefix-hit-slider'))$('prefix-hit-slider').disabled=cfg.mode==='decode';
   }
 
   function applyLoadPreset(key) {
@@ -361,7 +447,7 @@
 
   function bind() {
     const importField = $('model-config-file'), importStatus = $('model-import-status');
-    const form = document.querySelector('.demo-simulation');
+    const form = document.querySelector('#view-1 .task-sections');
     bindNumberSliders(form);
     form.addEventListener('click', event => {
       const option = event.target.closest('[data-model-preset]');
@@ -392,6 +478,8 @@
           useModelPreset(findModel(source));
           field.setAttribute('aria-invalid', String(!source));
           partitionFields();
+          $('loop-settings').hidden = !isLoopModel();$('loop-iterations').disabled = !isLoopModel()||cfg.loopPolicy!=='fixed';
+    $('loop-count-field').hidden=cfg.loopPolicy!=='fixed';
           importStatus.hidden = true;
         } else cfg[key] = field.value === '' ? null : Number(field.value);
       }
@@ -407,12 +495,14 @@
       const field = event.target, key = field.dataset.setting, cfg = current();
       if (field.matches('input[data-setting]:is([type="checkbox"], [type="radio"])')) {
         cfg[key] = field.type === 'checkbox' ? field.checked : field.value;
+        if(key==='loopPolicy'&&field.value==='default')cfg.loopIterations=2;
         if (key === 'useCfg' && !field.checked) cfg.cfgParallel = false;
+      } else if(field.name==='parallel-mode'){if(field.value==='auto'){cfg.customParallel={tp:[...cfg.tp],pp:[...cfg.pp]};}else if(cfg.customParallel){cfg.tp=[...cfg.customParallel.tp];cfg.pp=[...cfg.customParallel.pp];}cfg.parallelMode=field.value;parallelFields();
       } else if (field.name === 'model-source-mode') {
         cfg.modelSourceMode = field.value;
         importStatus.hidden = true;
-      } else if (field.name === 'deploy-mode') cfg.mode = field.value === 'disagg' ? 'prefill' : field.value;
-      else if (field.name === 'disagg-phase') cfg.mode = field.value;
+      } else if (field.name === 'deploy-mode') {cfg.architecture=field.value;if(!phaseOnly())cfg.mode=field.value==='disagg'?'pd':'mixed';}
+      else if (field.name === 'disagg-phase') {cfg.architecture??=cfg.mode==='mixed'?'mixed':'disagg';cfg.mode=field.value==='endtoend'?(cfg.architecture==='mixed'?'mixed':'pd'):field.value;}
       else if (field.name === 'text-phase') {
         cfg.mode = field.value;
         cfg.queryLength = cfg.mode === 'decode' ? 1 : 2048;
@@ -494,26 +584,37 @@
     const cfg = current(), load = workload();
     const [qps, ttft, tpot, memory] = values;
     const [speed, latency, footprint] = quantEffects();
+    // Estimate repeated compute and per-pass KV cache separately from shared weights.
+    const passes = isLoopModel() && Number.isInteger(cfg.loopIterations) && cfg.loopIterations > 0 ? cfg.loopIterations : 1;
+    const computeScale = passes;
+    const memoryScale = 1 + .2 * (passes - 1);
     const layerShare = row.partition.length && layerCount() ? Math.max(...row.partition) / layerCount() : 1 / row.pp;
     const hit = cfg.mode === 'decode' ? 0 : cfg.prefix / 100;
     const modeScale = cfg.mode === 'pd' ? [1.16, .81, .89] : [1, 1, 1];
     return {
-      qps: +(qps * speed * (1 + hit * .25) * modeScale[0] / (1 + (row.pp - 1) * .12)).toFixed(2),
-      ttft: Math.round(ttft * latency * (1 - hit * .68) * modeScale[1] * (1 + (row.pp - 1) * .08)),
-      tpot: +(tpot * latency * modeScale[2] * (1 + (row.pp - 1) * .10)).toFixed(1),
-      memory: +(memory * footprint * (.24 + layerShare * .76) *
+      qps: +(qps * speed * (1 + hit * .25) * modeScale[0] / computeScale / (1 + (row.pp - 1) * .12)).toFixed(2),
+      ttft: Math.round(ttft * computeScale * latency * (1 - hit * .68) * modeScale[1] * (1 + (row.pp - 1) * .08)),
+      tpot: +(tpot * computeScale * latency * modeScale[2] * (1 + (row.pp - 1) * .10)).toFixed(1),
+      memory: +(memory * memoryScale * footprint * (.24 + layerShare * .76) *
         (load.output > 512 ? 1.06 : 1)).toFixed(1)
     };
   }
 
+  function deploymentLabel() {
+    const cfg = current();
+    return phaseOnly() && isOptimizer()
+      ? (cfg.architecture === 'mixed' ? '混部 · ' : '分离 · ') + deployments[cfg.mode][0]
+      : deployments[cfg.mode][0];
+  }
+
   function summaryLabels() {
     const cfg = current();
-    const mode = phaseOnly() && isOptimizer() ? 'PD 分离 · ' + deployments[cfg.mode][0] : deployments[cfg.mode][0];
     return [
       scenarioLabel(), modelName() + ' · ' + precisionLabel(),
+      ...(isLoopModel() ? [cfg.loopPolicy==='fixed'?'循环 '+cfg.loopIterations+' 次':'循环策略 · 默认'] : []),
       ...(isVideo()
         ? [cfg.cfgParallel ? 'Ulysses + CFG 并行' : 'Ulysses 并行']
-        : [mode, ...(cfg.mode === 'decode' ? [] : ['Prefix Cache ' + cfg.prefix + '%']),
+        : [deploymentLabel(), ...(cfg.mode === 'decode' ? [] : ['Prefix Cache ' + cfg.prefix + '%']),
           'TP ' + cfg.tp.join('/') + ' · PP ' + cfg.pp.join('/')])
     ];
   }
@@ -521,6 +622,7 @@
   function parameterLabels() {
     const cfg = current(), load = workload();
     const labels = [['model-id', modelId()], ['quantize-linear-action', cfg.linear], ['quantize-attention-action', cfg.attention]];
+    if(isLoopModel())labels.push(['loop-iterations',cfg.loopIterations]);
     if (isVideo()) {
       labels.push(['batch-size', cfg.batchSize], ['seq-len', cfg.seqLen], ['height', cfg.height], ['width', cfg.width],
         ['frame-num', cfg.frames], ['sample-step', cfg.steps], ['dtype', cfg.dtype]);
@@ -630,7 +732,7 @@
     const target = targetFor('qps');
     const plans = [reference, focus];
     const scale = Math.max(target, ...plans.map(row => row.values.qps)) * 1.16;
-    const bars = plans.map(row => `<div class="demo-summary-bar" style="--series:${colors[row.slot]};--bar:${row.values.qps / scale * 100}%">
+    const bars = plans.map(row => `<div class="demo-summary-bar" style="--series:${environmentColor(row.slot)};--bar:${row.values.qps / scale * 100}%">
       <div class="demo-summary-bar-label"><span>${row.id} · ${candidateLabel(row)}</span><strong>${fmt(row.values.qps, 2)} 请求/秒</strong></div>
       <div class="demo-summary-bar-track" aria-hidden="true"><i></i></div></div>`).join('');
     return `<section class="demo-summary-card" aria-labelledby="demo-throughput-title"${target === null ? '' : ` data-has-target style="--target:${target / scale * 100}%"`}>
@@ -745,7 +847,7 @@
         const xValue = row.values[xKey], yValue = row.values[yKey];
         const inTargetZone = (xLimit === null || xValue <= xLimit) &&
           (yLimit === null || (phase ? yValue <= yLimit : yValue >= yLimit));
-        const color = inTargetZone ? colors[row.slot] : 'var(--msds-ink-tertiary, #777)';
+        const color = inTargetZone ? environmentColor(row.slot) : 'var(--msds-ink-tertiary, #777)';
         const idLines = row.id.split(/(?<=-)/);
         const longestLine = Math.max(...idLines.map(line => line.length));
         const halfWidth = longestLine * labelSize * .34, halfHeight = (idLines.length + .3) * labelSize / 2;
@@ -802,7 +904,7 @@
     $('scatter').innerHTML = '<h2 class="scatter-title" id="scatter-title">仿真评分</h2><div class="demo-scatter-grid' + (phase ? ' single' : '') + '">' +
       charts.join('') +
       '</div><div class="demo-legend">' +
-      activeSlots().map(slot => '<span><i style="--swatch:' + colors[slot] + '"></i>环境 ' + slot + '</span>').join('') +
+      activeSlots().map(slot => '<span><i style="--swatch:' + environmentColor(slot) + '"></i>环境 ' + slot + '</span>').join('') +
       (list.some(row => row.feasible) ? '<span><svg class="demo-legend-recommendation" viewBox="0 0 20 20" aria-hidden="true"><use href="#simulation-recommendation-icon"/></svg> 达标候选第 1 名 · 按各图横轴指标</span>' : '') +
       '<span>灰色空心点 · 合适区外</span><span>彩色空心点 · 其他约束未达标</span>' +
       (activeMetrics().some(key => key !== 'memory' && targetFor(key) !== null) || (phase && targetFor('memory') !== null)
@@ -827,7 +929,7 @@
     const {steps, frames, height, width, videoModel, batchSize, seqLen} = current();
     const [speed,, footprint] = quantEffects();
     const load = frames / 81 * height * width / (720 * 1280) * batchSize;
-    const hardware = {A: 1, B: 1.19, C: 1.48}[row.slot];
+    const hardware = {A: 1, B: 1.19, C: 1.48}[presetForEnvironment(row.slot)] ?? 1;
     const model = videoModel.startsWith('Wan') ? 1 : 1.19;
     const denoise = 70 * steps / 30 * load * hardware * model / (speed * Math.sqrt(row.ulysses));
     const phases = [['提示词编码', 1.8 * hardware * seqLen / 128], ['DiT 去噪', denoise], ['VAE 解码', 5.8 * load * hardware]];
@@ -838,7 +940,7 @@
 
   function renderVideo(list, row) {
     const {phases, duration, memory} = row.video;
-    $('video-results').innerHTML = '<div class="demo-card-head"><h2>视频生成 · ' + row.id + '</h2><span>构造仿真结果</span></div>' +
+    $('video-results').innerHTML = '<div class="demo-card-head"><h2>视频生成 · ' + row.id + '</h2><span>仿真结果结果</span></div>' +
       '<div class="demo-kpis">' + [['单视频生成耗时', fmt(duration) + ' s'], ['单元显存峰值', fmt(memory) + ' GiB'],
       ['并行配置', candidateLabel(row)]].map(([label, value]) => '<div><span>' + label + '</span><strong>' + value + '</strong></div>').join('') +
       '</div><div class="demo-video-grid"><div><h3>阶段耗时</h3>' + phases.map(([label, seconds]) =>
@@ -880,7 +982,7 @@
     }
   }
 
-  window.simulationDemo = {activeMetrics, adjustBaseline, applyLoadPreset, bind, bindNumberSliders, candidateLabel, combinations, current,
-    defaultSimulation, deviceParams, inputIssues, isOptimizer, isText, isVideo, modelId, modelSourceMode, parameterLabels, phaseOnly, precisionLabel,
-    rankingMetric, rankingReason, renderForm, renderResult, restoreSimulations, summaryLabels, syncFormStatus, targetFor, videoStats, workload, workloadLabel};
+  window.simulationDemo = {resetReportView(){comparisonOpen=false;focusId=referenceId='';},activeMetrics, adjustBaseline, applyLoadPreset, bind, bindNumberSliders, candidateLabel, combinations, current,
+    defaultSimulation, deploymentLabel, deviceParams, inputIssues, isLoopModel, isOptimizer, isText, isVideo, modelId, modelSourceMode, parameterLabels, phaseOnly, precisionLabel,
+    rankingMetric, rankingReason, renderForm, renderResult, restoreSimulations, summaryLabels, syncFormStatus, syncNumberSliders, targetFor, videoStats, workload, workloadLabel};
 })();

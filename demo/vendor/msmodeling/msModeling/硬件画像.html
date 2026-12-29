@@ -44,6 +44,11 @@
 .hardware-title-form{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:7px;width:calc(19 * var(--hardware-title-size) + 110px);max-width:100%}
 #hardware-title-input{height:auto;padding:4px 10px;line-height:1.2}
 #hardware-title-error{grid-column:1/-1;margin:0;color:var(--modeling-danger-ink);font-size:12px}
+.asset-back-link{align-self:flex-start;margin:16px 20px 0;border:0;padding:0;background:none;color:var(--blue);font:inherit;font-size:12px;cursor:pointer}
+
+#asset-return-row:not([hidden]){display:flex;align-items:center;min-height:48px;box-sizing:border-box;max-width:var(--flow-max-width);margin:0 auto;padding:16px 20px 0}
+#asset-return-row .asset-back-link{margin:0}
+@media(min-width:761px){body:has(#asset-return-row:not([hidden])) .workbench{height:calc(100dvh - var(--flow-header-height,66px) - 48px)}}
 </style>
 <link rel="stylesheet" href="modeling-explorers.css">
 <link rel="stylesheet" href="prototype-flow.css">
@@ -107,7 +112,7 @@
 <style>.flow-header{display:none}</style>
 </head>
 <body>
-<header class="flow-header"><div class="brand"><span class="flow-mark" aria-hidden="true">M</span><strong>msModeling</strong></div><nav class="page-tabs flow-tabs" aria-label="msModeling 使用流程"><a class="flow-link" href="部署方案评估.html" data-flow-step="1"><b>1</b>模型与目标</a><a class="flow-link" href="硬件画像.html" data-flow-step="2" aria-current="step"><b>2</b>硬件画像</a><a class="flow-link" href="部署方案评估.html#flow=3" data-flow-step="3"><b>3</b>仿真评估</a><a class="flow-link" href="部署方案评估.html#flow=4" data-flow-step="4"><b>4</b>实机寻优</a><a class="flow-link" href="部署方案评估.html#flow=5" data-flow-step="5"><b>5</b>同负载复测</a></nav><nav class="flow-tools" aria-label="参考资料"><a href="文档.html">文档</a><button id="page-evidence-toggle" aria-expanded="false" aria-controls="user-evidence">用户问题</button></nav><div class="modeling-theme-picker" role="group" aria-label="界面主题"><label><input type="radio" name="modeling-theme" value="calc"><span>计算</span></label><label><input type="radio" name="modeling-theme" value="chase" checked><span>追光</span></label></div></header>
+<header class="flow-header"><div class="brand"><span class="flow-mark" aria-hidden="true">M</span><strong>msModeling</strong></div><nav class="page-tabs flow-tabs" aria-label="msModeling 功能导航"><a class="flow-link" href="部署方案评估.html" data-flow-step="1">推理仿真</a><a class="flow-link" href="部署方案评估.html#flow=3" data-flow-step="3">仿真评估</a><a class="flow-link" href="部署方案评估.html#flow=6" data-flow-step="6">任务管理</a><a class="flow-link" href="部署方案评估.html#flow=7" data-flow-step="7">任务对比</a><a class="flow-link" href="部署方案评估.html#flow=9" data-flow-step="9" aria-current="step">资产库</a></nav><nav class="flow-tools" aria-label="参考资料"><a href="文档.html">文档</a><button id="page-evidence-toggle" aria-expanded="false" aria-controls="user-evidence">用户问题</button></nav><div class="modeling-theme-picker" role="group" aria-label="界面主题"><label><input type="radio" name="modeling-theme" value="calc"><span>计算</span></label><label><input type="radio" name="modeling-theme" value="chase" checked><span>追光</span></label></div></header>
 <main class="simulation-report" id="simulation-report" aria-labelledby="report-title" hidden>
  <h1 id="report-title">推理部署仿真报告</h1>
  <p class="report-context"><strong>示例数据</strong> 在线推理 · 同模型 · 同工作负载 · 16 张卡</p>
@@ -196,6 +201,9 @@
 <div class="ev-mapping"><div><h3>Demo 如何解决 · 操作</h3><p>从内置设备建立画像，或切到自定义模式；在“算力与内存”集中设置计算能力、容量、带宽、效率和 Host 链路参数；通过代码视图检查导出内容。</p></div><div><h3>当前可见结果 · 价值</h3><p>把设备物理属性收敛为一份可检查、可导出的画像，供方案评估复用。</p></div></div><button class="ev-jump" data-evidence-target="tab-performance" data-evidence-tab="performance">在 Demo 中查看对应入口 →</button></article>
 <article class="ev-card" id="ev-case-5"><div class="ev-card-head"><span class="ev-number">05</span><h2>同一套硬件能接多大业务：探索承载边界</h2></div><h3>本轮设计需求</h3><figure class="ev-voice" data-source="review"><p class="ev-review-copy">固定一套硬件，调整并发与请求长度，判断能否承载、先触及内存还是时延限制，以及还有多少余量。</p><figcaption class="ev-meta">类型 <code>设计需求</code> · 本轮 Modeling Demo 交互需求归纳，非访谈原声；不计入原有引用记录。</figcaption></figure><div class="ev-mapping"><div><h3>Demo 如何解决 · 操作</h3><p>选择标准问答、长上下文、高并发短答、长文生成之一，再调整并发、请求长度或时延目标；普通预设手动调整后自动进入自定义；选择“满载”则在当前硬件与时延目标下联动并发和请求长度，持续贴近承载边界，保持满载选中。输出长度使用胶囊选择。左侧硬件配置同时供承载边界与硬件布局使用。</p></div><div><h3>当前可见结果 · 价值</h3><p>显示示例可承载并发、内存与时延各自的边界、当前超限项及余量。是简化构造估算，未覆盖真实调度、通信和尾延迟保证。</p></div></div><button class="ev-jump" data-evidence-target="mx-input" data-mx-evidence="explore">查看承载边界测试</button></article>
 </div></div></section>
+<nav id="asset-return-row" aria-label="返回上级" hidden>
+  <button id="asset-back" type="button" class="asset-back-link" hidden>← 返回资产库</button>
+</nav>
 <main class="workbench">
  <aside class="config" aria-label="硬件画像配置">
   <div class="config-head"><h1>画像配置</h1><div class="config-actions"><button id="load-test-profile" class="secondary-btn">导入</button><button id="code-open" class="secondary-btn">代码视图</button><button class="secondary-btn" id="reset">复原</button></div></div>
@@ -253,7 +261,8 @@
       <button id="rules-open" type="button">约束说明</button>
       <button id="export-open" type="button">导出画像</button>
      </div>
-     <button id="use-assessment" type="button" class="primary">用于方案评估</button>
+     <button id="auto-validation-open" type="button" class="primary">进入任务自动验证</button>
+     <button id="use-assessment" type="button" class="secondary-btn">用于方案评估</button>
     </div>
    </div>
    <p id="hardware-subtitle"></p>
@@ -1724,7 +1733,7 @@ function validate(){const p=state.profile;errors=[];
  if(!Object.keys(p.mma_ops).length)errors.push('至少配置一种数据类型的矩阵峰值算力（页面构建要求）。');for(const kind of ['mma_ops','gp_ops'])for(const [k,v] of Object.entries(p[kind]))if(!finite(v)||v<=0)errors.push(DTYPE_NAMES[k]+' '+kind+' 需为有限正数，或留空。');
  for(const v of Object.values(p.static_cost))if(!finite(v)||v<0)errors.push('固定调度成本需为有限非负数。');for(const t of p.topologies){if(!finite(t.bandwidth_bytes_ps)||t.bandwidth_bytes_ps<=0)errors.push('互连带宽需为有限正数。');if(!finite(t.latency_s)||t.latency_s<0)errors.push('互连延迟需为有限非负数。');if(!finite(t.comm_efficiency)||t.comm_efficiency<=0||t.comm_efficiency>1)errors.push('通信效率需在 (0,100%]。');}
  const countOver=validGrid()&&Number.isInteger(state.count)&&state.count>capacity();$('count-warning').hidden=!countOver;$('count-warning-text').textContent=countOver?'保留的使用数量为 '+state.count+' '+unitName()+'，当前方案最多容纳 '+capacity()+'。请修改数量或选择更大容量的互连方案。':'';
- $('validation-errors').hidden=errors.length===0;$('validation-errors').innerHTML=errors.map(esc).join('<br>');$('export-open').disabled=errors.length>0;$('code-open').disabled=errors.length>0;$('use-assessment').disabled=errors.length>0;
+ $('validation-errors').hidden=errors.length===0;$('validation-errors').innerHTML=errors.map(esc).join('<br>');$('export-open').disabled=errors.length>0;$('code-open').disabled=errors.length>0;$('use-assessment').disabled=errors.length>0;$('auto-validation-open').disabled=errors.length>0;
  document.querySelectorAll('.config input[type=number]').forEach(input=>input.setAttribute('aria-invalid',String(!input.disabled&&input.value!==''&&!input.checkValidity())));return errors.length===0;
 }
 function renderSummary(){const p=state.profile,validCount=Number.isInteger(state.count)&&state.count>0&&state.count<=capacity(),n=validCount?state.count:0;const dies=diesPerCard();
@@ -1854,7 +1863,7 @@ function setTab(key){
   document.dispatchEvent(new Event('modeling:show-hardware-layout'));
  }
 }
-function manifest(){const p=clone(state.profile);p.comm_grid={shape:p.grid,rank_order:'row-major',topologies:p.topologies};delete p.grid;delete p.topologies;return {schema:'msmodeling-hardware-workbench/v1',source:{base_profile:state.base,interconnect_profile:state.topologySource,mode:state.mode,scope:'local worktree snapshot',captured_on:'2026-11-20',needs_calibration:state.mode==='custom',note:'Built-in efficiency, host-link and static-cost values may also require calibration.'},device_profile:p,deployment:{num_devices:state.count,granularity:state.grain,rank_preview:'one rank per modeled unit; illustrative'},editor_constraints:{active_rank_limit:state.gridRankLimit||state.count,custom_grid_follows_rank_count:!!state.gridFollowsRanks,max_grid_dimensions:4,max_grid_dimension_size:1024,max_grid_capacity:65536,efficiency_interval:'(0,1]',note:'Editor limits are not universal backend limits.'}}}
+function manifest(){const p=clone(state.profile);p.comm_grid={shape:p.grid,rank_order:'row-major',topologies:p.topologies};delete p.grid;delete p.topologies;return {schema:'msmodeling-hardware-workbench/v1',source:{assetRef:window.hardwareAssetRef,lineage:window.hardwareLineage,base_profile:state.base,interconnect_profile:state.topologySource,mode:state.mode,scope:'local worktree snapshot',captured_on:'2026-11-20',needs_calibration:state.mode==='custom',note:'Built-in efficiency, host-link and static-cost values may also require calibration.'},device_profile:p,deployment:{num_devices:state.count,granularity:state.grain,rank_preview:'one rank per modeled unit; illustrative'},editor_constraints:{active_rank_limit:state.gridRankLimit||state.count,custom_grid_follows_rank_count:!!state.gridFollowsRanks,max_grid_dimensions:4,max_grid_dimension_size:1024,max_grid_capacity:65536,efficiency_interval:'(0,1]',note:'Editor limits are not universal backend limits.'}}}
 function pythonCode(){const p=state.profile;const dtype={float32:'torch.float32',float16:'torch.float16',bfloat16:'torch.bfloat16',int8:'torch.int8',float8_e5m2:'DTYPE_FP8',hif8:'SimFormat.HIF8',int4:'DTYPE_FP4'},num=v=>String(v),dict=object=>'{'+Object.entries(object).map(([k,v])=>dtype[k]+': '+num(v)).join(', ')+'}';return (sourceLocked()?'# 内置画像完整定义；已有注册名称，请勿重复注册同名画像。\n':'# 自定义画像；保存到 tensor_cast/device_profiles/ 后可在新进程中加载。\n')+'# Deployment num_devices='+state.count+' ('+state.grain+'); not a DeviceProfile field.\nimport torch\nfrom tensor_cast.device import DeviceProfile, CommGrid, InterconnectTopology, InterconnectType, StaticCost\nfrom tensor_cast.utils import DTYPE_FP4, DTYPE_FP8, SimFormat\n\nPROFILE = DeviceProfile(\n    name='+JSON.stringify(p.name)+',\n    vendor='+JSON.stringify(p.vendor)+',\n    mma_ops='+dict(p.mma_ops)+',\n    gp_ops='+dict(p.gp_ops)+',\n'+['compute_efficiency','memory_size_bytes','memory_bandwidth_bytes_ps','memory_efficiency','host_bandwidth_bytes_ps','host_latency_s','host_transfer_efficiency'].map(k=>'    '+k+'='+num(p[k])+',\n').join('')+'    static_cost=StaticCost('+Object.entries(p.static_cost).map(([k,v])=>k+'='+num(v)).join(', ')+'),\n    comm_grid=CommGrid(\n        grid=torch.arange('+capacity()+').reshape('+p.grid.join(', ')+(p.grid.length===1?',':'')+'),\n        topologies={\n'+p.topologies.map((t,i)=>'            '+i+': InterconnectTopology(bandwidth_bytes_ps='+num(t.bandwidth_bytes_ps)+', latency_s='+num(t.latency_s)+', comm_efficiency='+num(t.comm_efficiency)+', type=InterconnectType.'+t.type+'),\n').join('')+'        },\n    ),\n)\n'}
 function renderExport(){exportText=pythonCode();$('export-code').textContent=exportText}
 function setCount(value){state.gridRankLimit=value;state.count=value;state.zoom=1;if(state.gridFollowsRanks){const shape=rankGridShape(state.profile.grid.length)||[1,2,3,4].map(n=>rankGridShape(n)).find(Boolean);if(shape){setRankGrid(shape);renderConnect();renderCount();renderConnectionPicker()}}if(Number.isInteger(value)&&value>=1&&value<=capacity()){state.selected=Math.min(state.selected,value-1);}$('device-count').value=finite(value)?value:'';$('count-slider').value=value;document.querySelectorAll('[data-count]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.count)===value)));syncGridLimits();validate();renderSummary();renderScene()}
@@ -1901,27 +1910,32 @@ document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('cli
 setProfile(state.base,{defaultDimensions:4});
 
 let assessmentContext=null;
-function openAssessment(step=1,capacityLoad=null,applyEnvironment=true){
+function openAssessment(step=1,capacityLoad=null,applyEnvironment=true,autoValidation=false){
  if(applyEnvironment&&!validate())return;
  const payload={slot:assessmentContext?.slot||'A',task:assessmentContext?.task||null,step,capacityLoad};
- if(applyEnvironment)payload.environment=manifest();
- window.location.href='部署方案评估.html#assessment='+encodeURIComponent(JSON.stringify(payload));
+ if(applyEnvironment && assessmentContext?.libraryId && step===1){
+  payload.step=9;
+  payload.libraryAsset={id:assessmentContext.libraryId,environment:manifest(),expectedVersion:assessmentContext.expectedVersion,note:$('profile-version-note')?.value.trim()||'更新画像参数'};
+ }else if(applyEnvironment)payload.environment=manifest();
+ window.location.href='部署方案评估.html#assessment='+encodeURIComponent(JSON.stringify(payload))+(autoValidation?'&autoValidate='+(assessmentContext?.task?'run':'draft'):'');
 }
+$('asset-back').addEventListener('click',()=>openAssessment(9,null,false));
 $('use-assessment').addEventListener('click',()=>openAssessment());
+$('auto-validation-open').addEventListener('click',()=>openAssessment(1,null,true,true));
 document.querySelectorAll('.flow-tabs a').forEach(link=>link.addEventListener('click',event=>{
  const step=Number(link.dataset.flowStep);
- if(step===2||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||new URLSearchParams(location.hash.slice(1)).get('flow')==='6')return;
+ if((step===9&&!assessmentContext?.task)||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||new URLSearchParams(location.hash.slice(1)).get('flow')==='6')return;
  event.preventDefault();
- openAssessment(step,null,!assessmentContext?.task);
+ openAssessment(step,null,step < 6 && !assessmentContext?.task);
 }));
 function restoreAssessmentEnvironment(){
  const text=new URLSearchParams(location.hash.slice(1)).get('assessment');
  if(!text)return;
  try{
   const context=JSON.parse(text);
-  if(!['A','B','C'].includes(context.slot))throw Error('缺少环境');
+  if(typeof context.slot!=='string'||!/^[A-Z]+$/.test(context.slot))throw Error('缺少环境');
   if(context.create&&context.task){
-   assessmentContext=context;
+   assessmentContext=context;window.hardwareLineage=context.environment?.source?.lineage;window.hardwareAssetRef=context.environment?.source?.assetRef;
    $('use-assessment').textContent='添加环境 '+context.slot+' 并返回';
    notify('正在新建环境 '+context.slot);
    return;
@@ -1930,7 +1944,7 @@ function restoreAssessmentEnvironment(){
   if(!base)throw Error('未知基础画像');
   const p=e.device_profile,grid=p?.comm_grid?.shape||p?.grid,topologies=p?.comm_grid?.topologies||p?.topologies;
   if(!Array.isArray(grid)||grid.length<1||grid.length>4||grid.some(n=>!Number.isInteger(n)||n<2)||!Array.isArray(topologies)||topologies.length!==grid.length)throw Error('无效拓扑');
-  assessmentContext=context;
+  assessmentContext=context;window.hardwareLineage=context.environment?.source?.lineage;window.hardwareAssetRef=context.environment?.source?.assetRef;
   state.family=familyOf(base);
   if(state.family==='TEST')state.family='A3';
   state.mode=e.source.mode==='builtin'?'builtin':'custom';
@@ -1947,7 +1961,15 @@ function restoreAssessmentEnvironment(){
   state.page=0;
   renderAll();
   $('use-assessment').textContent=context.task?'应用环境 '+context.slot+' 并返回':'用于方案评估';
-  notify('已载入环境 '+context.slot+'，完成后可返回原方案');
+  if(context.libraryId){
+   $('asset-back').hidden=false;
+   $('asset-return-row').hidden=false;
+   $('use-assessment').textContent='保存新版本并返回资产库';
+   $('save-profile').textContent='保存新版本并返回资产库';
+   $('save-profile').addEventListener('click',event=>{event.stopImmediatePropagation();openAssessment();},true);
+   const note=document.createElement('div');note.style.cssText='margin:16px 0;max-width:680px';note.innerHTML='<label for="profile-version-note">版本修改说明</label><input id="profile-version-note" maxlength="200" placeholder="记录修改原因或校准依据" style="display:block;width:100%;margin-top:8px">';$('hardware-subtitle').after(note);
+   notify('已载入资产库画像');
+  }else notify('已载入环境 '+context.slot+'，完成后可返回原方案');
  }catch(error){
   assessmentContext=null;
   notify('未载入方案上下文：'+error.message,'error');
@@ -1959,7 +1981,7 @@ restoreAssessmentEnvironment();
 (()=>{
  const toggle=$('page-evidence-toggle'), panel=$('user-evidence'), report=$('simulation-report');
  const workbench=document.querySelector('.workbench');
- const hardwareLink=document.querySelector('[data-flow-step="2"]');
+ const hardwareLink=document.querySelector('[data-flow-step="9"]');
  const route=()=>new URLSearchParams(location.hash.slice(1));
  const isReport=()=>route().get('flow')==='6';
  let evidenceOpen=false, scrollBeforeEvidence=0, pendingEvidenceTarget=null;
@@ -1968,6 +1990,7 @@ restoreAssessmentEnvironment();
   const showReport=isReport();
   const workbenchWasHidden=workbench.hidden;
   workbench.hidden=showReport||evidenceOpen;
+  $('asset-return-row').hidden=workbench.hidden||!assessmentContext?.libraryId;
   report.hidden=!showReport||evidenceOpen;
   panel.hidden=!evidenceOpen;
   if(evidenceOpen||showReport)hardwareLink.removeAttribute('aria-current');
@@ -2010,12 +2033,6 @@ restoreAssessmentEnvironment();
  }
 
  toggle.addEventListener('click',()=>showEvidence(!evidenceOpen));
- hardwareLink.addEventListener('click',event=>{
-  if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-  if(!isReport()&&!evidenceOpen)return;
-  event.preventDefault();
-  if(isReport())leaveReport();else showEvidence(false);
- });
  panel.addEventListener('click',event=>{
   const button=event.target.closest('[data-evidence-target]');
   if(!button)return;

@@ -10,8 +10,8 @@ const desktopAssets=[
   'assets/pto-design-system',
 ];
 const timelineFiles=[
-  'index.html','diagnosis.html','sample/capture.json','sample/replay.json',
-  'src/main.js','src/render.js','src/diagnosis.js','src/diagnosis.css','src/replay.js',
+  'index.html','diagnosis.html','sample/capture.json','sample/replay.json','sample/details.json',
+  'src/main.js','src/render.js','src/diagnosis.js','src/diagnosis.css','src/replay.js','src/flow-lanes.js',
   'src/msds/tokens.css','src/msds/calculate.css','src/msds/chase.css','src/msds/buttons.css',
 ];
 async function pack(){
@@ -22,8 +22,13 @@ async function pack(){
   const timeline=path.join(root,'timeline-kit');
   const timelineAssets=timelineFiles.map(file=>[file,fs.readFileSync(path.join(timeline,file))]);
   const replay=JSON.parse(timelineAssets.find(([file])=>file==='sample/replay.json')[1]);
+  const details=JSON.parse(timelineAssets.find(([file])=>file==='sample/details.json')[1]);
   const ranks=replay.config.importResult.result.map(card=>card.cardName).sort().join(',');
   if(ranks!=='0,1,2,3'||replay.cards.length!==4)throw new Error('The public Timeline replay must contain all four training ranks');
+  for(const {cardId} of replay.cards){
+    const rank=details[cardId];
+    if(!rank?.dispatch?.length||!rank.pairs?.length||!rank.overall?.data?.length)throw new Error('Missing Timeline details for '+cardId);
+  }
   const bundle=path.join(timeline,'original');
   const manifest=JSON.parse(fs.readFileSync(path.join(bundle,'asset-manifest.json'),'utf8'));
   for(const file of ['index.html','LICENSE',...Object.values(manifest.files)]){

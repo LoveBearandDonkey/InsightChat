@@ -1,0 +1,240 @@
+/* FSDP-style side rails with a single, narrower estimate in the middle. */
+.evidence-toolbar-band { display: none; }
+body[data-page=sandbox] .lab-page {
+  padding: 16px 36px 24px;
+  background: var(--surface-1);
+}
+#lab-panel .body-grid {
+  --rail-width: 44px;
+  --cost-width: clamp(min(248px, 38%), 32%, 424px);
+  --side-panel-top: 24px;
+  --side-panel-bottom: 16px;
+  --side-panel-bg: color-mix(in srgb, white 3%, var(--ide-bg-start));
+  --side-panel-gradient: linear-gradient(to bottom, var(--side-panel-bg), var(--surface-1));
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--cost-width) var(--rail-width);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  overflow: hidden;
+}
+:root[data-ms-theme=calc] #lab-panel .body-grid {
+  --side-panel-bg: color-mix(in srgb, var(--brand-blue) 3%, transparent);
+}
+#lab-panel .body-grid[data-pane=plans] {
+  grid-template-columns: var(--rail-width) var(--cost-width) minmax(0, 1fr);
+}
+/* Anchor both shadows to the estimate's grid cell, outside its scrollport. */
+#lab-panel .body-grid::before, #lab-panel .body-grid::after {
+  content: "";
+  position: absolute;
+  grid-area: 1 / 2 / 2 / 3;
+  top: var(--side-panel-top);
+  bottom: var(--side-panel-bottom);
+  width: 12px;
+  pointer-events: none;
+  z-index: 1;
+}
+.body-grid::before { right: 100%; background: linear-gradient(to left, rgb(0 0 0 / 4%), transparent); }
+.body-grid::after { left: 100%; background: linear-gradient(to right, rgb(0 0 0 / 4%), transparent); }
+.lab-panel :is(.controls,.command-panel,.capture-rail) {
+  margin: var(--side-panel-top) 0 var(--side-panel-bottom);
+}
+.lab-panel :is(.controls,.preview) {
+  min-height: 0;
+  overflow: auto;
+  padding: 0 16px 16px;
+  border: 1px solid var(--divider-strong);
+  container-type: inline-size;
+}
+.lab-panel .controls {
+  container-type: size;
+  isolation: isolate;
+  border-right: 0;
+  border-radius: 16px 0 0 16px;
+  background: var(--side-panel-gradient);
+}
+/* Preserve the scroll position when a hidden side returns to the grid. */
+.lab-panel :is(.controls,.terminal) { overflow-anchor: none; }
+.lab-panel .preview {
+  border-radius: 16px;
+  background: var(--surface-1);
+  view-transition-name: capture-estimate;
+}
+.lab-panel .command-panel {
+  min-height: 0;
+  height: auto;
+  container-type: inline-size;
+}
+.lab-panel .command-panel, .command-panel > .terminal { border-radius: 0 16px 16px 0; }
+.command-panel > .terminal {
+  overflow-y: auto;
+  padding: 0 16px 16px;
+  border-left: 0;
+  background: var(--side-panel-gradient);
+}
+.terminal .launch-diff { min-height: min(200px, 36vh); }
+.lab-panel :is(.controls-header,.preview-header,.terminal-head) {
+  min-height: 56px;
+  padding: 12px 16px;
+  gap: 8px;
+}
+.lab-panel :is(.controls-header,.preview-header) { margin-inline: -16px; }
+.lab-panel .terminal > :is(.terminal-head,.capture-code-toolbar,.capture-file-toolbar) {
+  padding-inline: 0;
+  background: transparent;
+}
+.lab-panel :is(.controls-title,.terminal-title) {
+  font: 700 16px/24px var(--font-sans);
+  flex: 0 1 auto;
+}
+/* Keep the panel gradient continuous behind the two sticky rows. */
+.controls > :is(.controls-header,.config-view-tabs) {
+  top: var(--sticky-top, 0px);
+  border-radius: 0;
+  background: var(--side-panel-gradient) var(--surface-1);
+  background-size: 100% calc(100cqh + 16px);
+  background-position-y: calc(-1 * var(--sticky-top, 0px));
+}
+.controls > .config-view-tabs { --sticky-top: 56px; }
+.controls-header .parameter-search-results { width: min(100cqw - 112px, 360px); }
+.preview #data-window { text-wrap: balance; font-size: 10px; }
+.preview :is(.volume-contribution,.stats .stat > span) { font-size: 12px; }
+.preview .volume-contribution-value small { font-size: 10px; }
+.lab-panel :is(.command-editor, .capture-file-tabs button, .artifact-path, .artifact-tree, .text-input, code, pre) {
+  font-family: var(--font-mono);
+}
+.lab-panel #reset {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+.lab-panel #reset svg { width: 16px; height: 16px; }
+.capture-rail {
+  --rail-border-direction: to right;
+  --rail-border-inset: -1px 0 -1px -1px;
+  --rail-border-width: 1px 0 1px 1px;
+  position: relative;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 16px 8px;
+  writing-mode: vertical-rl;
+  letter-spacing: 2px;
+  background: var(--side-panel-gradient);
+  color: var(--msds-ink-tertiary);
+  border: 1px solid var(--divider-strong);
+  border-width: var(--rail-border-width);
+  border-radius: 16px 0 0 16px;
+}
+.capture-rail-plans {
+  --rail-border-direction: to left;
+  --rail-border-inset: -1px -1px -1px 0;
+  --rail-border-width: 1px 1px 1px 0;
+  border-radius: 0 16px 16px 0;
+}
+.capture-rail::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 12px;
+  background: currentColor;
+  clip-path: polygon(0 12%,14% 0,100% 50%,14% 100%,0 88%,66% 50%);
+}
+.capture-rail-plans::before { transform: scaleX(-1); }
+.capture-rail:is(:hover,:focus-visible) { color: var(--brand-blue); }
+@supports (mask-composite: exclude) {
+  @media (hover:hover) and (forced-colors:none) {
+    .capture-rail:hover { border-color: transparent; }
+    .capture-rail:hover::after {
+      content: "";
+      position: absolute;
+      inset: var(--rail-border-inset);
+      padding: var(--rail-border-width);
+      border-radius: inherit;
+      background: linear-gradient(var(--rail-border-direction), var(--brand-blue), var(--divider-strong));
+      mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+  }
+}
+.capture-rail:active { background: var(--button-secondary-bg-press); }
+.lab-panel :is(.capture-rail,.controls,.command-panel):focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .capture-rail::before { transition: scale .16s ease-out; }
+  .capture-rail:is(:hover,:focus-visible)::before { scale: 1.15; }
+  ::view-transition-group(capture-estimate) {
+    animation-duration: .34s;
+    animation-timing-function: cubic-bezier(.2,.7,.3,1);
+  }
+}
+
+@container (max-width: 360px) {
+  .controls-header .parameter-search { min-width: 72px; }
+  .capture-file-toolbar { flex-wrap: wrap; gap: 8px; }
+  .capture-file-toolbar .capture-file-tabs { flex-basis: 100%; }
+  .scene-choice-grid.task-framework-choices { grid-template-columns: minmax(0,1fr); }
+  .terminal .code-step-fields { grid-template-columns: minmax(0,1fr); }
+  .terminal .code-settings { margin-inline: 8px; padding: 12px; }
+  .controls .task-row { display: flex; flex-direction: column; align-items: start; }
+  .controls .task-row .row-end { flex-wrap: wrap; justify-content: start; }
+  .controls .task-row .pills, .controls .window-readings { flex-wrap: wrap; }
+}
+@container (max-width: 280px) {
+  .lab-panel .controls-header { flex-wrap: wrap; column-gap: 4px; }
+  .lab-panel #controls-header :is(#launch-choose,#parameter-search) { height: 28px; }
+  .controls-header .parameter-search { order: 1; min-width: 100%; }
+  .controls-header .parameter-search-results { width: 100%; }
+  .controls-header #launch-choose { margin-left: auto; }
+  .controls > .config-view-tabs { --sticky-top: 88px; gap: 4px; }
+  .controls .collection-groups { grid-template-columns: minmax(0,1fr); overflow-wrap: anywhere; }
+  .controls .window-duration { order: 1; }
+  .controls .control-row { padding-inline: 4px; }
+  .controls .control-copy { min-width: 0; }
+  .preview .stats .stat strong { font-size: 16px; }
+  .preview .stats .stat > span { font-size: 10px; }
+  .preview .volume-contribution-value small { display: block; }
+}
+@container (max-width: 200px) {
+  .lab-panel .config-view-tabs button { padding-inline: 0; }
+  .preview .stats, .preview .volume-contribution { grid-template-columns: minmax(0,1fr); }
+  .preview .stats .download-estimate { border: 0; padding: 0; }
+  .preview .volume-contribution-value { text-align: left; }
+  .preview .volume-contribution-value small { display: inline; }
+  .preview .capture-view-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .preview-header .controls-title { text-wrap: balance; font-size: 14px; line-height: 20px; }
+}
+@media (max-width: 900px) {
+  body[data-page=sandbox] .lab-page { padding-inline: 24px; }
+}
+@media (max-width: 760px) {
+  .lab-panel .preview { gap: 4px; }
+}
+@media (max-width: 650px) {
+  body[data-page=sandbox] .lab-page { padding-inline: 16px; }
+}
+@media (max-width: 559px) {
+  body[data-page=sandbox] .lab-page { padding-inline: 8px; }
+  #lab-panel .body-grid { --rail-width: 36px; --cost-width: 34%; }
+  .lab-panel :is(.controls,.preview,.terminal) { padding-inline: 8px; }
+  .lab-panel :is(.controls-header,.preview-header,.config-view-tabs) { margin-inline: -8px; padding-inline: 8px; }
+  .lab-panel .controls-header .controls-title { font-size: 14px; white-space: nowrap; }
+  .lab-panel #controls-header #launch-choose { padding-inline: 8px; }
+  .lab-panel .launch-diff-line { grid-template-columns: 20px 20px 16px minmax(0,1fr); }
+  .lab-panel .scene-choice-grid { grid-template-columns: minmax(0,1fr); }
+  .lab-panel .volume-contribution .track { grid-column: 1; }
+  .lab-panel .estimate-head { margin-top: 0; }
+}
+@container (max-width: 140px) {
+  .preview .capture-view-grid { grid-template-columns: minmax(0,1fr); }
+  .preview .stats { padding-inline: 4px; }
+}

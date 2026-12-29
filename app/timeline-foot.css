@@ -1,0 +1,448 @@
+/* Shared timeline footer, selection details and call graph. */
+.msi-side-icon {
+  width: 26px; height: 26px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: var(--radius-md, 8px);
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+.msi-side-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.msi-side-icon:hover { background: var(--state-hover); }
+
+.msi-content-foot {
+  flex: 0 0 auto;
+  display: block;
+  margin: 0 16px 16px;
+  padding: 0;
+  border: 1px solid var(--divider-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  color: var(--foreground-muted);
+  overflow: hidden;
+  transition: box-shadow var(--duration-base, 200ms) var(--easing-default, ease);
+}
+/* 收起时 #msiFootResizer 一起藏起来,上面那 12px 间距得由自己补回来 */
+.msi-content-foot.is-collapsed { margin-top: 12px; }
+/* 头部和内容区共用同一套两栏比例,展开时标题正好压在左栏上方 */
+.msi-content-foot { --msi-foot-cols: minmax(240px, 28%) minmax(0, 1fr); }
+.msi-foot-head {
+  height: 40px;
+  display: grid;
+  grid-template-columns: var(--msi-foot-cols);
+}
+/* 收起时不分栏:标题和页签挨在一起,按 24px 间距排成一行,看着就是 5 个页签 */
+.msi-content-foot.is-collapsed .msi-foot-head { display: flex; align-items: center; }
+#msiSelectionPanel.is-collapsed .msi-foot-head { cursor: pointer; }
+.msi-content-foot.is-collapsed .msi-foot-head-left { padding-right: 0; }
+.msi-content-foot.is-collapsed .msi-foot-tabs { flex: 1 1 auto; padding-left: 24px; border-left: 0; }
+/* 收起时它就是这排页签里的一个,颜色也跟着页签走(收起态页签一律是未选中的灰) */
+.msi-content-foot.is-collapsed .msi-foot-title { color: var(--foreground-muted); }
+.msi-foot-head-left {
+  min-width: 0;
+  display: flex; align-items: center;
+  padding: 0 16px;
+}
+/* 左栏折叠开关贴在这一行最右;面板整体收起时没有 body 可折,按钮也跟着藏起来 */
+.msi-foot-fold { margin-left: auto; }
+.msi-content-foot.is-collapsed .msi-foot-fold { display: none; }
+/* 折起后左栏只剩 48px:头部这一格只放图标(居中),标题挪到下面的 body 里竖着排 */
+.msi-content-foot.is-detail-collapsed { --msi-foot-cols: 48px minmax(0, 1fr); }
+.msi-content-foot.is-detail-collapsed:not(.is-collapsed) .msi-foot-head-left { padding: 0; justify-content: center; }
+.msi-content-foot.is-detail-collapsed:not(.is-collapsed) .msi-foot-title { display: none; }
+.msi-content-foot.is-detail-collapsed .msi-foot-fold { margin-left: 0; }
+.msi-content-foot.is-detail-collapsed .msi-foot-fold svg { transform: scaleX(-1); }
+.msi-content-foot.is-detail-collapsed .msi-foot-left { align-items: center; padding: 4px 0 16px; }
+.msi-content-foot.is-detail-collapsed .msi-basic-grid,
+.msi-content-foot.is-detail-collapsed .msi-foot-empty { display: none; }
+/* 竖排标题:中文直接用 vertical-rl 就是正立的,再用 text-orientation 兜一下 */
+.msi-foot-title-vert { display: none; }
+.msi-content-foot.is-detail-collapsed .msi-foot-title-vert {
+  display: block;
+  flex: 0 0 auto;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  color: var(--foreground-muted);
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: 2px;
+}
+/* 和页签用同一套字体/字号/字重(都显式写 font: inherit,免得 button 走 UA 默认字体,
+   同样的颜色值渲染出来一深一浅);收起时点它也能拉开面板,所以做成 button。 */
+.msi-foot-title {
+  margin: 0; padding: 0;
+  border: 0; background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 13px; font-weight: 400;
+  cursor: pointer;
+}
+.msi-content-foot:not(.is-collapsed) .msi-foot-title { cursor: default; }
+/* 展开时这条竖线要和下面 .msi-foot-right 的 border-left 接上,
+   两处都落在同一套网格的同一条列线上,整条线从头部一直贯到底、中间不断。 */
+.msi-foot-tabs {
+  min-width: 0;
+  height: 100%;
+  display: flex; align-items: center; gap: 24px;
+  padding: 0 16px;
+  border-left: 1px solid var(--divider-weak);
+}
+.msi-foot-tab {
+  position: relative;
+  height: 100%;
+  border: 0; background: transparent;
+  color: var(--foreground-muted);
+  font: inherit;
+  font-size: 13px; font-weight: 400;
+  cursor: pointer;
+}
+.msi-foot-tab:hover { color: var(--foreground-secondary); }
+.msi-foot-tab.is-active { color: var(--msi-accent); font-weight: 600; }
+.msi-foot-tab.is-active::after {
+  content: "";
+  position: absolute; left: 0; right: 0; bottom: 0;
+  height: 2px; border-radius: 2px 2px 0 0;
+  background: var(--msi-accent);
+}
+.msi-foot-close {
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--foreground-muted);
+  cursor: pointer;
+}
+.msi-foot-close:hover { background: var(--state-hover); color: var(--foreground); }
+.msi-foot-close:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.msi-foot-close svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.msi-foot-expand-icon { display: none; }
+.msi-content-foot.is-collapsed .msi-foot-close-icon { display: none; }
+.msi-content-foot.is-collapsed .msi-foot-expand-icon { display: block; }
+#msiSelectionPanel.is-collapsed .msi-foot-head .msi-foot-tab.is-active {
+  color: var(--foreground-muted);
+  font-weight: 400;
+}
+.msi-content-foot.is-collapsed .msi-foot-tab.is-active::after { display: none; }
+/* 内容区同样两栏:左「选中详情」只占 ~28%,横向空间尽量留给右边的页签内容(调用链)。
+   8 行 key-value 单列摞起来比双列高,加上 value 换行,面板整体 232px 才放得下。
+   232px 只是初值:拖 #msiFootResizer 会把 --msi-foot-h 改成别的像素值,上限是内容区的一半 */
+.msi-foot-body {
+  height: var(--msi-foot-h, 232px);
+  min-height: 160px;
+  display: grid;
+  grid-template-columns: var(--msi-foot-cols);
+  color: var(--foreground);
+  overflow: hidden;
+}
+/* 两栏对比展开详情时为上下泳道保留可点击空间。 */
+#contentCard:has(.msi-timeline-swims.is-compare) .msi-foot-body {
+  height: min(var(--msi-foot-h, 232px), 18vh);
+  min-height: 96px;
+}
+.msi-content-foot.is-collapsed .msi-foot-body { display: none; }
+.msi-foot-left {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden auto;
+  padding: 4px 16px 16px;
+}
+.msi-foot-left > .msi-basic-grid { flex: 0 0 auto; }
+/* 右栏竖着排:内容吃掉整块高度,链条在剩余空间里居中。
+   横线只画在本栏顶部(把页签和内容分开),左栏标题下方不画,免得像表头。 */
+.msi-foot-right {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding: 14px 16px 16px;
+  border-left: 1px solid var(--divider-weak);
+  border-top: 1px solid var(--divider-weak);
+}
+.msi-content-foot.is-list-active .msi-foot-right {
+  padding: 0; overflow: hidden;
+}
+
+.msi-chain-analyze {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 16px;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  padding: 0 6px;
+  border: 1px solid var(--divider-strong);
+  border-radius: var(--radius-md);
+  background: #fff;
+  color: #191919;
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: width 180ms ease, opacity 180ms ease, background 180ms ease;
+}
+.msi-chain-analyze[hidden] { display: none; }
+.msi-foot-right:hover .msi-chain-analyze,
+.msi-chain-analyze:is(:hover, :focus-visible) {
+  opacity: 1;
+  pointer-events: auto;
+}
+.msi-chain-analyze:is(:hover, :focus-visible) { width: 100px; }
+.msi-chain-analyze:is(:hover, :focus-within) { border-color: var(--brand-blue); color: var(--brand-blue); }
+.msi-chain-analyze .msi-ctxmenu-icon { display: block; width: 16px; height: 16px; flex: 0 0 16px; }
+.msi-chain-analyze span { opacity: 0; transition: opacity 120ms ease; }
+.msi-chain-analyze:is(:hover, :focus-visible) span { opacity: 1; transition-delay: 60ms; }
+.msi-chain-analyze:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .msi-chain-analyze, .msi-chain-analyze span { transition: none; }
+}
+
+.msi-foot-placeholder,
+.msi-foot-empty {
+  flex: 1 1 auto;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--foreground-muted);
+  font-size: 13px;
+}
+.msi-foot-empty { min-height: 72px; }
+.msi-foot-placeholder[hidden],
+.msi-foot-empty[hidden],
+.msi-basic-grid[hidden],
+.msi-chain-flow[hidden] { display: none; }
+/* 单列:每行一组 key-value,key 按最长的那个(connection_id)定宽,value 吃掉剩余 */
+.msi-basic-grid {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.msi-basic-grid dt { color: var(--foreground-muted); white-space: nowrap; }
+/* value 显示不全就换行,不再省略号——长 id / 长名称要能整段读出来 */
+.msi-basic-grid dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--foreground);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+/* 「标题」的 value:和泳道/调用链上的任务条同一套外观(同底色、圆角矩形、居中小字),
+   底色由 traceTaskColor 内联写入。名称长了跟着换行、条子自动撑高,不截断。 */
+.msi-basic-taskbar {
+  display: inline-block;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 4px 9px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  line-height: 16px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+/* 调用链保持在一行；宽于详情栏时由本区域横向滚动。 */
+.msi-chain-flow {
+  --msi-chain-node-w: 120px;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: max-content;
+  align-content: safe center;
+  justify-content: safe center;
+  justify-items: start;
+  padding: 4px 2px 12px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--divider-strong) transparent;
+}
+.msi-chain-flow::-webkit-scrollbar { width: 8px; height: 8px; }
+.msi-chain-flow::-webkit-scrollbar-thumb { background: var(--divider-strong); border-radius: 4px; }
+.msi-chain-note { margin: 10px 0 0; max-width: 560px; color: var(--foreground-muted); font-size: 11px; line-height: 1.5; }
+/* 横向主链用一张共享的 3 行网格(路径 / 任务条 / 说明),step 和 node 都 display: contents
+   把子元素直接交给网格:这样不管各节点的路径换了几行,所有任务条都落在同一行、同一高度,
+   箭头也钉在任务条那一行居中 —— 连线才能从一个条的高度中点连到下一个条的中点。
+   (以前是 flex 居中整个节点,路径高度一变任务条就上下错位,箭头跟着对不齐。) */
+.msi-chain-row {
+  width: auto;
+  display: grid;
+  grid-template-rows: auto auto auto;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  row-gap: 6px;
+  align-items: start;
+}
+.msi-chain-row > .msi-chain-step,
+.msi-chain-row .msi-chain-node { display: contents; }
+/* 各节点一律等宽(宽度 = JS 按可用宽度均分出来的 --msi-chain-node-w):
+   条子宽窄若跟着内容走,用户会误以为宽的那个耗时长。
+   路径行数各不相同:align-self: end 让它们一律贴着行底,也就是贴着下面的任务条,
+   行数少的不会浮在半空。 */
+.msi-chain-row .msi-chain-path { grid-row: 1; align-self: end; width: var(--msi-chain-node-w); }
+.msi-chain-row .msi-chain-taskbar { grid-row: 2; align-self: center; width: var(--msi-chain-node-w); }
+.msi-chain-row .msi-chain-foot { grid-row: 3; align-self: start; width: var(--msi-chain-node-w); }
+.msi-chain-row .msi-chain-arrow { grid-row: 2; align-self: center; }
+/* 尾部纵向链里的节点仍是普通的列布局 */
+.msi-chain-step {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+.msi-chain-node {
+  width: 100%;
+  min-width: var(--msi-chain-node-w);
+  min-height: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 6px;
+}
+/* 路径 / 说明 / 耗时都跟着节点宽度走,文字一律换行,不截断不省略号 */
+.msi-chain-path {
+  width: 100%;
+  color: var(--foreground-muted);
+  font-size: 10px;
+  line-height: 14px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* 条子不定高:名称放不下就换行把条撑高,不出省略号。各条高矮不一,一律按 align-self: center
+   居中——箭头也钉在这一行的垂直中点,所以连线照样从中点连到中点。 */
+.msi-chain-taskbar,
+.msi-memory-detail-title {
+  width: 100%;
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: inherit;
+  font: inherit;
+  font-size: 10.5px;
+  line-height: 15px;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.msi-chain-taskbar:hover { filter: brightness(.97); box-shadow: 0 0 0 1px var(--msi-accent); }
+.msi-chain-taskbar.is-current { border-color: var(--msi-accent); box-shadow: 0 0 0 1px var(--msi-accent); }
+/* 说明和耗时打包成一块占一格:说明几行都行,耗时永远紧跟在自己这条说明下面,
+   不会被别的节点的说明行数顶下去。 */
+.msi-chain-foot {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.msi-chain-explain {
+  color: var(--foreground-secondary);
+  font-size: 10.5px;
+  line-height: 15px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* 耗时压在说明下面,比说明再弱一档 */
+.msi-chain-dur {
+  color: var(--foreground-muted);
+  font-size: 10px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.msi-chain-arrow {
+  width: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--msi-accent);
+}
+.msi-chain-arrow svg { width: 38px; height: 28px; overflow: visible; }
+.msi-chain-arrow path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* 多上游/多下游的调用链按层排节点，连线严格对应数据里的边。 */
+.msi-chain-graph {
+  position: relative;
+  width: max-content;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--msi-chain-node-w);
+  column-gap: 24px;
+  align-items: center;
+}
+.msi-chain-graph-column {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+.msi-chain-graph-node {
+  width: var(--msi-chain-node-w);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+}
+.msi-chain-graph-node .msi-chain-path { line-height: 13px; }
+.msi-chain-graph-node .msi-chain-dur { white-space: nowrap; }
+.msi-chain-graph-links {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.msi-chain-graph-link {
+  fill: none;
+  stroke: #8b73cf;
+  stroke-width: 1.7;
+  vector-effect: non-scaling-stroke;
+}
+.msi-chain-graph-link--operator { stroke: #8b73cf; }
+.msi-chain-graph-link--communication { stroke: #8b73cf; }
+.msi-chain-graph-link.is-selected-path { stroke: var(--msi-accent); stroke-width: 2.2; }
+.msi-chain-graph-link.is-inferred { stroke-dasharray: 5 4; }
+.msi-chain-graph-arrow {
+  fill: none;
+  stroke: #8b73cf;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.msi-chain-graph-arrow--operator { stroke: #8b73cf; }
+.msi-chain-graph-arrow--communication { stroke: #8b73cf; }
+.msi-chain-graph-arrow.is-selected-path { stroke: var(--msi-accent); stroke-width: 2.2; }

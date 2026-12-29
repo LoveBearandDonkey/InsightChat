@@ -1913,125 +1913,6 @@
     chain.scrollLeft = 0;
   }
 
-  function selectedChainPathEdges(edges, selectedId) {
-    const upstream = new Set([selectedId]);
-    const downstream = new Set([selectedId]);
-    let grew = true;
-    while (grew) {
-      grew = false;
-      edges.forEach((edge) => {
-        if (upstream.has(edge.target) && !upstream.has(edge.source)) {
-          upstream.add(edge.source);
-          grew = true;
-        }
-        if (downstream.has(edge.source) && !downstream.has(edge.target)) {
-          downstream.add(edge.target);
-          grew = true;
-        }
-      });
-    }
-    return new Set(edges.filter((edge) =>
-      (upstream.has(edge.source) && upstream.has(edge.target)) ||
-      (downstream.has(edge.source) && downstream.has(edge.target))));
-  }
-
-  function drawChainGraphLinks(graph, edges, stackVerticalEdges, selectedPathEdges) {
-    if (!graph?.isConnected) return;
-    const svg = graph.querySelector('.msi-chain-graph-links');
-    const mount = svg?.querySelector('g');
-    if (!svg || !mount) return;
-    const graphRect = graph.getBoundingClientRect();
-    const cards = new Map([...graph.querySelectorAll('[data-chain-id]')]
-      .map((card) => [card.dataset.chainId, card]));
-    svg.setAttribute('viewBox', '0 0 ' + graphRect.width + ' ' + graphRect.height);
-    mount.innerHTML = edges.map((edge) => {
-      const source = cards.get(edge.source)?.querySelector('.msi-chain-taskbar')?.getBoundingClientRect();
-      const target = cards.get(edge.target)?.querySelector('.msi-chain-taskbar')?.getBoundingClientRect();
-      if (!source || !target) return '';
-      const type = edge.type === 'communication' ? 'communication' : edge.type === 'operator' ? 'operator' : 'dispatch';
-      const selectedPath = selectedPathEdges.has(edge);
-      const pathClass = selectedPath ? ' is-selected-path' : '';
-      const marker = selectedPath ? 'selected' : type;
-      const endpoints = ' data-source="' + esc(edge.source) + '" data-target="' + esc(edge.target) + '"';
-      if (edge.vertical && stackVerticalEdges) {
-        const x = (source.left + source.right) / 2 - graphRect.left;
-        const y1 = source.bottom - graphRect.top + 2;
-        const y2 = target.top - graphRect.top - 2;
-        return '<path class="msi-chain-graph-link msi-chain-graph-link--' + type +
-          pathClass + '"' + endpoints + ' d="M' + x.toFixed(1) + ',' + y1.toFixed(1) + ' V' + y2.toFixed(1) +
-          '" marker-end="url(#msiChainGraphArrow-' + marker + ')"></path>';
-      }
-      const x1 = source.right - graphRect.left;
-      const y1 = (source.top + source.bottom) / 2 - graphRect.top;
-      const x2 = target.left - graphRect.left - 2;
-      const y2 = (target.top + target.bottom) / 2 - graphRect.top;
-      const bend = Math.max(22, (x2 - x1) * .45);
-      return '<path class="msi-chain-graph-link msi-chain-graph-link--' + type +
-        pathClass + (edge.inferred && !edge.demo ? ' is-inferred' : '') + '"' + endpoints + ' d="M' + x1.toFixed(1) + ',' + y1.toFixed(1) +
-        ' C' + (x1 + bend).toFixed(1) + ',' + y1.toFixed(1) + ' ' +
-        (x2 - bend).toFixed(1) + ',' + y2.toFixed(1) + ' ' + x2.toFixed(1) + ',' + y2.toFixed(1) +
-        '" marker-end="url(#msiChainGraphArrow-' + marker + ')"></path>';
-    }).join('');
-  }
-
-  function renderChainGraph(chain, component, selectedId) {
-    const availableWidth = chain.clientWidth || chain.parentElement?.clientWidth || 420;
-    const columnsFor = (stackVerticalEdges) => {
-      const level = new Map(component.ordered.map((id) => [id, 0]));
-      component.ordered.forEach((id) => {
-        component.edges.filter((edge) => edge.source === id).forEach((edge) => {
-          level.set(edge.target, Math.max(level.get(edge.target) || 0,
-            (level.get(id) || 0) + (edge.vertical && stackVerticalEdges ? 0 : 1)));
-        });
-      });
-      const columns = [];
-      component.ordered.forEach((id) => {
-        const index = level.get(id) || 0;
-        (columns[index] ||= []).push(id);
-      });
-      return columns;
-    };
-    const horizontalColumns = columnsFor(false);
-    const stackVerticalEdges = horizontalColumns.length * 120 + (horizontalColumns.length - 1) * 24 + 4 > availableWidth;
-    const columns = stackVerticalEdges ? columnsFor(true) : horizontalColumns;
-    const nodeWidth = Math.min(190, Math.max(120,
-      Math.floor((availableWidth - (columns.length - 1) * 24 - 4) / columns.length)));
-    chain.dataset.layoutWidth = String(availableWidth);
-    chain.style.setProperty('--msi-chain-node-w', nodeWidth + 'px');
-    const cardHtml = (id) => {
-      const task = REAL_TRACE_TASK_BY_ID[id];
-      const color = traceTaskColor(task);
-      const fullPath = taskLaneFullPath(task);
-      return '<div class="msi-chain-graph-node" data-chain-id="' + esc(id) + '">' +
-        '<span class="msi-chain-path" title="' + esc(fullPath) + '">' + esc(taskLaneLabel(task)) + '</span>' +
-        '<button class="msi-chain-taskbar' + (id === selectedId ? ' is-current' : '') +
-          '" type="button" data-locate-task="' + esc(id) + '"' +
-          ' style="background:' + color.bg + ';color:' + color.fg + '" title="' + esc(fullPath + ' / ' + task.name) + '">' +
-          esc(task.name) + '</button>' +
-        '<span class="msi-chain-dur">耗时 ' + esc(task.dur.toFixed(3)) + ' ms</span>' +
-      '</div>';
-    };
-    chain.innerHTML = '<div class="msi-chain-graph">' +
-      '<svg class="msi-chain-graph-links" aria-hidden="true"><defs>' +
-        ['dispatch', 'operator', 'communication', 'selected'].map((type) =>
-          '<marker id="msiChainGraphArrow-' + type + '" markerUnits="userSpaceOnUse"' +
-          ' markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">' +
-          '<path class="msi-chain-graph-arrow msi-chain-graph-arrow--' + type +
-          (type === 'selected' ? ' is-selected-path' : '') +
-          '" d="M1 1 L8 5 L1 9"></path></marker>').join('') +
-      '</defs><g></g></svg>' +
-      columns.map((ids) => '<div class="msi-chain-graph-column">' + ids.map(cardHtml).join('') + '</div>').join('') +
-      '</div>';
-    chain.scrollLeft = 0;
-    chain.scrollTop = 0;
-    requestAnimationFrame(() => {
-      const graph = chain.querySelector('.msi-chain-graph');
-      drawChainGraphLinks(graph, component.edges, stackVerticalEdges,
-        selectedChainPathEdges(component.edges, selectedId));
-      chain.scrollLeft = 0;
-    });
-  }
-
   function previewBarMetrics(bar) {
     const start = parseFloat(bar.style.left) * DUR_MS / 100;
     const dur = parseFloat(bar.style.width) * DUR_MS / 100;
@@ -2046,21 +1927,12 @@
   function callChainChatText() {
     const task = REAL_TRACE_TASK_BY_ID[selectedTraceTaskId];
     if (task) {
-      const component = orderedTraceComponent(task.id);
-      const numbers = new Map(component.ordered.map((id, index) => [id, index + 1]));
-      const nodes = component.ordered.map((id, index) => {
+      const prompt = window.MsiTimelineFoot.chainPrompt(orderedTraceComponent(task.id), task.id, id => {
         const node = REAL_TRACE_TASK_BY_ID[id];
-        return (index + 1) + '. ' + node.name + (id === task.id ? '（当前选中）' : '') +
-          '；泳道：' + taskLaneFullPath(node) +
-          '；开始：' + node.start.toFixed(5) + ' ms；耗时：' + node.dur.toFixed(5) + ' ms';
+        return { ...node, fullPath: taskLaneFullPath(node) };
       });
-      const relations = component.edges.map((edge) =>
-        numbers.get(edge.source) + ' → ' + numbers.get(edge.target) +
-        (edge.demo ? '（演示关系）' : edge.inferred ? '（推断关系）' : '（原始调用关系）'));
       const ref = (window.WZH_CHIP_HASH || '# ') + 'profile_dir';
-      const gap = window.WZH_CHIP_GAP || '   ';
-      return ref + gap + '请分析以下调用链的上下游关系和性能瓶颈：\n' +
-        nodes.join('\n') + (relations.length ? '\n关系：' + relations.join('，') : '');
+      return ref + (window.WZH_CHIP_GAP || '   ') + prompt;
     }
     if (selectedPreviewBar?.bar.isConnected) {
       const { bar, body, task: previewTask } = selectedPreviewBar;
@@ -2151,12 +2023,8 @@
     const system = document.getElementById('msiSystemView');
     const placeholder = document.getElementById('msiFootPlaceholder');
     if (!panel) return;
-    panel.querySelectorAll('.msi-foot-tab').forEach((tab) => {
-      const active = tab.dataset.footTab === tabName;
-      tab.classList.toggle('is-active', active);
-      tab.setAttribute('aria-selected', active ? 'true' : 'false');
-    });
     const collapsed = panel.classList.contains('is-collapsed');
+    window.MsiTimelineFoot.syncHeader(panel, collapsed, tabName);
     panel.classList.toggle('is-list-active', tabName === 'list');
     panel.classList.toggle('is-system-active', tabName === 'system' && !!system);
     const showChain = !collapsed && tabName === 'chain' &&
@@ -2182,30 +2050,11 @@
     syncFootDetailColumn();
   }
 
-  // 左栏(选中详情)单独折叠:只改左右两栏的宽度比,右栏页签内容不受影响。
-  // 栏宽一变调用链一行能放几个也跟着变,所以收完要重画一次。
-  function setDetailColumnCollapsed(collapsed) {
-    const panel = document.getElementById('msiSelectionPanel');
-    const fold = document.getElementById('msiDetailFold');
-    if (!panel || !fold) return;
-    panel.classList.toggle('is-detail-collapsed', collapsed);
-    fold.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-    fold.setAttribute('aria-label', collapsed ? '展开选中详情' : '折叠选中详情');
-    fold.title = collapsed ? '展开选中详情' : '折叠选中详情';
-    if (selectedTraceTaskId || selectedPreviewBar) requestAnimationFrame(() => renderSelectionDetail());
-  }
-
   function setSelectionPanelCollapsed(collapsed) {
     const panel = document.getElementById('msiSelectionPanel');
-    const toggle = document.getElementById('msiDetailClose');
-    if (!panel || !toggle) return;
-    panel.classList.toggle('is-collapsed', collapsed);
-    panel.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-    toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-    toggle.setAttribute('aria-label', collapsed ? '展开详情栏' : '收起详情栏');
-    toggle.title = collapsed ? '展开详情栏' : '收起详情栏';
+    if (!panel) return;
+    window.MsiTimelineFoot.syncHeader(panel, collapsed);
     if (collapsed) {
-      panel.querySelectorAll('.msi-foot-tab').forEach((tab) => tab.setAttribute('aria-selected', 'false'));
       const chain = document.getElementById('msiCallChain');
       if (chain) chain.hidden = true;
       const list = document.getElementById('msiSelectedList');
@@ -2269,7 +2118,11 @@
       outgoing.set(edge.source, (outgoing.get(edge.source) || 0) + 1);
     });
     if ([...incoming.values(), ...outgoing.values()].some((count) => count > 1)) {
-      renderChainGraph(chain, component, task.id);
+      window.MsiTimelineFoot.renderChainGraph(chain, component, task.id, id => {
+        const node = REAL_TRACE_TASK_BY_ID[id];
+        return { name: node.name, dur: node.dur, color: traceTaskColor(node),
+          label: taskLaneLabel(node), fullPath: taskLaneFullPath(node) };
+      });
       return;
     }
     const nodeHtml = (id, arrowRight) => {
@@ -2318,6 +2171,13 @@
   function initSelectionPanel() {
     const panel = document.getElementById('msiSelectionPanel');
     if (!panel) return;
+    window.MsiTimelineFoot.bindHeader(panel, {
+      setCollapsed: setSelectionPanelCollapsed,
+      activateTab: activateFootTab,
+      onFold() {
+        if (selectedTraceTaskId || selectedPreviewBar) requestAnimationFrame(renderSelectionDetail);
+      },
+    });
     document.getElementById('msiSystemView')?.addEventListener('click', (event) => {
       const row = event.target.closest('.msi-system-detail-table tbody tr');
       const taskId = row?.querySelector('[data-system-task]')?.dataset.systemTask;
@@ -2395,31 +2255,9 @@
       if (event.target.closest('#msiListInsert')) {
         const items = [...panel.querySelectorAll('#msiSelectedList [data-list-name]')]
           .map((item) => ({ name: item.dataset.listName, title: item.dataset.listTip }));
-        if (items.length) {
-          const ref = window.WZH_CHIP_HASH || '# ';
-          const gap = window.WZH_CHIP_GAP || '   ';
-          const chipNames = window.WZH_CHAT_CHIP_NAMES ||= new Set();
-          items.forEach((item) => chipNames.add(item.name));
-          const chips = [];
-          const text = items.map((item) => {
-            const token = ref + item.name;
-            const start = chips.length ? chips[chips.length - 1].end + gap.length : 0;
-            chips.push({ start, end: start + token.length, token, title: item.title });
-            return token;
-          }).join(gap);
-          sendToChat(text, chips);
-        }
+        insertOperatorList(items);
         return;
       }
-      const close = event.target.closest('#msiDetailClose');
-      if (close) {
-        setSelectionPanelCollapsed(!panel.classList.contains('is-collapsed'));
-        return;
-      }
-      const fold = event.target.closest('#msiDetailFold');
-      if (fold) { setDetailColumnCollapsed(!panel.classList.contains('is-detail-collapsed')); return; }
-      const title = event.target.closest('#msiDetailTitle');
-      if (title) { setSelectionPanelCollapsed(false); return; }
       const node = event.target.closest('[data-locate-task]');
       if (node) { locateTraceTask(node.dataset.locateTask); return; }
       const preview = event.target.closest('[data-locate-preview]');
@@ -2431,15 +2269,6 @@
           centerBarInView(selectedPreviewBar.body, bar, true);
         }
         return;
-      }
-      const tab = event.target.closest('.msi-foot-tab');
-      if (tab) {
-        setSelectionPanelCollapsed(false);
-        activateFootTab(tab.dataset.footTab);
-        return;
-      }
-      if (panel.classList.contains('is-collapsed') && event.target.closest('.msi-foot-head')) {
-        setSelectionPanelCollapsed(false);
       }
     });
     // 每次进页面都从收起态开始(不记忆上次状态):标记里已写 is-collapsed,这里再走一遍
@@ -2534,7 +2363,7 @@
     // 控制点会反过来往左伸,线从右边缘出来就立刻折回穿过条身,看着像从条底下钻出来。
     // 现在目标靠后时曲线先向右再 S 形折回,出口始终干净地朝右。
     const DOT_R = 2.4;
-    const selectedPathEdges = selectedChainPathEdges(edges, selectedId);
+    const selectedPathEdges = window.MsiTimelineFoot.selectedChainPathEdges(edges, selectedId);
     mount.innerHTML = edges.map((edge) => {
       const a = point(edge.source, true), b = point(edge.target, false);
       if (!a || !b) return '';
@@ -2570,7 +2399,6 @@
     if (!wasSelected) {
       selectedTraceTaskId = taskId;
       revealTraceComponent(taskId);
-      centerTraceTaskInView(taskId, false);
     }
     updateTimelineResetButton();
   }
@@ -2587,7 +2415,6 @@
     selectedPreviewBar = { bar, body, task };
     renderSelectionDetail();
     drawPreviewTaskLinks();
-    if (!keepSelected) centerBarInView(body, bar, false);
     updateTimelineResetButton();
   }
 
@@ -2625,12 +2452,29 @@
     });
   }
 
+  // 直接点选保持原位。折叠或展开上方泳道会重建任务条，用新旧条的纵坐标差补偿滚动。
+  // 从详情或查找结果主动定位时仍由 centerBarInView 居中。
+  function selectedBarPosition() {
+    const body = selectedPreviewBar?.body ?? (selectedTraceTaskId && traceSwimBody());
+    if (!body) return;
+    const bar = () => selectedPreviewBar?.bar ??
+      body.querySelector('.msi-bar[data-task-id="' + CSS.escape(selectedTraceTaskId) + '"]');
+    const rect = bar()?.getBoundingClientRect();
+    const viewport = body.getBoundingClientRect();
+    if (!rect?.height || rect.bottom <= viewport.top || rect.top >= viewport.bottom) return;
+    return () => {
+      const next = bar();
+      if (next?.isConnected && body.contains(next)) body.scrollTop += next.getBoundingClientRect().top - rect.top;
+    };
+  }
+
   function renderSwimlanes(preserveBoxSelection = false) {
     if (!preserveBoxSelection) clearBoxSelection();
     const stack = document.getElementById('msiTimelineSwims');
     const upper = document.getElementById('msiSwim');
     const lower = document.getElementById('msiSwimCompare');
     if (!stack || !upper || !lower) return;
+    const restorePosition = selectedBarPosition();
     const pinnedCard = ensurePinnedCard(stack, upper);
     const pinnedBody = pinnedCard.querySelector('.msi-pinned-body');
     stack.classList.toggle('is-compare', compareMode);
@@ -2694,6 +2538,7 @@
       selectedPreviewBar = replacement ? { body, task, bar: replacement } : null;
       renderSelectionDetail();
     }
+    restorePosition?.();
     if (selectedTraceTaskId) requestAnimationFrame(drawTraceTaskLinks);
     else if (selectedPreviewBar) requestAnimationFrame(drawPreviewTaskLinks);
     updateTimelineResetButton();
@@ -2782,6 +2627,22 @@
     const top = y + r.height > window.innerHeight - 8 ? Math.max(8, window.innerHeight - r.height - 8) : y;
     menuEl.style.left = left + 'px';
     menuEl.style.top = top + 'px';
+  }
+
+  function insertOperatorList(items, scenario) {
+    if (!items.length) return;
+    const ref = window.WZH_CHIP_HASH || '# ';
+    const gap = window.WZH_CHIP_GAP || '   ';
+    const chipNames = window.WZH_CHAT_CHIP_NAMES ||= new Set();
+    const chips = [];
+    const text = items.map(({ name, title }) => {
+      chipNames.add(name);
+      const token = ref + name;
+      const start = chips.length ? chips.at(-1).end + gap.length : 0;
+      chips.push({ start, end: start + token.length, token, title, scenario });
+      return token;
+    }).join(gap);
+    sendToChat(text, chips);
   }
 
   // 把当前色块的信息塞进右侧对话框的输入框。面板收着就先把它打开。
@@ -3584,8 +3445,21 @@
         frame.src = timelineKitUrl.href;
       };
       window.addEventListener('message', (event) => {
-        if (event.source !== frame.contentWindow || event.origin !== timelineKitUrl.origin ||
-            event.data?.type !== 'msi-timeline-kit-ready') return;
+        if (event.source !== frame.contentWindow || event.origin !== timelineKitUrl.origin) return;
+        if (event.data?.type === 'msi-timeline-kit-insert') {
+          if (frame.hidden || panel.hidden || compareMode || selected.task.name !== 'level2') return;
+          const { prompt, items } = event.data;
+          const scenario = 'level2-selection';
+          if (typeof prompt === 'string' && prompt) {
+            const token = (window.WZH_CHIP_HASH || '# ') + selected.task.name;
+            sendToChat(token + (window.WZH_CHIP_GAP || '   ') + prompt,
+              [{ start: 0, end: token.length, token, scenario }]);
+          } else if (Array.isArray(items) && items.every(item => typeof item?.name === 'string' && item.name)) {
+            insertOperatorList(items, scenario);
+          }
+          return;
+        }
+        if (event.data?.type !== 'msi-timeline-kit-ready') return;
         clearTimeout(timeout);
         timelineKitLoadFailed = false;
         syncTimelineKit();

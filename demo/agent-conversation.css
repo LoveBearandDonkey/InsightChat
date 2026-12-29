@@ -76,19 +76,26 @@
 .agent-client.is-sidebar-collapsed .agent-topics{
   --drawer-pink:.06;
   --drawer-purple:.025;
-  position:absolute;z-index:30;inset:0 auto 0 0;
+  position:absolute;z-index:30;inset:calc(-1 * var(--agent-titlebar-height)) auto 0 0;
   box-sizing:border-box;width:min(300px,90%);
+  /* Paint behind the logo while keeping the scrollable area below the title bar. */
+  border-top:var(--agent-titlebar-height) solid transparent;
   border-right:1px solid var(--divider-weak);border-radius:0 16px 16px 0;
   background:
     radial-gradient(ellipse at 0% 12%,rgb(var(--ide-glow-bottom) / var(--drawer-pink)),transparent 78%),
     radial-gradient(ellipse at 12% 88%,rgb(var(--ide-glow-left) / var(--drawer-purple)),transparent 75%),
     linear-gradient(180deg,var(--ide-bg-start) 0%,var(--ide-bg-mid) 42%,var(--ide-bg-end) 100%);
-  box-shadow:8px 4px 24px color-mix(in srgb,var(--foreground) 12%,transparent);
+  background-origin:border-box;
+  box-shadow:8px 4px 12px color-mix(in srgb,var(--foreground) 6%,transparent);
   opacity:0;visibility:hidden;pointer-events:none;transform:translateX(-8px);
   transition:opacity var(--duration-fast,120ms) ease,transform var(--duration-fast,120ms) ease,visibility var(--duration-fast,120ms) ease;
 }
 .agent-client[data-theme='light'].is-sidebar-collapsed .agent-topics{--drawer-pink:.08;--drawer-purple:.03}
-.agent-client.is-sidebar-drawer-open .agent-topics{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+.agent-client.is-sidebar-drawer-open .agent-topics{
+  opacity:1;visibility:visible;pointer-events:auto;transform:none;
+  /* ArrowDown moves focus into the drawer as soon as it opens. */
+  transition-property:opacity,transform;
+}
 .agent-client.is-sidebar-collapsed .agent-gui{padding-left:8px}
 @media(prefers-reduced-motion:reduce){.agent-client.is-sidebar-collapsed .agent-topics{transition:none}}
 @container agent-window (max-width:760px){
@@ -114,6 +121,11 @@
 .agent-client #chatMessages .thinking-complete .codicon{font-size:12px}
 .agent-client #chatMessages .wzh-chat-answer-actions{opacity:1}
 .agent-client #chatMessages .wzh-chat-answer :is(a,.source-link){color:var(--brand-blue)}
+.agent-client #chatMessages .chat-table-scroll :is(th,td){border-color:var(--divider-weak)}
+.agent-client #chatMessages .chat-table-scroll thead{
+  background:color-mix(in srgb,var(--accent) 8%,transparent);
+  color:var(--foreground-secondary);
+}
 .agent-client #chatMessages .constraint-tool-call>summary{color:var(--foreground-secondary)}
 .agent-client #chatMessages .wzh-chat-guide-card:focus-visible{outline:2px solid var(--brand-blue);outline-offset:2px}
 .agent-client .wzh-chat-welcome-text{font-size:20px}

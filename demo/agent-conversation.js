@@ -61,7 +61,7 @@
   function welcome(suggestions){
     const guidance={
       start:{art:1,tag:'配置校验',description:'联合检查训练脚本和模型配置'},
-      'fsdp-optimize':{art:2,tag:'FSDP Turbo',description:'比较显存开销与重计算策略'},
+      'fsdp-optimize':{art:2,tag:'显存试算',description:'估算单卡峰值，比较重计算和 Swap'},
       'inference-start':{art:3,tag:'msModeling',description:'对比候选部署方案的推理表现'},
       'constraint-capacity':{art:1,tag:'容量预估',description:'查看各流水线阶段的显存余量'},
     };

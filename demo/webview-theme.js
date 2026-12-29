@@ -11,6 +11,7 @@
     mindspeed: {key:'theme', toggle:'#themeToggle', event:'cro:theme'},
     constraint: {key:'theme', event:'constraint-lens-theme'},
     fsdp: {key:'msTheme', choices:'input[name="strategy-theme"]', nativeThemes:true},
+    msprof: {key:'msTheme', nativeThemes:true},
     inference: {key:'msTheme', choices:'.modeling-theme-picker input', event:'modeling:theme-change'},
   };
   const defaults = new WeakMap();
@@ -83,7 +84,7 @@
     const kind = registered.get(frame);
     if (!kind || !frame.isConnected) return;
     const ideTheme = document.documentElement.dataset.theme === 'dark' ? 'chase' : 'calc';
-    const themeId = clientTheme ?? (kind === 'fsdp' ? ideTheme : null);
+    const themeId = clientTheme ?? (adapters[kind].nativeThemes ? ideTheme : null);
     try {
       const doc = frame.contentDocument;
       if (doc && doc.URL !== 'about:blank' && doc.readyState !== 'loading') {
@@ -93,7 +94,8 @@
     } catch (_) {
       // An opaque or cross-origin iframe uses the installed receiver.
     }
-    if (frame.getAttribute('src')?.startsWith('data:')) {
+    // Local files can have separate opaque origins even in the same demo folder.
+    if (frame.getAttribute('src')?.startsWith('data:') || (kind==='msprof' && location.protocol==='file:')) {
       frame.contentWindow?.postMessage({type:updateMessage, themeId}, '*');
     } else if (kind === 'mindspeed') {
       const src = new URL(frame.src, document.baseURI);

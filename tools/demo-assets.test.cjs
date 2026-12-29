@@ -8,6 +8,7 @@ const {hash,upstream}=require('./demo-assets-common.cjs');
 const {verifyPackage}=require('./sync-mindspeed-pages.cjs');
 const {files:modelingFiles}=require('./sync-msmodeling.cjs');
 const {strategyFile}=require('./sync-fsdp-strategy-map.cjs');
+const msprof=require('./sync-msprof.cjs');
 const {desktopAssets}=require('./package-demo.cjs');
 const {fingerprint,WORKBENCH_INPUTS}=require(path.join(upstream,'tools/demo-source-fingerprint.cjs'));
 function fixture(t){
@@ -23,7 +24,7 @@ function fixture(t){
     else put(path.join(source,input,'source.js'),'source\n');
   }
   fs.copyFileSync(path.join(upstream,'tools/demo-source-fingerprint.cjs'),path.join(source,'tools/demo-source-fingerprint.cjs'));
-  for(const file of ['demo-assets-common.cjs','demo-assets.cjs','sync-constraint-lens.cjs','sync-mindspeed-pages.cjs','sync-msmodeling.cjs','sync-fsdp-strategy-map.cjs','package-demo.cjs']){
+  for(const file of ['demo-assets-common.cjs','demo-assets.cjs','sync-constraint-lens.cjs','sync-mindspeed-pages.cjs','sync-msmodeling.cjs','sync-fsdp-strategy-map.cjs','sync-msprof.cjs','package-demo.cjs']){
     put(path.join(project,'tools',file),fs.readFileSync(path.join(__dirname,file)));
   }
   put(path.join(project,'demo/fsdp-webview-source.js'),fs.readFileSync(path.join(__dirname,'../demo/fsdp-webview-source.js')));
@@ -32,8 +33,8 @@ function fixture(t){
     fs.mkdirSync(path.dirname(to),{recursive:true});
     fs.cpSync(from,to,{recursive:true});
   }
-  for(const file of ['index.html','diagnosis.html','sample/capture.json','sample/replay.json','src/main.js','src/render.js','src/diagnosis.js',
-    'src/diagnosis.css','src/replay.js','src/msds/tokens.css','src/msds/calculate.css','src/msds/chase.css','src/msds/buttons.css']){
+  for(const file of ['index.html','diagnosis.html','sample/capture.json','sample/replay.json','sample/details.json','src/main.js','src/render.js','src/diagnosis.js',
+    'src/diagnosis.css','src/replay.js','src/flow-lanes.js','src/msds/tokens.css','src/msds/calculate.css','src/msds/chase.css','src/msds/buttons.css']){
     put(path.join(project,'timeline-kit',file),fs.readFileSync(path.join(__dirname,'../timeline-kit',file)));
   }
   put(path.join(project,'timeline-kit/original/asset-manifest.json'),' {"files":{"main":"./static/main.js"}}');
@@ -56,7 +57,23 @@ function fixture(t){
   const modeling=path.join(root,'AI-Development-Toolchain');
   const modelingPage=path.join(modeling,'msModeling/部署方案评估.html');
   const strategyPage=path.join(modeling,strategyFile);
-  for(const file of modelingFiles)put(path.join(modeling,file),'fixture\n');
+  for(const file of [...modelingFiles,...msprof.files])put(path.join(modeling,file),'fixture\n');
+  put(path.join(modeling,msprof.lab),`<html><head></head><body><div class="body-grid"><div class="controls">
+    <header id="controls-header"><div>采集配置</div><button id="reset"></button></header>
+    <button data-config-view="scene">场景化配置</button><button data-config-view="manual">手动配置</button>
+    <button id="config-tab-ai" data-config-view="ai">AI帮配</button>
+    <div id="config-view-ai"><section>AI 帮配</section></div>
+    <details class="scene"></details></div>
+    <section class="command-panel">可选采集方案</section><aside class="preview">成本与产物大小预估</aside></div>
+    <script>
+const aiExamples={framework:{},lightweight:{},evidence:{}};
+const aiDemo={};
+function applyAiExample(key){
+ const example=aiExamples[key];workflow.mode='capture';codeMethod=example.method;
+ aiDemo.applied={key};update();
+}
+let configView='scene';
+    </script></body></html>`);
   const page='<html><head></head><body><header class="flow-header"></header><button id="download-plan">Export</button><script>function plan(){}</script><script src="prototype-flow.js"></script></body></html>';
   put(modelingPage,page);
   put(path.join(modeling,'msModeling/硬件画像.html'),page);
@@ -121,7 +138,7 @@ test('publish gate accepts fresh snapshots and refuses both kinds of stale input
   assert.deepEqual(fs.readFileSync(path.join(f.project,'dist/demo-pages',notepadIcon)),
     fs.readFileSync(path.join(f.project,notepadIcon)));
   const timeline=path.join(f.project,'dist/demo-pages/timeline-kit');
-  for(const file of ['index.html','diagnosis.html','sample/capture.json','sample/replay.json','src/replay.js',
+  for(const file of ['index.html','diagnosis.html','sample/capture.json','sample/replay.json','sample/details.json','src/replay.js','src/flow-lanes.js',
     'original/index.html','original/static/main.js','original/LICENSE'])assert.ok(fs.existsSync(path.join(timeline,file)));
   for(const file of ['timeline.local.json','vendor','server.js'])assert.ok(!fs.existsSync(path.join(timeline,file)));
   const output=path.join(f.project,'dist/demo-pages/index.html');
@@ -163,8 +180,33 @@ test('FSDP source changes invalidate the package and sync refreshes the adapted 
   assert.match(generated,/Changed FSDP strategy map/);
   assert.match(generated,/insightchat:fsdp-plan/);
   assert.match(generated,/\.live-capacity-apply:not\(\[data-optimize-first\]\)/);
-  assert.match(generated,/await initialAssessment;[\s\S]*lab\.selectInitialRecommendation\(\)/);
+  // The first turn opens the configuration canvas. The second runs the assessment in that frame.
+  assert.match(generated,/location\.hash !== '#memory-modeling'/);
+  assert.match(generated,/await initialAssessment;[\s\S]*'insightchat:fsdp-assess'[\s\S]*await launchAssessment\(\);[\s\S]*report\('insightchat:fsdp-assessed'\)/);
+  assert.doesNotMatch(generated,/lab\.selectInitialRecommendation\(\)/);
   assert.equal(f.run('package-demo.cjs').status,0);
+});
+test('msProf verifies the embedded lab, calculation sources and view images before packaging',t=>{
+  const f=fixture(t);
+  const source=f.env.AI_DEVELOPMENT_TOOLCHAIN_ROOT;
+  const folder=path.join(f.project,'demo/vendor/msprof');
+  const html=fs.readFileSync(path.join(folder,path.basename(msprof.lab)),'utf8');
+  assert.match(html,/>采集配置</);
+  assert.deepEqual([...html.matchAll(/data-config-view="([^"]+)"/g)].map(match=>match[1]),['scene','manual']);
+  assert.doesNotMatch(html,/config-view-ai|AI帮配|aiDemo/);
+  assert.match(html,/function applyCaptureScenario\(key\)[\s\S]*codeMethod=example.method;[\s\S]*update\(\)/);
+  assert.match(html,/msprof-webview\.css/);
+  assert.match(html,/msprof-webview\.js/);
+  fs.appendFileSync(path.join(source,'msProf/capture-volume.js'),'// changed estimate\n');
+  const stale=f.run('package-demo.cjs');
+  assert.notEqual(stale.status,0);
+  assert.match(stale.stderr,/msProf.*capture-volume\.js/);
+  assert.equal(f.run('demo-assets.cjs').status,0);
+  assert.equal(f.run('demo-assets.cjs','--check').status,0);
+  fs.unlinkSync(path.join(folder,'pic/通信.png'));
+  assert.notEqual(f.run('demo-assets.cjs','--check').status,0);
+  fs.writeFileSync(path.join(source,msprof.lab),'<html></html>');
+  assert.match(f.run('demo-assets.cjs').stderr,/msProf 嵌入接口/);
 });
 test('constraint snapshot remains valid across Windows and Linux source checkouts',t=>{
   const f=fixture(t),file=path.join(f.source,'apps/web/prototypes/constraint-lens.html');

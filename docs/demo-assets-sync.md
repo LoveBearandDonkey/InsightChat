@@ -7,6 +7,7 @@ Demo 从各上游仓库生成嵌入快照。
 | `apps/web/prototypes/constraint-lens.html` | `demo/vendor/constraint-lens/index.html`，以及自动生成的五轮映射 |
 | 基线 `config-relation-plane-mindspeed-config-mcp.html`、MCP UI 适配器、计算核心、契约与构建文件 | `demo/vendor/mindspeed/index.html`，使用浏览器本地计算版完整包 |
 | `AI-Development-Toolchain/FSDP Turbo/01-策略地图.html` | `demo/vendor/fsdp-strategy-map/index.html`，通过适配器隐藏页头并将所选方案回填聊天 |
+| `AI-Development-Toolchain/msProf/性能采集实验台.html` 和采集计算、脚本生成、视图图片等依赖 | `demo/vendor/msprof/`，复用 msModeling 快照中的同版主题。由 `msprof-webview.js` 和 `msprof-webview.css` 实现与 FSDP 策略地图一致的侧栏折叠 |
 | `AI-Development-Toolchain/msModeling` 的部署方案评估、硬件画像和页面依赖 | `demo/vendor/msmodeling/`，嵌入时隐藏上游页头，由宿主接收选中的实验计划 |
 
 工作台不能直接复制基线 HTML：真正嵌入的是经过适配、打包的自包含页面。源指纹覆盖基线目录、UI 适配器、config-core、contracts、构建配置和依赖锁文件。修改其中任意文件后，旧的工作台包即使自身 SHA-256 正确，也会被判为过期。

@@ -3,6 +3,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const os = require("node:os");
 const { DatabaseSync } = require("node:sqlite");
+const { readTrainingFlows } = require("./training-flows.cjs");
 const endpoint = new URL(process.argv[2] ?? "http://127.0.0.1:8623/");
 assert.equal(endpoint.protocol, "http:");
 assert.equal(endpoint.hostname, "127.0.0.1");
@@ -128,6 +129,7 @@ async function readSliceIndex(rankId, dbPath) {
   const remaining = await pool(
     Array.from({ length: Math.max(0, pages - 1) }, (_, i) => i + 2),
     (current) => query("search/all/slices", { ...params, current }),
+    1, // Concurrent full-text pages can disconnect the 26.0.0 Profiler service.
   );
   const rows = [first, ...remaining].flatMap(
     (page) => page.searchAllSlicesDetails,
@@ -256,6 +258,7 @@ function expandTrack(slices, indexed, overlap) {
   const threadCount = {};
   const counterCount = {};
   const cards = [];
+  const details = {};
   for (const event of events.filter((e) => e.event === "parse/success")) {
     const b = event.body;
     const cardId = b.unit.metadata.cardId;
@@ -265,6 +268,13 @@ function expandTrack(slices, indexed, overlap) {
       timePerPx = 1;
     const index = await readSliceIndex(cardId, b.dbPath);
     const overlaps = readOverlapTracks(b.dbPath, globalStart);
+    details["sample/rank-" + cardSpec.cardName] = {
+      ...readTrainingFlows(b.dbPath),
+      overall: await query("systemView/overall", {
+        rankId: cardId, dbPath: b.dbPath, pageSize: 10, current: 1,
+        startTime: 0, endTime: 0, customClassificationRules: [],
+      }),
+    };
     const exportedKeys = new Set();
     const jobs = buildRows(event);
     const errors = [];
@@ -420,6 +430,7 @@ function expandTrack(slices, indexed, overlap) {
   );
   for (const [name, data] of [
     ["replay.json", fixture],
+    ["details.json", details],
     ["capture.json", capture],
   ]) {
     const string = JSON.stringify(data, scrub);

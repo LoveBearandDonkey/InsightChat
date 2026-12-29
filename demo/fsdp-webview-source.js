@@ -16,11 +16,11 @@
   }
   // The embedded page's base URL points to GitHub Pages. History stays in the frame.
   replaceOnce("history.pushState(null,'',hash);", "history.pushState(null,'',new URL(hash,location.href));");
-  // Chat replies also run the initial assessment in a hidden frame.
+  // The first turn opens the editor. Direct simulation links and hidden evaluators still run immediately.
   replaceOnce("if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){",
     "if(recordHistory&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){");
   replaceOnce("if(location.hash==='#strategy-simulation')launchAssessment(false);\nconst strategyToolbar",
-    "const initialAssessment = window.parent !== window || location.hash === '#strategy-simulation' ? launchAssessment(false) : null;\nconst strategyToolbar");
+    "const initialAssessment = location.hash === '#strategy-simulation' || (window.parent !== window && location.hash !== '#memory-modeling') ? launchAssessment(false) : null;\nconst strategyToolbar");
 
   const clickHandler = ' if(t.dataset.step!==void 0){this.goToStep(Number(t.dataset.step));return;}';
   replaceOnce(clickHandler, ` if(t.matches('.live-capacity-apply:not([data-optimize-first])')&&!this.busy){
@@ -49,13 +49,8 @@
    }
   ${clickHandler}`);
 
-  replaceOnce(' get canCompare(){', ` selectInitialRecommendation(){
-  const [first]=fineVisibleRecommendations(fineRecommendations()).visible;
-  if (!first || finePreviewRecommendation()) return;
-  fineSelectRecommendation(first);
-  this.draw();
- }
- recommendationSummary(){
+  replaceOnce(' get canCompare(){', ` recommendationSummary(){
+  if(fineWorkspaceMode!=='evaluate'||!V)return null;
   const model=fineRecommendations();
   if(!model.base||!model.rows)return null;
   const describe=candidate=>({id:candidate.id,name:candidate.name,peakGiB:finePeak(candidate.memory)/P,
@@ -74,9 +69,17 @@
     if (!lab || window.parent === window) return;
     document.querySelector('.strategy-toolbar-band')?.remove();
     document.documentElement.style.setProperty('--strategy-toolbar-height', '0px');
+    const target = location.origin === 'null' ? '*' : location.origin;
+    const report = type => window.parent.postMessage({type,summary:lab.recommendationSummary()},target);
     await initialAssessment;
-    if (lab.shadowRoot?.querySelector('[data-recommend-preview]')) lab.selectInitialRecommendation();
-    window.parent.postMessage({type:'insightchat:fsdp-ready',summary:lab.recommendationSummary()}, location.origin==='null'?'*':location.origin);
+    window.addEventListener('message', async event => {
+      if (event.source !== window.parent || event.data?.type !== 'insightchat:fsdp-assess') return;
+      if (target !== '*' && event.origin !== target) return;
+      // Keep edits in the visible form and let the presenter choose a recommendation.
+      await launchAssessment();
+      report('insightchat:fsdp-assessed');
+    });
+    report('insightchat:fsdp-ready');
   })();
   </script>
   <script src="${scrollbarUrl}"></script>

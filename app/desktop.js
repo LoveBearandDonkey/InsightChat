@@ -5,34 +5,29 @@
   const titlebar = frame?.querySelector('.pto-ide-frame__topbar');
   if (!desktop || !frame || !titlebar) return;
 
-  const TASKBAR_HEIGHT = 42;
-  const HORIZONTAL_MARGIN = 80;
-  const VERTICAL_MARGIN = 40;
   const MIN_WIDTH = 900;
   const MIN_HEIGHT = 520;
   const clamp = (value, low, high) => Math.min(Math.max(value, low), Math.max(low, high));
-  const bounds = () => ({ width: window.innerWidth, height: Math.max(0, window.innerHeight - TASKBAR_HEIGHT) });
-
-  function defaultGeometry() {
-    const { width, height } = bounds();
-    return {
-      x: HORIZONTAL_MARGIN,
-      y: VERTICAL_MARGIN,
-      w: Math.max(0, width - HORIZONTAL_MARGIN * 2),
-      h: Math.max(0, height - VERTICAL_MARGIN * 2),
-    };
-  }
+  // Timeline and compare have no launcher and retain their centered standalone layout.
+  const { bounds, defaultRect: defaultGeometry } = window.MS_DEMO_WINDOW_LAYOUT ?? {
+    bounds: () => ({ width: window.innerWidth, height: Math.max(0, window.innerHeight - 42) }),
+    defaultRect: ({ width, height }) => {
+      const x = 80, y = 40;
+      return { x, y, w: Math.max(0, width - 2 * x), h: Math.max(0, height - 2 * y) };
+    },
+  };
 
   // Window geometry lives only for this page load. Refresh always starts at the default inset.
-  const state = { ...defaultGeometry(), maximized: false, customized: false };
+  let shown = defaultGeometry(bounds());
+  const state = { ...shown, maximized: false, customized: false };
   let hidden = false;
-  let shown = defaultGeometry();
 
-  function fit(geometry) {
-    const { width, height } = bounds();
+  function fit(geometry, viewport) {
+    const { width, height } = viewport;
     // Keep the top-left anchor when DevTools reduces the viewport; shrink before shifting.
-    const minWidth = Math.min(MIN_WIDTH, Math.max(0, width - HORIZONTAL_MARGIN * 2));
-    const minHeight = Math.min(MIN_HEIGHT, Math.max(0, height - VERTICAL_MARGIN * 2));
+    const available = defaultGeometry(viewport);
+    const minWidth = Math.min(MIN_WIDTH, available.w);
+    const minHeight = Math.min(MIN_HEIGHT, available.h);
     const x = clamp(Math.round(geometry.x), 0, width - minWidth);
     const y = clamp(Math.round(geometry.y), 0, height - minHeight);
     return {
@@ -58,13 +53,15 @@
       taskbarStart.title = label;
       taskbarStart.setAttribute('aria-label', label);
     }
-    try { localStorage.setItem(WALLPAPER_KEY, wallpaper); } catch (_) { /* Optional preference. */ }
+    if (window === window.top) {
+      try { localStorage.setItem(WALLPAPER_KEY, wallpaper); } catch (_) { /* Optional preference. */ }
+    }
   }
 
-  let wallpaper = 'light';
+  let wallpaper = window === window.top ? 'light' : 'purple';
   try {
     const saved = localStorage.getItem(WALLPAPER_KEY);
-    if (WALLPAPERS.includes(saved)) wallpaper = saved;
+    if (window === window.top && WALLPAPERS.includes(saved)) wallpaper = saved;
   } catch (_) { /* Optional preference. */ }
   setWallpaper(wallpaper);
   taskbarStart?.addEventListener('click', () => {
@@ -73,7 +70,8 @@
   });
 
   function render() {
-    shown = fit(state.customized ? state : defaultGeometry());
+    const viewport = bounds();
+    shown = state.customized ? fit(state, viewport) : defaultGeometry(viewport);
     frame.style.left = shown.x + 'px';
     frame.style.top = shown.y + 'px';
     frame.style.width = shown.w + 'px';
@@ -172,10 +170,12 @@
   });
 
   function resized(start, edge, dx, dy) {
-    const { width, height } = bounds();
+    const viewport = bounds();
+    const { width, height } = viewport;
     const result = { ...start };
-    const minWidth = Math.min(MIN_WIDTH, Math.max(0, width - HORIZONTAL_MARGIN * 2));
-    const minHeight = Math.min(MIN_HEIGHT, Math.max(0, height - VERTICAL_MARGIN * 2));
+    const available = defaultGeometry(viewport);
+    const minWidth = Math.min(MIN_WIDTH, available.w);
+    const minHeight = Math.min(MIN_HEIGHT, available.h);
     if (edge.includes('w')) {
       result.x = clamp(start.x + dx, 0, start.x + start.w - minWidth);
       result.w = start.x + start.w - result.x;

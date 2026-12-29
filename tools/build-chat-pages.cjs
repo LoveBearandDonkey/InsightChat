@@ -28,6 +28,11 @@ function renderPage(view) {
   if (!toolbarStyles || !toolbarControls) throw new Error('Timeline Kit toolbar styles or controls are missing');
   html = html.replace('<!-- @include timeline-toolbar-styles -->', () => toolbarStyles);
   html = html.replace('<!-- @include timeline-toolbar-controls -->', () => toolbarControls);
+  html = html.replace(/^([ \t]*)<!-- @include (timeline-foot-(?:head|actions)) -->/gm, (_, indent, id) => {
+    const template = kit.match(new RegExp('<template id="' + id + '">([\\s\\S]*?)</template>'))?.[1];
+    if (!template) throw new Error('Missing timeline template ' + id);
+    return indent + template.trim().replace(/\n    /g, '\n' + indent);
+  });
   // 概览页已有两处专属外观；生成时保留它们，其余结构仍共用 shell 和视图片段。
   const overview = view === 'overview';
   html = html.replace(/^[ \t]*<!-- @overview-only -->\r?\n([\s\S]*?)^[ \t]*<!-- @end-overview-only -->\r?\n/gm,

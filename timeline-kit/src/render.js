@@ -1,6 +1,6 @@
 // The original Timeline iframe speaks this postMessage protocol in the desktop app.
 export function mountTimeline(container, {
-    dataSource, importResult, language, dark, onError = () => {}, onScroll = () => {}, onInteract = () => {}, replay,
+    dataSource, importResult, language, dark, onError = () => {}, onScroll = () => {}, onInteract = () => {}, replay, mountFooter,
 }) {
     const frame = document.createElement('iframe');
     frame.id = 'Timeline';
@@ -13,12 +13,17 @@ export function mountTimeline(container, {
     let stopPreservingBottomPanel;
     let stopCenteringLocation;
     let stopDecoratingPanels;
+    let footer;
     let zoomObserver;
     const interactionEvents = ['pointerdown', 'click', 'wheel', 'keydown'];
 
     function onFrameInput(event) {
         if (!event.isTrusted) return;
-        if (event.type !== 'wheel') releaseBottomPanelGuard();
+        stopCenteringLocation?.();
+        stopCenteringLocation = undefined;
+        // Keep the guard through mouseup and click, including the native
+        // selection effect which may run just after either event.
+        if (event.type === 'pointerdown' || event.type === 'keydown') releaseBottomPanelGuard();
         onInteract();
     }
 
@@ -27,7 +32,7 @@ export function mountTimeline(container, {
         stopPreservingBottomPanel = undefined;
     }
 
-    function preserveBottomPanel() {
+    function preserveBottomPanel({ onlyIfOpen = false } = {}) {
         if (stopPreservingBottomPanel) return;
         const drawer = frame.contentDocument?.querySelector('.bottomPanelContainer')?.closest('.dragContainer');
         const panel = drawer?.parentElement;
@@ -35,6 +40,7 @@ export function mountTimeline(container, {
 
         // Native location may toggle the details panel as it selects an event.
         const collapsed = drawer.getAttribute('aria-disabled') === 'true';
+        if (onlyIfOpen && collapsed) return;
         const previousMaxHeight = panel.style.maxHeight;
         if (collapsed) panel.style.maxHeight = `${panel.clientHeight}px`;
         const observer = new MutationObserver(() => {
@@ -112,6 +118,7 @@ export function mountTimeline(container, {
             observer.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
         });
         if (!input) return false;
+        if (footer) preserveBottomPanel({ onlyIfOpen: true });
         const setValue = Object.getOwnPropertyDescriptor(view.HTMLInputElement.prototype, 'value').set;
         setValue.call(input, name);
         input.dispatchEvent(new view.Event('input', { bubbles: true }));
@@ -171,6 +178,9 @@ export function mountTimeline(container, {
             body = { error: { code: -1, message: error.message } };
         }
         send('request', body, { id, dataSource: remote });
+        if (args.command === 'unit/threads') footer?.selectRange(args.params, body);
+        // A detail response also identifies unlinked events and search selections.
+        if (args.command === 'unit/flows' || args.command === 'unit/threadDetail') footer?.select(args.params, body);
     }
 
     function onMessage(event) {
@@ -201,7 +211,11 @@ export function mountTimeline(container, {
     const initialRanks = new Set();
     const ready = new Promise(resolve => frame.addEventListener('load', resolve, { once: true })).then(() => {
         const frameDocument = frame.contentDocument;
-        if (frameDocument) stopDecoratingPanels = decorateNativePanels(frameDocument, container);
+        if (frameDocument) {
+            stopDecoratingPanels = decorateNativePanels(frameDocument, container, mountFooter && (options => {
+                footer = mountFooter({ ...options, showLocation, preserveBottomPanel, replay });
+            }));
+        }
         frameDocument?.addEventListener('scroll', onFrameScroll, { capture: true, passive: true });
         for (const type of interactionEvents) {
             frameDocument?.addEventListener(type, onFrameInput, { capture: true, passive: true });
@@ -380,7 +394,7 @@ function toggleNativeDetails(split) {
     native?.dispatchEvent(new split.ownerDocument.defaultView.MouseEvent('click', { bubbles: true }));
 }
 
-function decorateNativePanels(doc, container) {
+function decorateNativePanels(doc, container, mountFooter) {
     const style = doc.createElement('style');
     style.textContent = `
         html:has(> body.theme_dark) { color-scheme: dark; }
@@ -468,18 +482,24 @@ function decorateNativePanels(doc, container) {
     let drawerObserver;
     let lifetime;
     const mounted = new MutationObserver(setup);
-    mounted.observe(doc.body, { childList: true, subtree: true });
+    mounted.observe(doc.body, { childList: true, subtree: true, attributeFilter: ['id'] });
     setup();
     function setup() {
         const details = doc.querySelector('.bottomC > .dragContainer > .bottomPanelContainer');
         const tabBar = details?.querySelector(':scope > .ant-tabs > .ant-tabs-nav');
         if (!tabBar) return;
+        // Ant assigns tab and pane IDs after its first render.
+        if (mountFooter && !details.querySelector('[id$="-panel-SliceDetail"]')) return;
         mounted.disconnect();
         lifetime = new AbortController();
         const { signal } = lifetime;
         const drawer = details.parentElement;
         const split = drawer.parentElement;
         split.parentElement.dataset.kitPanels = '';
+        if (mountFooter) {
+            mountFooter({ doc, drawer, details, tabBar, signal, toggle: () => toggleNativeDetails(split) });
+            return;
+        }
         details.id ||= 'kit-native-details';
         const button = doc.createElement('button');
         button.type = 'button';

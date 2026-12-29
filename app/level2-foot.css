@@ -1,0 +1,133 @@
+/* The native .bottomC still owns the drag handle and remembers its height. */
+[data-kit-panels] { padding-bottom: 16px; }
+[data-kit-panels] > .bottomC:has(> #msiSelectionPanel.is-collapsed) {
+  flex: 0 0 42px;
+  min-height: 42px;
+}
+[data-kit-panels] > .bottomC:has(> #msiSelectionPanel:not(.is-collapsed)) {
+  min-height: min(200px, 52dvh, var(--level2-footer-limit, 332px));
+  max-height: min(52dvh, 332px, var(--level2-footer-limit, 332px));
+}
+#unitWrapperScroller, #pinnedUnitWrapperScroller { overflow-anchor: none; }
+#msiSelectionPanel {
+  --msi-accent: var(--brand-blue);
+  --focus-ring: var(--brand-blue);
+  --state-hover: var(--card-neutral-press);
+  --radius-md: var(--button-radius);
+  margin: 0;
+  font: 400 13px/1.5 var(--font-sans);
+  container-type: inline-size;
+}
+#msiSelectionPanel .msi-foot-head button { padding: 0; white-space: nowrap; }
+#msiSelectionPanel .msi-foot-head button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+#msiSelectionPanel .msi-foot-head-left { flex: none; }
+#msiSelectionPanel .msi-foot-tabs { overflow-x: auto; scrollbar-width: none; }
+#msiSelectionPanel .msi-foot-tab { flex: none; }
+#msiSelectionPanel .msi-foot-title-vert { grid-area: 1 / 1; justify-self: center; margin-top: 4px; }
+#msiSelectionPanel.is-collapsed #msiFootBody,
+#msiFootBody > .ant-tabs > .ant-tabs-nav,
+#msiSelectionPanel [hidden] { display: none; }
+#msiFootBody {
+  height: calc(100% - 40px);
+  border: 0;
+  transition: none;
+}
+#msiFootBody > .ant-tabs > .ant-tabs-content-holder {
+  min-height: 0;
+  padding: 0;
+  background: var(--surface-1);
+}
+#msiFootBody .msi-foot-body {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  border-radius: 0;
+  background: var(--surface-1);
+}
+/* Keep both actions outside the scrolling native table and graph. */
+#msiFootBody .msi-foot-body:has(> :is(.msi-foot-right, [id$="-panel-SliceList"]):hover) > .msi-chain-analyze {
+  opacity: 1;
+  pointer-events: auto;
+}
+#msiFootBody .msi-foot-body > :is(.ant-tabs-tabpane, .msi-foot-right) {
+  grid-area: 1 / 2;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  border-left: 1px solid var(--divider-weak);
+  border-top: 1px solid var(--divider-weak);
+}
+#msiFootBody .msi-foot-body > [id$="-panel-SliceDetail"] {
+  grid-area: 1 / 1;
+  display: block;
+  padding: 4px 16px 16px;
+  border: 0;
+}
+/* Leave room for the metrics table between the native sidebar and detail pane.
+   Scroll inside this tab when the conversation takes up the rest of the window. */
+#msiFootBody [id$="-panel-SliceList"] > div { min-width: 600px; }
+#msiFootBody [id$="-panel-SystemView"] > div { min-width: 1024px; }
+#msiFootBody [id$="-panel-SystemView"] > div:has(.bottomC > [aria-disabled="false"]) {
+  min-width: 1424px;
+}
+#msiSelectionPanel.is-detail-collapsed #msiFootBody [id$="-panel-SliceDetail"] { display: none; }
+#msiFootBody .msi-range-details { display: none; }
+#msiSelectionPanel:not(.is-detail-collapsed) .msi-foot-body:has([id$="-panel-SliceList"] .ant-table-row) .msi-range-details:not(:empty) {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: var(--range-cols, max-content minmax(0, 1fr));
+  align-content: start;
+  padding: 4px var(--range-inset, 16px) 16px;
+  overflow: auto;
+}
+#msiFootBody:has(.msi-range-details:not(:empty)):has([id$="-panel-SliceList"] .ant-table-row) [id$="-panel-SliceDetail"] {
+  display: none;
+}
+#msiFootBody [id$="-panel-SliceDetail"] .sliceDetail {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 8px;
+  height: auto;
+  margin: 0 0 8px;
+  padding: 0;
+  font: 400 12px/1.5 var(--font-sans);
+}
+#msiFootBody .sliceDetail :is(.sliceDetailName, .sliceDetailMsg) {
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  color: var(--foreground);
+  font-weight: 400;
+  line-height: inherit;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+#msiFootBody .sliceDetail .sliceDetailName { color: var(--foreground-muted); text-wrap: balance; }
+#msiFootBody .sliceDetail .msi-basic-taskbar { padding: 4px 8px; line-height: 16px; }
+#msiFootBody [id$="-panel-SliceDetail"] .ant-card { background: var(--surface-1); }
+
+@container (max-width: 600px) {
+  #msiSelectionPanel .msi-foot-tabs { padding-inline: 8px; gap: 12px; }
+  #msiSelectionPanel .msi-foot-head-left { padding-inline: 8px; }
+  #msiSelectionPanel.is-collapsed .msi-foot-head-left { padding-right: 0; }
+  #msiSelectionPanel:not(.is-detail-collapsed) :is(.msi-foot-head, .msi-foot-body) {
+    grid-template-columns: minmax(128px, 32%) minmax(0, 1fr);
+  }
+  #msiFootBody .msi-foot-body > [id$="-panel-SliceDetail"] { padding-inline: 8px; }
+  #msiFootBody [id$="-panel-SliceDetail"] .sliceDetail { display: block; }
+  .msi-range-details { --range-cols: minmax(0, 1fr); --range-inset: 8px; }
+}
+@container (max-width: 428px) {
+  #msiSelectionPanel .msi-foot-head { display: flex; }
+  #msiSelectionPanel .msi-foot-head-left { padding-inline: 4px; }
+  #msiSelectionPanel .msi-foot-tabs { flex: 1; padding-inline: 4px; gap: 4px; }
+  #msiSelectionPanel .msi-foot-head button { font-size: var(--font-size-control-sm); }
+  #msiSelectionPanel :is(.msi-foot-fold, .msi-foot-close) { width: 24px; }
+}

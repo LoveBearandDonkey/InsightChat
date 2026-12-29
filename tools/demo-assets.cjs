@@ -7,6 +7,7 @@ const {root,upstream,sourceFingerprint,normalizedHash,hash}=require('./demo-asse
 const {verifyPackage,sync:syncWorkbench,files:workbenchFiles}=require('./sync-mindspeed-pages.cjs');
 const {syncModeling,modelingSignature}=require('./sync-msmodeling.cjs');
 const {syncStrategyMap,strategyMapSignature}=require('./sync-fsdp-strategy-map.cjs');
+const msprof=require('./sync-msprof.cjs');
 function run(command,args,cwd=root){
   return new Promise((resolve,reject)=>{
     const child=spawn(command,args,{cwd,stdio:'inherit',windowsHide:true});
@@ -59,6 +60,7 @@ async function syncNow(){
   await run(process.execPath,[path.join(__dirname,'sync-constraint-lens.cjs')]);
   syncModeling();
   syncStrategyMap();
+  msprof.sync();
   await verify();
   return {workbenchChanged};
 }
@@ -67,6 +69,7 @@ async function verify(){
   await run(process.execPath,[path.join(__dirname,'sync-constraint-lens.cjs'),'--check']);
   syncModeling(true);
   syncStrategyMap(true);
+  msprof.sync(true);
   console.log('Demo iframe dependencies match current upstream sources.');
 }
 function currentSignature(){
@@ -76,6 +79,7 @@ function currentSignature(){
     normalizedHash(fs.readFileSync(path.join(upstream,'apps/web/prototypes/constraint-lens.html'))),
     modelingSignature(),
     strategyMapSignature(),
+    msprof.signature(),
     ...files.map(name=>{try{return hash(fs.readFileSync(path.join(root,'demo/vendor',name)));}catch{return null;}})]));
 }
 function watch({interval=1500,onWorkbenchChanged=async()=>{},onError=error=>console.error('[demo-assets] '+error.message)}={}){

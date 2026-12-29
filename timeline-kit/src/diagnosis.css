@@ -142,37 +142,45 @@ body {
   min-height: 0;
 }
 .workbench-view { grid-area: 2 / 1; min-width: 0; min-height: 0; }
-.workbench-view[aria-hidden="true"],
-.workbench-toolbar-controls > [aria-hidden="true"] { visibility: hidden; pointer-events: none; }
+.workbench-view[aria-hidden="true"] { visibility: hidden; pointer-events: none; }
+.workbench-toolbar-controls > [aria-hidden="true"] { display: none; }
 #native-panel { display: grid; grid-template-rows: minmax(0, 1fr); }
 .workbench-toolbar {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-rows: minmax(36px, auto);
-  align-items: flex-start;
-  row-gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
   padding: 4px 16px 8px;
 }
-.workbench-toolbar > #view-switch { grid-area: 1 / 1; margin-inline-end: 16px; }
 .workbench-toolbar-controls { display: contents; }
-/* The inactive controls still contribute their wrapped height at narrow widths. */
-.workbench-toolbar-controls > * { min-width: 0; align-content: start; }
-.timeline-toolbar-row { grid-area: 1 / 2; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; }
-.timeline-toolbar-row .msi-toolbar { flex: 1 1 392px; flex-wrap: wrap; min-width: 0; padding: 0; }
-.timeline-toolbar-row .msi-tb-search { flex-basis: 120px; }
-.timeline-toolbar-actions { grid-area: 1 / 3; margin-inline-start: 16px; }
-.workbench[data-view="diagnosis"] .timeline-toolbar-actions { visibility: hidden; }
+/* Wrap the view switch independently. Search and diagnosis always share a row. */
+.workbench-toolbar-controls > * { flex: 1 1 520px; min-width: 0; }
+.timeline-toolbar-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.timeline-toolbar-row .msi-toolbar { display: contents; }
+.timeline-toolbar-row .msi-tb-search { min-width: 0; }
+.timeline-toolbar-actions { margin-inline-start: 8px; }
 .timeline-toolbar-actions > .msds-button { white-space: nowrap; }
-.diagnosis-toolbar-row { grid-area: 1 / 2 / 2 / -1; }
 .section-header.diagnosis-toolbar-row { justify-content: flex-end; align-items: flex-start; }
 .diagnosis-toolbar-row .filters { min-width: 0; justify-content: flex-end; }
-@media (max-width: 920px) {
-  .workbench-toolbar {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: minmax(36px, auto) auto;
-  }
-  .workbench-toolbar-controls > * { grid-area: 2 / 1 / 3 / -1; min-height: 32px; }
-  .timeline-toolbar-actions { grid-area: 1 / 2; }
+@media (min-width: 440px) and (max-width: 559px) {
+  .timeline-toolbar-row .msi-tb-btn span { display: none; }
+  .timeline-toolbar-row :is(.msi-tb-btn, .msi-tb-search) { padding-inline: 8px; }
+  .timeline-toolbar-actions { margin-inline-start: 0; }
+}
+@media (max-width: 439px) {
+  .timeline-toolbar-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .timeline-toolbar-row .msi-tb-btn { justify-content: center; }
+  .timeline-toolbar-row .msi-tb-zoom { justify-content: space-between; }
+  .timeline-toolbar-actions { margin-inline-start: 0; }
+  .timeline-toolbar-actions > .msds-button { width: 100%; }
+}
+@media (max-width: 311px) {
+  .timeline-toolbar-row .msi-tb-btn span { display: none; }
 }
 .native-chart { position: relative; min-height: 0; }
 #timeline, #Timeline { display: block; width: 100%; height: 100%; border: 0; }

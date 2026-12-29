@@ -125,7 +125,17 @@
       syncTuiWelcome();
     }
   }
-  const wm=window.MS_FLOATING_WINDOW({desktop,frame,header:$('agentTitlebar'),initialRect:()=>{const available=desktop.clientWidth||innerWidth,w=Math.min(1800,available-48);return{x:Math.max(8,(available-w)/2),y:ide.offsetTop,w,h:ide.offsetHeight};},onActivate:()=>activate(),onVisibility:(visible,maximized)=>{taskbarButton.classList.toggle('is-active',visible);$('agentMaximize').innerHTML=windowIcon(maximized?'restore':'maximize');$('agentMaximize').setAttribute('aria-pressed',String(maximized));$('agentMaximize').title=maximized?'还原':'最大化';if(!visible&&desktop.dataset.activeWindow==='agent')activate('main');}});
+  const wm=window.MS_FLOATING_WINDOW({
+    desktop,frame,header:$('agentTitlebar'),layout:window.MS_DEMO_WINDOW_LAYOUT,
+    onActivate:()=>activate(),
+    onVisibility:(visible,maximized)=>{
+      taskbarButton.classList.toggle('is-active',visible);
+      $('agentMaximize').innerHTML=windowIcon(maximized?'restore':'maximize');
+      $('agentMaximize').setAttribute('aria-pressed',String(maximized));
+      $('agentMaximize').title=maximized?'还原':'最大化';
+      if(!visible&&desktop.dataset.activeWindow==='agent')activate('main');
+    },
+  });
   function open(){wm.open();render();if(activeDialog)dialogControls(activeDialog)[0]?.focus();}
   function updateConversationVisibility(){
     conversation.hidden=Boolean(activeTopicPage)||mode!=='gui';
@@ -309,7 +319,9 @@
     if(text)log.scrollTop=log.scrollHeight;
   }
   const tuiArtifacts=new Map([
-    ['fsdp-map',{target:'fsdp',tab:'@fsdp',title:window.MS_FSDP_DEMO.title}],
+    ['fsdp-config',{target:'model-config',tab:'@fsdp',hash:'#memory-modeling'}],
+    ['fsdp-map',{target:'fsdp',tab:'@fsdp',hash:'#strategy-simulation',title:window.MS_FSDP_DEMO.title}],
+    ...Object.entries(window.MS_MSPROF_DEMO.views).map(([action,view])=>[action,{target:action,tab:'@msprof',title:view.label,action}]),
     ['inference-view',{target:'inference',tab:'@inference',title:window.MS_INFERENCE_DEMO.title}],
     ['evidence',{target:'evidence',tab:'@s1',label:'配置证据',href:'task.html'}],
     ['task',{target:'task',tab:'@task',label:'配置任务'}],
@@ -544,6 +556,8 @@
     endTopicTitleEdit(true);
     setTopicPage(null);
     host.selectChatHistory(id);
+    // Reopening the active topic reuses the rendered terminal transcript.
+    if(mode==='tui')followTuiTail();
     [...$('agentTopicList').querySelectorAll('[data-topic]')].find(button=>button.dataset.topic===id)?.focus({preventScroll:true});
   }
   function newTopic(){setTopicPage(null);host.newChat();$(mode==='gui'?'agentChatInput':'agentTuiInput').focus();}
@@ -667,6 +681,14 @@
     CHAT.updateQuestionToggle(card,!card.classList.contains('is-collapsed'));
   });
   new ResizeObserver(syncConversationPresentation).observe(transcript);
+  // When the WebView opens, the same draft wraps to more lines in the narrower chat.
+  let composerWidth;
+  new ResizeObserver(([entry])=>{
+    const width=entry.contentRect.width;
+    if (!width || width===composerWidth) return;
+    composerWidth=width;
+    if (chatInput.value) CHAT.updateInput(chatInput,$('agentChatHighlight'));
+  }).observe(chatForm);
   new MutationObserver(records=>{
     if(records.some(({target})=>(target.nodeType===Node.ELEMENT_NODE?target:target.parentElement)?.closest('[data-constraint-answer]')))updateTuiConstraintAnswers();
   }).observe(transcript,{subtree:true,childList:true,characterData:true});
@@ -730,7 +752,8 @@
   }
   function openTuiArtifact(target,link){
     const artifact=Array.from(tuiArtifacts.values()).find(artifact=>artifact.target===target);
-    if(artifact)return host.openWebview(artifact.tab);
+    if(artifact?.tab==='@fsdp')return host.openStrategy(artifact.hash);
+    if(artifact)return host.openWebview(artifact.tab,artifact.action);
     const reference=link||Array.from(tui.querySelectorAll('[data-tui-preview]')).find(link=>link.dataset.tuiPreview===target);
     if(reference&&target.startsWith('mindspeed/'))return host.openMindspeed(target.slice('mindspeed/'.length),reference.href);
     if(reference&&target.startsWith('constraint/'))return host.openWebview('@'+target);

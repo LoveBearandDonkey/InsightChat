@@ -10,4 +10,4 @@
 node timeline-kit/tools/export-training-replay.cjs http://127.0.0.1:8623/
 ```
 
-导出器将 `capture.json` 和 `replay.json` 写到终端给出的临时目录。检查导出内容后，可以将它们复制到 `timeline-kit/sample/` 并执行 `npm run package:demo`。Pages 提供这份采集的交互回放。导入本机采集、运行新的 Profiler 查询和跳转到桌面应用的其他模块需要本地服务。
+导出器将 `capture.json`、`replay.json` 和 `details.json` 写到终端给出的临时目录。`details.json` 按 Rank 保存采集数据库的连接 ID、事件行号和全卡综合指标。检查导出内容后，将三个文件一起复制到 `timeline-kit/sample/`，再执行 `npm run package:demo`。Pages 提供这份采集的交互回放。导入本机采集、运行新的 Profiler 查询和跳转到桌面应用的其他模块需要本地服务。

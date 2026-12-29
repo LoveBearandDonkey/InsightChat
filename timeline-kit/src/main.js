@@ -69,6 +69,8 @@ if (embedded) {
 function bindTimelineToolbar(timeline) {
     const toolbar = document.querySelector('.timeline-toolbar-row .msi-toolbar');
     const view = toolbar.querySelector('.msi-tb-btn');
+    view.setAttribute('aria-label', 'Timeline View');
+    view.title = 'Timeline View';
     const menu = document.querySelector('#timeline-view-menu');
     view.setAttribute('popovertarget', menu.id);
     view.style.anchorName = '--timeline-view';
@@ -139,8 +141,12 @@ function loadCapture() {
 async function mountOriginalTimeline(options) {
     const container = document.querySelector('#timeline');
     if (staticPreview) {
-        const [data, { createReplayBackend }] = await Promise.all([staticPreview, import('./replay.js')]);
-        const timeline = mountTimeline(container, { ...data.config, ...options, replay: createReplayBackend(data) });
+        const [data, { createReplayBackend }, host] = await Promise.all([
+            staticPreview, import('./replay.js'), embedded && import('../../app/level2-foot.js'),
+        ]);
+        const timeline = mountTimeline(container, {
+            ...data.config, ...options, replay: createReplayBackend(data), mountFooter: host?.mountLevel2Footer,
+        });
         await timeline.ready;
         return timeline;
     }
@@ -353,10 +359,13 @@ try {
     } else {
         if (!kitUrl) {
             document.querySelector('#capture-source').hidden = embedded;
-            staticPreview = fetch('./sample/replay.json').then(response => {
+            const readSample = async file => {
+                const response = await fetch(`./sample/${file}.json`);
                 if (!response.ok) throw new Error('无法读取四卡训练采集。');
                 return response.json();
-            });
+            };
+            staticPreview = Promise.all([readSample('replay'), readSample('details')])
+                .then(([data, details]) => ({ ...data, details }));
         }
         for (const scroller of diagnosisScrollers) scroller.addEventListener('scroll', updateHeader, { passive: true });
         nativeTimeline = mountOriginalTimeline({

@@ -2,13 +2,14 @@
 (() => {
   'use strict';
   window.MS_FLOATING_WINDOW = function({
-    desktop, frame, header, initialRect, onActivate, onVisibility,
+    desktop, frame, header, initialRect, layout, onActivate, onVisibility,
     minSize, resizeClass = 'agent-resize', resizeLabel,
   }) {
     const clamp=(value,low,high)=>Math.min(Math.max(value,low),Math.max(low,high));
-    const bounds=()=>({width:desktop.clientWidth||innerWidth,height:Math.max(0,(desktop.clientHeight||innerHeight-106)-42)});
+    const bounds=layout?.bounds ?? (()=>({width:desktop.clientWidth||innerWidth,height:Math.max(0,(desktop.clientHeight||innerHeight-106)-42)}));
     const initial=()=>{const {width,height}=bounds();const w=Math.min(1040,width-48),h=Math.min(760,height-48);return{x:Math.max(12,(width-w)/2),y:Math.max(16,(height-h)/2),w,h};};
-    let state={...(initialRect?.()||initial()),maximized:false},visible=false;
+    const state={...(layout ? {} : initialRect?.() || initial()),maximized:false};
+    let visible=false,customized=false;
     let reportedVisibility=null,reportedMaximized=null,cancelPointer=null;
     function minimum(viewport = bounds()) {
       const ide = desktop.querySelector('.ide');
@@ -16,14 +17,18 @@
         w: Math.min(700, ide?.offsetWidth || 700),
         h: Math.min(430, ide?.offsetHeight || 430),
       };
-      return {
-        w: Math.min(size.w, Math.max(0, viewport.width - 16)),
-        h: Math.min(size.h, Math.max(0, viewport.height - 16)),
+      const available = layout?.defaultRect(viewport) ?? {
+        w: Math.max(0, viewport.width - 16),
+        h: Math.max(0, viewport.height - 16),
       };
+      return {w: Math.min(size.w, available.w), h: Math.min(size.h, available.h)};
     }
     function fit(rect,viewport=bounds(),min=minimum(viewport)){const {width,height}=viewport;const w=clamp(rect.w,min.w,width-16),h=clamp(rect.h,min.h,height-16);return{x:clamp(rect.x,0,width-w),y:clamp(rect.y,0,height-h),w,h};}
-    function render(viewport=bounds(),min=minimum(viewport)){
-      const {width,height}=viewport,rect=state.maximized?{x:0,y:0,w:width,h:height}:fit(state,viewport,min);
+    function render(viewport=bounds(),min){
+      // A hidden or preloaded desktop can change size before the first open.
+      // Keep following its layout until the user actually moves or resizes this window.
+      const rect = state.maximized ? {x:0, y:0, w:viewport.width, h:viewport.height}
+        : layout && !customized ? layout.defaultRect(viewport) : fit(state,viewport,min);
       if(!state.maximized)Object.assign(state,rect);
       for(const [property,value] of Object.entries({left:rect.x,top:rect.y,width:rect.w,height:rect.h})){const px=Math.round(value)+'px';if(frame.style[property]!==px)frame.style[property]=px;}
       if(frame.classList.contains('is-maximized')!==state.maximized)frame.classList.toggle('is-maximized',state.maximized);
@@ -61,6 +66,7 @@
       if(event.button!==0)return;
       cancelPointer?.();const start={...state,x:Math.round(state.x),y:Math.round(state.y)},viewport=bounds(),min=minimum(viewport);
       pointer(event,(dx,dy)=>{
+        customized=true;
         state.x=clamp(start.x+dx,0,viewport.width-start.w);state.y=clamp(start.y+dy,0,viewport.height-start.h);
         // Keep workbench geometry fixed while moving; commit coordinates once on release.
         frame.style.transform=`translate3d(${Math.round(state.x-start.x)}px, ${Math.round(state.y-start.y)}px, 0)`;
@@ -85,6 +91,7 @@
         const viewport = bounds();
         const min = minimum(viewport);
         pointer(event, (dx, dy) => {
+          customized = true;
           Object.assign(state, resized(start, edge, dx, dy, viewport, min));
           render(viewport, min);
         });
@@ -95,6 +102,7 @@
         event.preventDefault();
         const viewport = bounds();
         const min = minimum(viewport);
+        customized = true;
         Object.assign(state, resized(state, edge, ...delta, viewport, min));
         render(viewport, min);
       });

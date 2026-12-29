@@ -78,6 +78,8 @@ dialog{color:var(--text);background:#252526;border:1px solid #454545;border-radi
 .chat-table-scroll :is(th,td){border:1px solid var(--vscode-widget-border);padding:4px 8px;white-space:nowrap}
 .chat-table-scroll thead{background:var(--bg)}
 .chat-table-scroll tbody th{font-weight:400}
+#chatMessages .msds-link{color:var(--vscode-textLink-foreground,#4daafc);text-decoration:none;text-underline-offset:.2em}
+#chatMessages .msds-link:is(:hover,:focus-visible){text-decoration:underline}
 
 /* VS Code conversation topics and message bubbles. */
 #chatMessages,.interactive-input-part{width:100%;max-width:960px;align-self:center}
@@ -105,8 +107,8 @@ dialog{color:var(--text);background:#252526;border:1px solid #454545;border-radi
 #chatPanel #chatMessages .interactive-response>.header{min-height:20px;margin-bottom:6px}
 #chatPanel #chatMessages .thinking-complete{display:inline-flex;align-items:center;gap:5px;color:#888;font-size:12px;font-weight:400}
 #chatPanel #chatMessages .thinking-complete>.codicon{font-size:12px}
-#chatMessages :is(a[data-mindspeed-result],a[data-action="fsdp-map"],a[data-action="inference-view"]){display:inline-flex;align-items:center;gap:6px;color:#4daafc;text-decoration:none}
-#chatMessages :is(a[data-mindspeed-result],a[data-action="fsdp-map"],a[data-action="inference-view"]):hover{color:#75beff;text-decoration:none}
-#chatMessages :is(a[data-mindspeed-result],a[data-action="fsdp-map"],a[data-action="inference-view"])>.codicon{font-size:14px}
+#chatMessages a:has(>.codicon-link){display:inline-flex;align-items:center;gap:6px;color:var(--vscode-textLink-foreground,#4daafc);text-decoration:none}
+#chatMessages a:has(>.codicon-link):hover{color:#75beff}
+#chatMessages a>.codicon-link{font-size:14px}
 
 .ide #chatMessages .agent-chat-only{display:none}

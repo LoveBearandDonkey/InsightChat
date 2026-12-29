@@ -2707,17 +2707,16 @@
   }
   window.MSI_GET_PROFILING_ANSWER = () => buildProfilingAnswerSections().join('\n');
 
-  // 提问卡片固定用内置的 PROFILING_QUESTION,不回显用户实际敲的那句——这套回答是写死的,
-  // 用真实提问做题面只会得到一组对不上的问答。
+  // Level 2 保留实际发送的算子和调用链，和默认提问共用同一份诊断剧本。
   function runProfilingDiagnosisScenario(opts) {
     if (chatStreaming) return;
     const msgEl = $('trainChatMessages');
     if (!msgEl) return;
 
     profilingHistoryContext = opts?.context || captureComposerContext();
-    if (!opts?.alreadyDisplayed) appendQuestionCard(PROFILING_QUESTION, {
+    if (!opts?.alreadyDisplayed) appendQuestionCard(opts?.selectionQuestion || PROFILING_QUESTION, {
       context: profilingHistoryContext,
-      sessionTitle: PROFILING_SESSION_TITLE,
+      sessionTitle: opts?.selectionQuestion ? 'level2 性能分析' : PROFILING_SESSION_TITLE,
       turnQuestion: opts?.turnQuestion,
     });
 
@@ -3000,6 +2999,12 @@
       return;
     }
 
+    if (scenario === 'level2-selection') {
+      const selectionQuestion = text.replace(inputChipPattern(), token =>
+        token.startsWith(HASH_SP) ? '#{' + token.slice(HASH_SP.length) + '}' : token);
+      runProfilingDiagnosisScenario({ ...sendOpts, turnQuestion: text, selectionQuestion });
+      return;
+    }
     if (document.documentElement.dataset.entryView === 'overview' && text.includes('代码')) {
       runCodeChangeScenario(text, sendOpts);
       return;
@@ -3774,7 +3779,7 @@
       const text = input.value.trim();
       const attachments = draftAttachments;
       if (!text && !attachments.length) return;
-      const scenario = pendingGuideScenario;
+      const scenario = composerChips.find(chip => chip.scenario)?.scenario || pendingGuideScenario;
       const context = queuedEditContext || captureComposerContext();
       pendingGuideScenario = '';
       queuedEditContext = null;
