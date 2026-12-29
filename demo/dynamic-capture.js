@@ -2,9 +2,15 @@
    The lab's Dynamic Attach sequence is replayed locally. No process is contacted. */
 window.MS_DYNAMIC_CAPTURE = (() => {
   'use strict';
-  const tab = '@capture-monitor';
+  const tab = '@dynamic-capture';
+  const boardTab = '@training-monitor';
+  const boards = new Map();
+  let active = false;
+  let dock = 'feed';
+  let point = 'live';
   const id = 'dynamic-capture';
-  const title = '动态采集 · 训练慢步排查';
+  const model = 'Orion-Assist-32B';
+  const title = '动态采集 · '+model;
   const thread = [];
   const target = 6000;
   const incident = 3980;
@@ -27,7 +33,7 @@ window.MS_DYNAMIC_CAPTURE = (() => {
     restore: '停训并从断点续训',
     restart: '从头重训',
   };
-  const firstPrompt = '八卡微调开始后帮我盯着每批性能。发现慢步先提醒我，别直接停训。';
+  const firstPrompt = model+' 八卡微调开始后帮我盯着每批性能。发现慢步先提醒我，别直接停训。';
   const alertPrompt = '不停训能补采什么？选哪些 PID？';
   const host = () => window.MS_DEMO;
   const visible = () => host().chatState().id === id;
@@ -44,12 +50,14 @@ window.MS_DYNAMIC_CAPTURE = (() => {
   const button = (action,label,primary=false) => `<button type="button" class="msds-button${primary?' msds-button--primary':''}" data-capture-run="${action}">${label}</button>`;
   const tools = html => `<div class="dc-ui dc-tools">${html}</div>`;
   const decisions = tools(Object.entries(choices).map(([key,label])=>button(key,label,key==='resume')).join(''));
-  const launchControl = `<div class="dc-ui dc-launch"><span>八卡微调 · 分批监控<br>启动前启用动态采集，便于慢步出现时补采。</span>${button('launch','启动训练与采集',true)}</div>`;
-  const history = {id, title, transcript:()=>thread};
+  const launchControl = `<div class="dc-ui dc-launch"><span>${model} · 八卡微调<br>启动前启用动态采集，便于慢步出现时补采。</span>${button('launch','启动训练与采集',true)}</div>`;
+  const history = {id, title, transcript:()=>{ activate(); return thread; }};
   let view, refresh, timer, phase, step, batchCount, selected, plan, seconds, decision, proposal, alert, analysis, shard;
   const phaseNames = {starting:'准备采集', alert:'待确认', configure:'待确认', connecting:'连接中', recording:'采集中', flushing:'正在写盘', parsing:'正在解析', review:'已落盘', finishing:'已落盘', done:'已完成'};
   function reset(starting) {
     clearInterval(timer);
+    dock = 'feed';
+    point = 'live';
     phase = starting ? 'starting' : 'alert';
     step = starting ? 0 : incident;
     batchCount = starting ? 0 : batches.length;
@@ -60,11 +68,11 @@ window.MS_DYNAMIC_CAPTURE = (() => {
     plan = {duration:10, extra:false, host:true, container:false};
     proposal = analysis = null;
     thread.splice(0, thread.length, {...question(firstPrompt), historyTitle:title},
-      answer(`<p>已启动八卡微调。启动前已设置 <code>PROFILING_MODE=dynamic</code>。训练大盘会对齐每批的步耗时和通信等待。</p>${tools(button('monitor','打开训练大盘'))}`));
+      answer(`<p>已启动 ${model} 八卡微调。启动前已设置 <code>PROFILING_MODE=dynamic</code>。我会盯住分批性能，发现慢步就通知你。关掉对话后，仍可在监控大盘查看进度。</p>${tools(button('monitor','在监控大盘查看'))}`));
     alert = answer(alertText);
     if (!starting) showAlert();
   }
-  const alertText = '<p><strong>第 4 批出现慢步。</strong>平均每步从 0.80 秒升到 1.08 秒，Rank 2 的通信等待峰值从 21 ms 升到 84 ms。</p><p>目前只有汇总数据。趁训练还在跑，要动态补采下一段，保留现场吗？</p>';
+  const alertText = '<p><strong>'+model+' 第 4 批出现慢步。</strong>平均每步从 0.80 秒升到 1.08 秒，Rank 2 的通信等待峰值从 21 ms 升到 84 ms。</p><p>目前只有汇总数据。趁训练还在跑，要动态补采下一段，保留现场吗？</p>';
   function showAlert() {
     phase = 'alert';
     alert.html += tools(button('propose','查看补采方案',true));
@@ -85,17 +93,34 @@ window.MS_DYNAMIC_CAPTURE = (() => {
       if (!finished && phase===previous[0] && step===previous[1] && seconds===previous[2]) return;
       if (finished) clearInterval(timer);
       render();
-      if (finished) refresh(thread);
+      if (finished) {
+        refresh(thread);
+        // Do not interrupt the caller's current chat, editor, or task selection.
+        const text={alert:'第 4 批出现慢步，可在监控大盘确认动态补采',review:'补采初判已就绪，请在监控大盘查看',done:'训练已完成，可从制品打开 Insight'}[phase];
+        if(text) document.dispatchEvent(new CustomEvent('msdemo:training-notice',{detail:model+' · '+text}));
+      }
     }, 250);
   }
+  function activate() {
+    if (active) return;
+    active = true;
+    render();
+  }
   function openDashboard() {
-    host().selectChatHistory(id);
-    host().openWebview(tab);
+    activate();
+    if (host().isAgentHost()) window.MS_AGENT.showMonitoring();
+    else host().openWebview(boardTab);
+  }
+  function showConversation() {
+    activate();
+    if (host().isAgentHost()) window.MS_AGENT.showCaptureChat();
+    if (!visible()||!host().isAgentHost()) host().selectChatHistory(id);
+    else refresh(thread);
   }
   function launch() {
     reset(true);
     openDashboard();
-    render();
+    update();
     runClock(time=>{
       batchCount = Math.min(4,Math.floor(time / 0.8));
       step = batchCount ? checkpoint + 5*batchCount : Math.round(checkpoint*time/0.8);
@@ -122,13 +147,16 @@ window.MS_DYNAMIC_CAPTURE = (() => {
         <div class="dc-checks">${option('extra','加采 Rank 4–7')}</div>
         <div class="dc-checks"><span>HCCL 通信（必采）</span>${option('host','Host 调度')}</div>
         <fieldset class="msds-choice-block"><legend>采集窗口</legend><div class="msds-choice-block__options">${[5,10,20].map(n=>`<label class="msds-choice-block__option"><input type="radio" name="capture-seconds" value="${n}"${plan.duration===n?' checked':''}>${n} 秒</label>`).join('')}</div></fieldset>
-        <div class="dc-row"><span>${count()} 个进程 · ${shardCount()} 批分片</span>${button('collect','立即补采',true)}</div>
+        <div class="dc-row"><span>${count()} 个进程 · ${shardCount()} 批分片</span><div class="dc-checks">${button('details','详细配置')}${button('collect','立即补采',true)}</div></div>
       </div>
     </section>`;
   }
-  const explanation = '<p>动态采集能记录接下来的通信和 Host 调度。Rank 2 是宿主机 PID 4214，建议同采 Rank 0、1、3，对齐四卡到达时间。</p>';
+  const explanation = `<p><button type="button" class="dc-origin" data-capture-run="monitor">监控大盘 / ${model} / Step 3976–3980</button></p>
+    <p>可以不停训，动态采集接下来的通信和 Host 调度。Rank 2 对应宿主机 PID 4214。建议同采 Rank 0、1、3，对齐四卡到达时间。</p>`;
   function propose(prompt=alertPrompt) {
     if (phase !== 'alert') return;
+    selected=3;
+    point='alert';
     phase = 'configure';
     alert.html = alertText;
     proposal = answer(explanation+card());
@@ -141,20 +169,25 @@ window.MS_DYNAMIC_CAPTURE = (() => {
     else plan[control.dataset.setting] = control.checked;
     proposal.html = explanation+card();
     // Keep the input node and keyboard focus while updating dependent fields.
-    const current = control.closest('.dc-card');
+    const current = document.querySelector('#chatMessages .dc-card');
     const template = document.createElement('template');
     template.innerHTML = proposal.html;
     for (const selector of ['.dc-row b','.dc-pids','.dc-row:last-child span']) {
-      current.querySelector(selector).innerHTML = template.content.querySelector(selector).innerHTML;
+      if(current) current.querySelector(selector).innerHTML = template.content.querySelector(selector).innerHTML;
+    }
+    for(const input of current?.querySelectorAll('input')||[]){
+      input.checked = input.type==='radio' ? Number(input.value)===plan.duration : plan[input.dataset.setting];
     }
     render();
   }
   function collect() {
     if (phase !== 'configure') return;
     phase = 'connecting';
+    dock = 'capture';
+    point = 'live';
     proposal.html = explanation+`<p><strong>已确认补采</strong><br>${summary()}</p>`;
     thread.push(question(`立即补采 ${plan.duration} 秒，训练继续。`),
-      answer(`<p>正在连接 ${count()} 个用卡进程。每 2 秒写入一批分片，全部到齐后我会立即分析。</p>${tools(button('monitor','查看采集进度'))}`));
+      answer(`<p>正在连接 ${count()} 个用卡进程。每 2 秒写入一批分片，全部到齐后我会立即分析。</p>${tools(button('monitor','返回监控大盘',true)+button('details','查看采集详情'))}`));
     update();
     runClock(time=>{
       const elapsed = time - 0.75;
@@ -166,6 +199,7 @@ window.MS_DYNAMIC_CAPTURE = (() => {
       else if (elapsed < plan.duration+1.75) phase = 'parsing';
       else {
         phase = 'review';
+        point = 'result';
         const windowSamples = samples.slice(0,shardCount());
         const peak = windowSamples.reduce((a,b)=>a.waitMs>b.waitMs?a:b);
         shard = windowSamples.indexOf(peak);
@@ -180,6 +214,8 @@ window.MS_DYNAMIC_CAPTURE = (() => {
   function finish(action) {
     if (phase !== 'review') return;
     decision = action;
+    point = 'live';
+    dock = 'feed';
     phase = 'finishing';
     const start = action==='resume' ? step : action==='restore' ? checkpoint : 0;
     step = start;
@@ -191,6 +227,7 @@ window.MS_DYNAMIC_CAPTURE = (() => {
       step = Math.min(target,Math.round(start+(target-start)*time/3));
       if (step < target) return;
       phase = 'done';
+      dock = 'artifacts';
       thread.push(answer(`<p><strong>训练与采集均已完成。</strong>共 6,000 步，末批平均 0.80 秒。导入 <code>${directory}</code>，在 Timeline 核对 Rank 2 的 86.365 ms 等待和对端到达时间。</p>
         ${tools(button('insight','导入 Insight 查看时间线',true)+button('replay','重新演示'))}`));
       return true;
@@ -224,123 +261,160 @@ window.MS_DYNAMIC_CAPTURE = (() => {
       }).join('')}
     </div>`;
   }
-  function monitoring() {
-    if (phase==='starting') return `<div class="dc-notice">八卡轻量监控中 · 已写入 ${batchCount} 批</div>`;
-    if (phase==='configure') return `<div class="dc-notice dc-incident">
-      <div><strong>Rank 2 · NPU 2 · ${source()} PID ${pid(2)}</strong><span>已核对用卡进程和动态采集 socket，排除启动器 ${plan.container?17:4201}。</span></div>
-      ${button('confirm','回到确认卡片')}
-    </div>`;
-    if (phase==='alert') return `<div class="dc-notice dc-incident">
-      <div><strong>第 4 批 · 步耗时上升 35%</strong><span>Rank 2 等待峰值达 84 ms，建议动态补采同组通信。</span></div>
-      ${button('propose','查看补采方案',true)}
-    </div>`;
-    const max = shardCount();
-    const ready = seconds===plan.duration && phase!=='flushing' ? max : Math.floor(seconds/2);
-    const finished = ['review','finishing','done'].includes(phase);
-    const total = count()*plan.duration*(plan.host?0.5:0.3);
-    const size = (total*Math.min(2*ready,plan.duration)/plan.duration).toFixed(1);
-    const shards = samples.slice(0,max).map((sample,i)=>{
-      const done=i<ready;
+
+  // A run publishes the same facts to the global page, the IDE tab and the optional tool.
+  // Neither the transcript nor the lifetime of any of the views owns the sampler.
+  function snapshot() {
+    const max=shardCount();
+    const ready=seconds===plan.duration && phase!=='flushing' ? max : Math.floor(seconds/2);
+    const complete=!!analysis;
+    const started=!!proposal && phase!=='configure';
+    const status=phase==='done'?'已完成':phase==='finishing'?choices[decision]+'中':'训练中';
+    const bytesPerSecond=count()*(plan.host?0.5:0.3);
+    const pieces=samples.slice(0,max).map((sample,i)=>{
       const end=Math.min((i+1)*2,plan.duration);
-      const name=`第 ${i+1} 批 · ${i*2}–${end} s · ${done?'已落盘':'等待写入'}`;
-      const label=String(i+1).padStart(2,'0');
-      if (finished) return `<button type="button" class="is-written${sample.waitMs>80?' dc-slow':''}" data-shard="${i}" title="${name}" aria-pressed="${i===shard}" aria-label="${name}，等待峰值 ${sample.waitMs} 毫秒">${label}</button>`;
-      return `<span class="${done?'is-written':i===ready?'is-writing':''}" title="${name}" aria-label="${name}">${label}</span>`;
-    }).join('');
-    const status = {connecting:'正在连接 PID',recording:'start · 训练继续',flushing:'stop · 汇总分片',parsing:'quit · 解析中'}[phase] || '已解析';
-    return `<section class="dc-notice dc-sampling">
-      <div class="dc-row"><strong>动态补采 · ${status}</strong><b>${seconds} / ${plan.duration} 秒</b></div>
-      <div class="dc-meta">${summary()}${seconds?' · Step 3981–'+(incident+seconds):''}</div>
-      <div class="dc-shards" aria-label="每两秒写入一批分片">${shards}</div>
-      <div class="dc-row"><span>已落盘 ${ready} / ${max} 批 · ${size} MiB</span>
-        <span>${finished?`第 ${shard+1} 批 · 步均 ${sec(samples[shard].stepMs)} s · R2 等待 ${samples[shard].waitMs} ms`:'每 2 秒写入一批分片'}</span></div>
-      ${finished?`<div class="dc-row"><code>${directory}</code>${phase==='done'?button('insight','导入 Insight 查看时间线',true):phase==='review'?button('confirm','查看初判'):''}</div>`:''}
-      ${finished && plan.extra?'<span class="dc-meta">Rank 4–7 单独保存在 ./prof_attach/group_2</span>':''}
-    </section>`;
+      return {...sample,end,ready:i<ready,size:((end-2*i)*bytesPerSecond).toFixed(1),label:String(i+1).padStart(2,'0')};
+    });
+    const events=[
+      [0,'启动八卡微调，启用轻量监控和动态采集。','log'],
+      ...(step>=checkpoint||batchCount ? [[checkpoint,'训练断点已保存。','checkpoint']] : []),
+      ...batches.slice(0,batchCount).map((b,i)=>[checkpoint+5*i+5,`第 ${i+1} 批已落盘，平均步耗时 ${sec(mean(b))} 秒，R2 等待峰值 ${b.wait} ms。`,'batch',i]),
+    ];
+    if (batchCount===4) events.push([incident,'Agent 检测到步耗时上升 35%，建议补采同组通信。','alert']);
+    if (proposal) events.push([incident,'已核对用卡进程，排除启动器 PID 4201。','plan']);
+    if (started) {
+      events.push([incident,'林工确认动态补采，'+summary()+'。','capture']);
+      pieces.slice(0,ready).forEach((p,i)=>events.push([incident+p.end,`分片 ${p.label} 已落盘 · ${p.size} MiB`,'shard',i]));
+    }
+    if (complete) events.push([incident+plan.duration+2,'初判完成，复现 86.365 ms 等待，末批步耗时已恢复。','result']);
+    if (decision) events.push([incident+plan.duration+2,'林工选择'+choices[decision]+'，保留本次补采目录。','decision']);
+    if (phase==='done') events.push([target,'训练完成，补采数据和分析结果已归档。','artifacts']);
+    return {
+      model,step,target,phase,status,phaseName:phaseNames[phase],point,dock,selected,shard,batchCount,
+      ready,max,started,complete,seconds,plan:{...plan},pieces,events:events.reverse(),
+      total:(Math.min(ready*2,plan.duration)*bytesPerSecond).toFixed(1),
+      decision:choices[decision],count:count(),pid,source:source(),directory,summary:summary(),
+      trend:trend(),batchList:batchList(),button,sec,number,range,
+      batches:batches.map(b=>({mean:sec(mean(b)),wait:b.wait,peak:Math.max(...b.steps)})),
+    };
   }
   function render() {
-    if (!view?.isConnected) return;
-    const focus = view.contains(document.activeElement) ? document.activeElement.dataset : null;
-    const progress = (step/target*100).toFixed(1);
-    const task = phase==='done'?'训练完成':phase==='finishing'?choices[decision]+'中':'训练中';
-    const picked = batches[selected];
-    view.innerHTML = `<main class="dc-ui dc-dashboard" aria-label="训练大盘" data-phase="${phase}">
-      <header class="dc-row"><div><h2>客服助手微调</h2><span class="dc-meta">单机 8 卡 · npu-dev-01 · PyTorch</span></div><span class="dc-state">${task}</span></header>
-      <section class="dc-progress" aria-label="训练进度">
-        <div class="dc-row"><span>Step <strong>${number(step)}</strong> / 6,000</span><span>Epoch ${Math.min(3,1+Math.floor(step/2000))} / 3</span><b>${progress}%</b></div>
-        <progress max="${target}" value="${step}" aria-label="训练完成进度"></progress>
-      </section>
-      <section class="msds-panel dc-monitor" aria-labelledby="dc-monitor-title">
-        <header class="msds-panel__header"><h3 class="msds-panel-title" id="dc-monitor-title">采集状态</h3><span role="status">${phase==='starting'?'轻量监控':`动态采集 · ${phaseNames[phase]}`}</span></header>
-        <div class="msds-panel__body">
-          ${monitoring()}
-          <div class="dc-row dc-caption"><b>单步耗时（秒）</b><span>轻量监控 · ${batchCount} / 4 批已落盘</span></div>
-          ${trend()}
-          ${batchList()}
-          ${picked?`<div class="dc-row dc-meta"><span>第 ${selected+1} 批 · 最慢一步 ${Math.max(...picked.steps)} ms</span><span>Step ${checkpoint+selected*5+1+picked.steps.indexOf(Math.max(...picked.steps))}</span></div>`:''}
-        </div>
-      </section>
-      ${phase==='done'?`<div class="dc-row dc-meta"><span>${choices[decision]} · 末批平均 0.80 s</span>${button('replay','重新演示')}</div>`:''}
-    </main>`;
-    if (focus?.batch) view.querySelector(`[data-batch="${focus.batch}"]`)?.focus({preventScroll:true});
-    if (focus?.shard) view.querySelector(`[data-shard="${focus.shard}"]`)?.focus({preventScroll:true});
-    if (focus?.captureRun) view.querySelector(`[data-capture-run="${focus.captureRun}"]`)?.focus({preventScroll:true});
+    if(!active) return;
+    const s=snapshot();
+    const pending=['alert','configure','review'].includes(phase);
+    const badge=document.getElementById('agentRunBadge');
+    if (badge) {
+      badge.hidden=false;
+      badge.classList.toggle('is-pending',pending);
+      badge.textContent=pending?'1 待处理':phase==='done'?'已完成':'运行中';
+      badge.title=model+' · '+s.phaseName;
+    }
+    const status=document.getElementById('trainingStatus');
+    status.hidden=false;
+    status.textContent='监控大盘 · '+(pending?'1 待处理':phase==='done'?'训练完成':s.started ? `补采 ${s.ready}/${s.max}` : `训练 ${number(step)} 步`);
+    for (const [pane,board] of boards){
+      if(!pane.isConnected){ board.destroy(); boards.delete(pane); }
+      else board.update(s);
+    }
+    if(view?.isConnected) window.MS_CAPTURE_MONITOR.details(view,s);
   }
-  function mount(pane) {
-    view = pane;
-    view.classList.add('dc-view');
-    view.dataset.pageUrl='训练大盘 / 客服助手微调';
-    view.addEventListener('click',e=>{
-      const row = e.target.closest('[data-batch]');
-      if (row) { selected = Number(row.dataset.batch); render(); }
-      const part = e.target.closest('[data-shard]');
-      if (part) { shard = Number(part.dataset.shard); render(); }
-    });
+  function mountBoard(pane) {
+    activate();
+    pane.dataset.pageUrl='监控大盘 / '+model;
+    if (!boards.has(pane)) boards.set(pane,window.MS_CAPTURE_MONITOR.create(pane));
     render();
   }
-  // A deck can intercept these two transitions and use its own offline pages.
+  function unmount(pane) {
+    boards.get(pane)?.destroy();
+    boards.delete(pane);
+    if(view===pane)view=null;
+  }
+  function mount(pane) {
+    activate();
+    view=pane;
+    view.classList.add('dc-view');
+    view.dataset.pageUrl='msProf / 动态采集 / '+model;
+    render();
+  }
+  // Deep links from the progress axis, event feed and artifacts return to the
+  // same batch. Inspecting an earlier step never rewinds the running job.
+  function locate(kind,index) {
+    point=kind;
+    if (kind==='batch'||kind==='alert'){
+      selected=kind==='alert'?3:index;
+      dock='perf';
+    }else if (kind==='shard'||kind==='result'||kind==='capture'){
+      shard=kind==='shard'?index:0;
+      dock='capture';
+    }else if (kind==='checkpoint'||kind==='artifacts') dock='artifacts';
+    else if (kind==='plan') dock='capture';
+    else if (kind==='live') {
+      selected=batchCount-1;
+      dock=phase==='done'?'artifacts':phase==='review'||seconds?'capture':'feed';
+    }else dock='log';
+    render();
+  }
   const navigate = destination => document.dispatchEvent(new CustomEvent('msdemo:capture-route',{cancelable:true,detail:destination}));
   function act(action) {
-    if (action==='launch') {
-      if (navigate('training')) launch();
+    if(action==='launch'){
+      if(active && phase!=='done') return openDashboard();
+      if(navigate('training'))launch();
       return;
     }
-    if (action==='insight' && phase==='done') {
-      if (navigate('insight')) window.open('../app/pages/chat.html?capture=level2','_blank','noopener');
+    if(action==='monitor') return openDashboard();
+    if(action==='details'){
+      if(host().isAgentHost() && !visible()) showConversation();
+      return host().openWebview(tab);
+    }
+    if(action==='insight'&&analysis) {
+      if(navigate('insight')) window.open('../app/pages/chat.html?capture=level2','_blank','noopener');
       return;
     }
-    if (!visible()) host().selectChatHistory(id);
-    if (action==='replay' && phase==='done') return launch();
-    if (action==='monitor'||action==='collect'||action==='propose') host().openWebview(tab);
-    if (action==='propose') propose();
-    if (action==='collect') collect();
-    if (Object.hasOwn(choices,action)) finish(action);
-    if (action==='confirm') refresh(thread);
-    const next = document.querySelector('#chatMessages .dc-card input, #chatMessages [data-capture-run="resume"]');
-    if (next && ['propose','confirm'].includes(action)) next.focus({preventScroll:true});
+    if(action==='replay' && phase==='done') return launch();
+    if(action==='propose'||action==='confirm'){
+      showConversation();
+      if(action==='propose') propose();
+      const next=document.querySelector('#chatMessages .dc-card input, #chatMessages [data-capture-run="resume"]');
+      next?.focus({preventScroll:true});
+      return;
+    }
+    if(action==='collect'){
+      collect();
+      return openDashboard();
+    }
+    if(Object.hasOwn(choices,action)){
+      finish(action);
+      openDashboard();
+    }
   }
   function connect(renderChat) {
-    refresh = renderChat;
+    refresh=renderChat;
     reset(false);
     document.addEventListener('click',event=>{
-      const control = event.target.closest('[data-capture-run]');
-      if (control && !control.disabled) act(control.dataset.captureRun);
+      const control=event.target.closest('[data-capture-run],[data-batch],[data-shard],[data-dc-point],[data-dock-tab]');
+      if(!control||control.disabled)return;
+      if(control.dataset.captureRun) return act(control.dataset.captureRun);
+      if(!control.closest('.dc-dashboard,.dc-details'))return;
+      if(control.dataset.dockTab){ dock=control.dataset.dockTab;render(); }
+      else if(control.hasAttribute('data-batch')) locate('batch',Number(control.dataset.batch));
+      else if(control.hasAttribute('data-shard')) locate('shard',Number(control.dataset.shard));
+      else locate(control.dataset.dcPoint,Number(control.dataset.index));
     });
     document.addEventListener('change',event=>{
-      if (event.target.matches('#chatMessages .dc-card input')) changePlan(event.target);
+      if(event.target.matches('#chatMessages .dc-card input,.dc-details [data-setting]')) changePlan(event.target);
     });
     addEventListener('load',()=>{
-      if (new URLSearchParams(location.search).get('story')===id) openDashboard();
+      if(new URLSearchParams(location.search).get('story')===id)openDashboard();
     },{once:true});
   }
   function accepts(value,session) {
-    if (phase!=='alert') return false;
-    if (session===id) return /补采|动态采集|PID|现场/i.test(value);
-    return /动态采集|动态补采/.test(value) && /训练|慢步|大盘|PID/i.test(value);
+    if(phase!=='alert')return false;
+    if(session===id)return /补采|动态采集|PID|现场/i.test(value);
+    return /动态采集|动态补采/.test(value)&&/训练|慢步|大盘|PID/i.test(value);
   }
   function ask(value) {
-    if (!visible()) openDashboard();
+    showConversation();
     propose(value);
   }
-  return {tab,history,connect,mount,accepts,ask,launchControl,launch,openDashboard};
+  return {model,tab,boardTab,history,connect,mount,unmount,mountBoard,accepts,ask,launchControl,launch,openDashboard,get active(){return active;}};
 })();

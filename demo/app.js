@@ -41,7 +41,7 @@
   const ideWebviewHost = webviews.parentElement;
   const webviewTheme = window.MS_WEBVIEW_THEME;
   let renderedTab, lastWebview, agentHost=false, agentThemeId=null;
-  const isWebview = tab => presetWebviews.has(tab) || constraintViews.has(tab) || ['@task','@fsdp','@msprof',captureRun?.tab,'@inference',repairReviewTab,'@s1'].includes(tab) || tab.startsWith('@mindspeed/');
+  const isWebview = tab => presetWebviews.has(tab) || constraintViews.has(tab) || ['@task','@fsdp','@msprof',captureRun?.tab,captureRun?.boardTab,'@inference',repairReviewTab,'@s1'].includes(tab) || tab.startsWith('@mindspeed/');
   const visibleWebview = () => isWebview(active) ? active : agentHost ? lastWebview : '';
   const mindspeedRepairText = '请按 MindSpeed 工作台的方案修复演示代码，更新相关配置，并展示本次修改的 Diff。';
   let repairDraft, activeReview;
@@ -75,7 +75,7 @@
     },
     ...(captureRun?[{
       action:'dynamic-capture',glyph:'dashboard',label:'动态采集',
-      art:2,tag:'msProf',description:'追踪慢步，补采通信数据',
+      art:2,tag:'msProf',description:'在监控大盘追踪慢步，按需补采',
     }]:[]),
     {
       action:'inference-start',glyph:'graph',label:'推理性能仿真',
@@ -121,7 +121,8 @@
     $('fileTree').innerHTML=branch(root); $('projectLabel').textContent=workspace.project.toUpperCase();$('commandProject').textContent=workspace.project+' [SSH: npu-dev-01]';
   }
   function label(path) {
-    if(captureRun && path===captureRun.tab)return '训练大盘';
+    if(captureRun && path===captureRun.tab)return 'msProf · 动态采集';
+    if(captureRun && path===captureRun.boardTab)return '监控大盘';
     if(path==='@msprof')return msprof.title;
     if(presetWebviews.has(path))return presetWebviews.get(path).title;
     if(constraintViews.has(path))return constraintViews.get(path).title;
@@ -129,9 +130,9 @@
   }
   function renderTabs() {
     for (const view of [...$('editorWebviews').children]) {
-      if (!tabs.includes(view.dataset.demoView)) view.remove();
+      if (!tabs.includes(view.dataset.demoView)) {captureRun?.unmount(view);view.remove();}
     }
-    $('editorTabs').innerHTML=tabs.map(path=>`<div role="tab" tabindex="${path===active?0:-1}" aria-selected="${path===active}" class="editor-tab" data-tab="${esc(path)}">${path.startsWith('@')?icon(presetWebviews.has(path)||['@task','@fsdp','@msprof','@inference'].includes(path)?'browser':path==='@settings'?'settings-gear':'diff'):fileIcon(path)}<span>${esc(label(path))}</span>${dirty.has(path)?'<span class="tab-dirty">●</span>':''}<button class="tab-close" data-close="${esc(path)}" aria-label="关闭 ${esc(label(path))}" title="关闭 (${navigator.platform.includes('Mac')?'⌘':'Ctrl'}+W)">${icon('close')}</button></div>`).join('');
+    $('editorTabs').innerHTML=tabs.map(path=>`<div role="tab" tabindex="${path===active?0:-1}" aria-selected="${path===active}" class="editor-tab" data-tab="${esc(path)}">${path.startsWith('@')?icon(presetWebviews.has(path)||path===captureRun?.tab||path===captureRun?.boardTab||['@task','@fsdp','@msprof','@inference'].includes(path)?'browser':path==='@settings'?'settings-gear':'diff'):fileIcon(path)}<span>${esc(label(path))}</span>${dirty.has(path)?'<span class="tab-dirty">●</span>':''}<button class="tab-close" data-close="${esc(path)}" aria-label="关闭 ${esc(label(path))}" title="关闭 (${navigator.platform.includes('Mac')?'⌘':'Ctrl'}+W)">${icon('close')}</button></div>`).join('');
     if (!tabs.includes(lastWebview)) lastWebview=tabs.find(isWebview);
   }
   function closeTab(tab) {
@@ -166,7 +167,7 @@
     }
     const {displayAddress}=webviewAddress(view?.dataset.pageUrl);
     const text=bar.querySelector('.webview-address-text');
-    text.textContent=tab===captureRun?.tab ? view?.dataset.pageUrl||label(tab) : tab==='@fsdp' || tab==='@msprof' ? displayAddress.split('/').pop() || label(tab) : displayAddress||label(tab);
+    text.textContent=tab===captureRun?.tab||tab===captureRun?.boardTab ? view?.dataset.pageUrl||label(tab) : tab==='@fsdp' || tab==='@msprof' ? displayAddress.split('/').pop() || label(tab) : displayAddress||label(tab);
     text.title=text.textContent;
     const [back,forward,reload]=bar.querySelectorAll('[data-webview-nav]');
     const focused=bar.contains(document.activeElement) ? document.activeElement : null;
@@ -252,6 +253,7 @@
     }
     const iframe=view?.querySelector('iframe');
     if (webviewHistory.has(view) && iframe?.contentDocument) return iframe.contentWindow.location.reload();
+    if(view)captureRun?.unmount(view);
     view?.remove();
     renderWebviews();
   }
@@ -483,6 +485,7 @@
     view.dataset.demoView=tab;
     container.append(view);
     if (tab==='@task') return renderTaskWebview(view);
+    if (captureRun && tab===captureRun.boardTab) return captureRun.mountBoard(view);
     if (captureRun && tab===captureRun.tab) return captureRun.mount(view);
     if (tab==='@s1') {view.innerHTML=S1.render(storyState());return;}
     if (tab==='@msprof') {
@@ -1155,6 +1158,8 @@
   }
   function showChatSession(id, transcript){
     cancelResponse();
+    // A slow-step investigation starts from the run, not the editor's default shell file.
+    if(id===captureRun?.history.id && context===initialFile)setContext('');
     chatSessionId=id;
     messages=transcript;
     frame.classList.remove('chat-hidden');
@@ -1259,11 +1264,12 @@
     openMindspeed,
     revealSource,reviewDiff:()=>{document.dispatchEvent(new CustomEvent('msi:window-open'));reviewDiff();},
     start:()=>{selectStory('S1');startCheck();},next,exportPackage,chooseCandidate,openEvidence:()=>openDemoWebview('@s1'),
-    setAgentHost,webviewState,renderWebviewAddress,openWebview:openDemoWebview,openStrategy,openRepairReview,closeWebview:closeTab,reloadWebview,
+    isAgentHost:()=>agentHost,setAgentHost,webviewState,renderWebviewAddress,openWebview:openDemoWebview,openStrategy,openRepairReview,closeWebview:closeTab,reloadWebview,
     setAgentTheme:value=>{agentThemeId=value;syncWebviewTheme();},
     chatHistory:chatHistoryEntries,selectChatHistory,
     chatState:()=>({
-      id:chatSessionId,title:chatTopic('新建对话'),messages,busy,context,taskId:storyState().taskId,
+      id:chatSessionId,title:chatTopic('新建对话'),messages,busy,context,
+      taskId:chatSessionId===captureRun?.history.id?'Step 3976–3980 · Rank 2':storyState().taskId,
       draft:pendingReply?.thread===messages?{
         html:pendingReply.html,phase:pendingReply.thinking?'waiting':pendingReply.toolLoading?'tool':'output',
         pendingLabel:pendingReply.pendingLabel,
@@ -1285,6 +1291,9 @@
     const button=target.getBoundingClientRect();
     if (button.left<row.left) quickActions.scrollLeft+=button.left-row.left;
     else if (button.right>row.right) quickActions.scrollLeft+=button.right-row.right;
+  });
+  document.addEventListener('msdemo:training-notice',e=>{
+    if(!agentHost&&active!==captureRun?.boardTab)notify(e.detail);
   });
   captureRun?.connect(thread=>{
     if(messages===thread)renderChat({followReply:true});

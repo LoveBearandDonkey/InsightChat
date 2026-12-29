@@ -65,7 +65,7 @@
           <button type="button" data-agent-page aria-controls="agentTopicPage">${icon('library')}<span>案例&amp;资产库</span></button>
           <button type="button" data-agent-page aria-controls="agentTopicPage">${icon('type-hierarchy')}<span>自动工作流</span></button>
           <button id="agentModeling" type="button" data-agent-page aria-controls="agentTopicPage">${icon('tools')}<span>工具集</span></button>
-          <button id="agentMonitoring" type="button" data-agent-page aria-controls="agentTopicPage">${icon('dashboard')}<span>监控大盘</span></button>
+          <button id="agentMonitoring" type="button" data-agent-page aria-controls="agentTopicPage">${icon('dashboard')}<span>监控大盘</span><i id="agentRunBadge" hidden></i></button>
           <button type="button" data-agent-page aria-controls="agentTopicPage">${icon('account')}<span>我与昇腾</span></button>
         </div>
         <section class="agent-project-group" aria-labelledby="agentProjectGroup">
@@ -85,7 +85,10 @@
       </aside>
       <section id="agentTopicPage" class="agent-topic-page" aria-labelledby="agentTopicPageTitle" hidden>
         <h1 id="agentTopicPageTitle" tabindex="-1"></h1>
-        <div id="agentMonitoringContent" class="agent-topic-webview" hidden></div>
+        <div id="agentMonitoringContent" class="agent-topic-webview" hidden>
+          <div id="agentTrainingBoard" hidden></div>
+          <div id="agentTrainingTwin" hidden></div>
+        </div>
       </section>
       ${CHAT.template}
       <section id="agentTui" class="agent-tui" aria-label="msAgent TUI" hidden>
@@ -159,7 +162,13 @@
     wm.open();
     // Preserve the live run and its confirmation card when switching from VS Code.
     const run=window.MS_DYNAMIC_CAPTURE;
-    if(run && current().id===run.history.id){
+    if(run && snapshot().active===run.boardTab){
+      firstOpen=false;
+      closedView=null;
+      showMonitoring();
+      return;
+    }
+    if(run && current().id===run.history.id && !activeTopicPage){
       firstOpen=false;
       closedView=null;
       setMode('gui');
@@ -591,6 +600,34 @@
     renderTopics();renderTui();updateMcpStatus();syncComposer();syncConversationPresentation();
     renderTurnNavigation(thread);
   }
+  // Both tasks live in the same top-level page. Navigation never depends on the active chat.
+  function showMonitoredTask(capture=window.MS_DYNAMIC_CAPTURE?.active){
+    const run=window.MS_DYNAMIC_CAPTURE;
+    const board=$('agentTrainingBoard'),twin=$('agentTrainingTwin');
+    let chooser=$('agentTrainingChoice');
+    if(!chooser && run && location.protocol!=='data:' && !window.__capturePage){
+      chooser=document.createElement('select');
+      chooser.id='agentTrainingChoice';
+      chooser.setAttribute('aria-label','切换训练任务');
+      chooser.innerHTML='<option value="capture">'+run.model+'</option><option value="twin">openPangu · 预训练</option>';
+      chooser.onchange=()=>showMonitoredTask(chooser.value==='capture');
+      $('agentTopicPageTitle').after(chooser);
+    }
+    if(chooser)chooser.value=capture?'capture':'twin';
+    board.hidden=!capture;
+    twin.hidden=!!capture;
+    if(capture)run.mountBoard(board);
+    else if(!twin.firstElementChild)window.MS_TRAINING_MONITORING.render(twin);
+  }
+  function showMonitoring(){
+    if(restoreMonitorSidebar){setSidebarCollapsed(false);restoreMonitorSidebar=false;}
+    if(activeTopicPage===$('agentMonitoring'))showMonitoredTask();
+    else setTopicPage($('agentMonitoring'));
+  }
+  function showCaptureChat(){
+    showPreview(false);
+    setMode('gui');
+  }
   function setTopicPage(button){
     if(button===activeTopicPage)return;
     activeTopicPage?.removeAttribute('aria-current');
@@ -601,12 +638,14 @@
     frame.classList.toggle('has-topic-page',open);
     $('agentTopicPage').hidden=!open;
     monitoring.hidden=button!==$('agentMonitoring');
-    if(!monitoring.hidden&&!monitoring.firstElementChild)window.MS_TRAINING_MONITORING.render(monitoring);
+    if(!monitoring.hidden)showMonitoredTask();
+    const chooser=$('agentTrainingChoice');
+    if(chooser)chooser.hidden=monitoring.hidden;
     updateConversationVisibility();
     updatePreviewVisibility();
     if(open){
       button.setAttribute('aria-current','page');
-      title.textContent=button.textContent.trim();
+      title.textContent=button===$('agentMonitoring')?'监控大盘':button.textContent.trim();
       title.focus({preventScroll:true});
     }
     renderTopics();
@@ -633,6 +672,7 @@
   function showPreview(open){
     previewOpen=open;
     updatePreviewVisibility();
+    if(!open&&restoreMonitorSidebar){setSidebarCollapsed(false);restoreMonitorSidebar=false;}
     if(open)renderPreview();
   }
   function openPreview(){
@@ -642,11 +682,15 @@
     if(!selected)host.openWebview('@task');
   }
   const previewContent=$('agentPreviewContent'),gui=$('agentGui');
+  let restoreMonitorSidebar=false;
   function collapseSidebarForNarrowPreview(){
     if(frame.hidden||$('agentPreview').hidden||frame.classList.contains('is-sidebar-collapsed'))return;
     // The preview animates from zero even when its final width is ample.
     if(gui.getAnimations().some(a=>a.transitionProperty==='grid-template-columns'))return;
-    if(previewContent.getBoundingClientRect().width<780)setSidebarCollapsed(true);
+    if(previewContent.getBoundingClientRect().width<780){
+      if(host.webviewState().selected===window.MS_DYNAMIC_CAPTURE?.tab)restoreMonitorSidebar=true;
+      setSidebarCollapsed(true);
+    }
   }
   new ResizeObserver(()=>requestAnimationFrame(collapseSidebarForNarrowPreview)).observe(previewContent);
   gui.addEventListener('transitionend',event=>{
@@ -732,14 +776,7 @@
     setTopicSearchOpen(false);
   };
   frame.querySelectorAll('[data-agent-page]').forEach(button=>{
-    button.onclick=()=>{
-      const run=window.MS_DYNAMIC_CAPTURE;
-      if(button===$('agentMonitoring') && run && current().id===run.history.id) {
-        host.openWebview(run.tab);
-        return;
-      }
-      setTopicPage(button);
-    };
+    button.onclick=()=>button===$('agentMonitoring') ? showMonitoring() : setTopicPage(button);
   });
   $('agentTopics').addEventListener('scroll',hideTopicTooltip,{passive:true});
   $('agentTopicList').addEventListener('pointerover',e=>{const button=e.target.closest('[data-topic]');if(button&&!button.contains(e.relatedTarget))showTopicTooltip(button);});$('agentTopicList').addEventListener('pointerout',e=>{const button=e.target.closest('[data-topic]');if(button&&!button.contains(e.relatedTarget))hideTopicTooltip();});$('agentTopicList').addEventListener('focusin',e=>{const button=e.target.closest('[data-topic]');if(button)showTopicTooltip(button);});$('agentTopicList').addEventListener('focusout',hideTopicTooltip);$('agentTopicList').addEventListener('scroll',hideTopicTooltip,{passive:true});window.addEventListener('resize',hideTopicTooltip);
@@ -998,6 +1035,9 @@
   modal.addEventListener('close',()=>{if(activeDialog===modal)closeDialog();});
   modal.querySelector('[data-msagent-mcp-tabs]').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const buttons=[...modal.querySelectorAll('[data-mcp-tab]')];let index=buttons.indexOf(e.target);index=e.key==='Home'?0:e.key==='End'?buttons.length-1:(index+(e.key==='ArrowRight'?1:buttons.length-1))%buttons.length;buttons[index].click();buttons[index].focus();});
   document.addEventListener('keydown',e=>{if(!activeDialog||desktop.dataset.activeWindow!=='agent'||!frame.contains(e.target))return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeDialog();return;}if(e.key!=='Tab')return;const controls=dialogControls(activeDialog),first=controls[0],last=controls.at(-1);if(!controls.length)return;if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}},true);
+  document.addEventListener('msdemo:training-notice',e=>{
+    if(host.isAgentHost()&&(activeTopicPage!==$('agentMonitoring')||$('agentTrainingBoard').hidden)) notify(e.detail);
+  });
   document.addEventListener('msdemo:state-changed',render);
   document.addEventListener('msdemo:chat-changed',render);
   document.addEventListener('msdemo:composer-changed',syncComposer);
@@ -1009,7 +1049,7 @@
   function setPreviewWidth(requested){const panel=mode==='gui'?conversation:tui,available=panel.getBoundingClientRect().width+$('agentPreview').getBoundingClientRect().width;if(!available)return;const max=Math.max(0,available-380),min=Math.min(available/2,max),width=Math.min(max,Math.max(min,requested));frame.style.setProperty('--agent-preview-track',(width/(available-width))+'fr');$('agentPreviewResize').setAttribute('aria-valuemin',String(Math.round(min/available*100)));$('agentPreviewResize').setAttribute('aria-valuemax',String(Math.round(max/available*100)));$('agentPreviewResize').setAttribute('aria-valuenow',String(Math.round(width/available*100)));}
   $('agentPreviewResize').addEventListener('pointerdown',event=>{if(event.button!==0)return;event.preventDefault();const start=event.clientX,width=$('agentPreview').getBoundingClientRect().width;document.body.classList.add('is-agent-dragging');const move=e=>setPreviewWidth(width+start-e.clientX);const end=()=>{document.body.classList.remove('is-agent-dragging');window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end);};window.addEventListener('pointermove',move);window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);});$('agentPreviewResize').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();setPreviewWidth($('agentPreview').getBoundingClientRect().width+(e.key==='ArrowLeft'?20:-20));});
   document.addEventListener('keydown',e=>{if(desktop.dataset.activeWindow!=='agent'||activeDialog)return;if(e.ctrlKey&&e.key.toLowerCase()==='n'){e.preventDefault();newTopic();}if(e.ctrlKey&&e.key.toLowerCase()==='b'){e.preventDefault();setSidebarCollapsed(!frame.classList.contains('is-sidebar-collapsed'));}if(e.key==='Escape'){hideTopicTooltip();if(current().busy)host.stopChat();}});
-  window.MS_AGENT=Object.freeze({open,getState:()=>({mode,themeId,activeId:current().id,previewType:$('agentPreview').hidden?null:host.webviewState().selected,visible:wm.visible,topics:host.chatHistory(),mcpReady:providerEnabled,endpoint:mcpEndpoint,capabilities:capabilities.map(s=>({id:s.id,enabled:s.enabled,tools:s.tools})),exposedTools:capabilities.filter(s=>s.enabled).reduce((n,s)=>n+s.tools,0)})});
+  window.MS_AGENT=Object.freeze({open,showMonitoring,showCaptureChat,getState:()=>({mode,themeId,activeId:current().id,previewType:$('agentPreview').hidden?null:host.webviewState().selected,visible:wm.visible,topics:host.chatHistory(),mcpReady:providerEnabled,endpoint:mcpEndpoint,capabilities:capabilities.map(s=>({id:s.id,enabled:s.enabled,tools:s.tools})),exposedTools:capabilities.filter(s=>s.enabled).reduce((n,s)=>n+s.tools,0)})});
   setSidebarCollapsed(false);applyTheme(themeId);render();updatePreviewVisibility();activate('main');
   if(new URLSearchParams(location.search).get('app')==='msagent')open();
 })();

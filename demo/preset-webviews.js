@@ -107,6 +107,14 @@
     page.head.insertAdjacentHTML('beforeend', `<style>
       .train-twin-page .pto-ide-frame__topbar[hidden],
       .train-twin-page .pto-ide-frame__activity-rail[hidden] { display: none !important; }
+      /* The published dashboard still uses the gradient and resets the light graph card. */
+      :root[data-theme] { --ide-gradient-bg: #000000; --ide-aura-bg: none; }
+      :root[data-theme="light"] { --ide-gradient-bg: #ffffff; }
+      body.train-twin-page { background: var(--ide-frame-page-bg); }
+      body.train-twin-page .twin-center-scroll > .twin-graph-card {
+        border-color: var(--border-subtle);
+        border-radius: var(--radius-lg);
+      }
       /* Keep the dashboard background around both rows, replacing the chart row's right inset. */
       .train-twin-page > .pto-ide-frame { padding: 8px; }
       .train-twin-page .twin-center-scroll { padding-right: 0; }

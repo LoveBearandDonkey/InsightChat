@@ -31,16 +31,23 @@ FSDP Turbo 与 msModeling WebView 优先加载 GitHub Pages 发布版。线上�
 
 在「可选采集方案」底部点「应用方案」，对话区会自动添加一条列出目标文件的提问，随即显示修改进度。输入框内的草稿会保留，无需再次发送。回答结束后自动打开「代码变更」，展示点击时所选方案的文件和逐行差异。此操作仅在 Demo 中展示改动，不写入本地工程，也不会启动采集。
 
-### msProf 动态采集与训练大盘
+### msProf 动态采集与监控大盘
 
-在「应用方案」的回答里点「启动训练与采集」，可回放八卡微调和轻量监控。从欢迎页点「动态采集」可直接打开第 4 批慢步的训练大盘。从历史记录进入「动态采集 · 训练慢步排查」时，点回答中的「打开训练大盘」即可查看。两种宿主共用同一次回放。本地入口为 [MS Agent](http://127.0.0.1:2027/demo/?app=msagent&story=dynamic-capture) 和 [VS Code](http://127.0.0.1:2027/demo/?story=dynamic-capture)。
+从「应用方案」的回答里点「启动训练与采集」，或者直接打开 [MS Agent](http://127.0.0.1:2027/demo/?app=msagent&story=dynamic-capture) 和 [VS Code](http://127.0.0.1:2027/demo/?story=dynamic-capture) 的慢步场景。在同一个演示桌面中，两种宿主共用 Orion-Assist-32B 的一次回放。刷新整个演示或另开浏览器标签会开始独立的会话。
 
-1. 在训练大盘点第 3、4 批对照单步耗时，点「查看补采方案」。该作业启动前已设置 `PROFILING_MODE=dynamic`。
-2. 在回答的动态采集卡片中核对 PID。默认选择 Rank 0–3 的通信和 Host 调度，可换到容器 PID、加采另外四卡或只看通信。选择 5、10 或 20 秒后，点「立即补采」。
-3. 观察动态连接、采样、分批落盘和解析。默认 10 秒共 5 批，最后一批写完后自动给出初判。告警的 84 ms 和新窗口中的 86.365 ms 是两次不同的等待。
-4. 选择继续、从第 3960 步的断点续训或从头重训。完成后点「导入 Insight 查看时间线」，打开内置的四卡 `level2` 记录。额外四卡记录不在该视图内。点「重新演示」可重放。
+1. MS Agent 侧栏「监控大盘」按任务展示进度。独立客户端保留原来的 openPangu 预训练入口，可以在右上角切换任务。VS Code 可用状态栏的「监控大盘」返回当前作业。换对话或关闭详情页不会中断任务。
+2. 在进度轴点「慢步 3976–3980」，对照第 3、4 批的步耗时和等待。点「查看 Agent 建议」带入任务、步区间和 Rank。启动前已设置 `PROFILING_MODE=dynamic`。
+3. 默认补采 Rank 0–3 的 HCCL 通信和 Host 调度 10 秒。回答里的卡片可改为容器 PID、加采 Rank 4–7、只采通信，或改用 5、20 秒。点「详细配置」打开 msProf 的进程映射表，两处修改同步。确认「立即补采」后回到大盘。
+4. 在「采集」中观察分片，全部解析后可点每个分片比较性能。「回看慢步」可切回告警时段。原来的 84 ms 和新窗口中的 86.365 ms 分属两次等待。事件流记录申请、确认和决策。
+5. 可直接继续训练，或从「分析与其他方案」选择从第 3960 步断点续训、从头重训。结束后在「制品」打开 Insight 内置四卡 `level2`。额外四卡保存在单独的演示目录。
 
-`dynamic-capture.js` 和 `dynamic-capture.css` 按性能采集实验台的 Dynamic Attach 流程构造，使用 MS Tools Design System 0.1.8（4943cef0d901367bb6859d1b6b2ea699b786aa91）的面板、分段选择、多选框和按钮规范。训练、PID、落盘和判断均为浏览器回放。不会提交作业、读写采集目录或调用真实导入服务。
+`dynamic-capture.js` 维护演示任务，`training-monitor.js` 将同一份状态映射到监控大盘和 msProf 详情。模型名及规模、训练、进程、落盘和初判均为演示设定，不会提交作业、操作实际进程或写入采集目录。界面按 MS Tools Design System 0.1.8（4943cef0d901367bb6859d1b6b2ea699b786aa91）的面板、分段选择、多选框、按钮和下划线页签规范适配。
+
+#### 更新监控大盘 V2
+
+在 InsightChat 根目录运行 `node tools/sync-training-monitor.cjs` 重建 `demo/training-monitor-source.js`，加 `--check` 可校验一致性。默认读取相邻仓库 `compute-graph-viewer-wzh/Profiling_Insight_and_Tool/training-run-twin-standalone/training-monitoring-v2.html`，也可把 HTML 路径作为参数传入。脚本读取该页进度轴、整网图、底部页签和原生 3D 图组件，保留正视、侧视、Fit、平移、缩放与算子染色。八卡任务单独驱动图表和告警，避免混入预训练示例的时钟与诊断数据。源页保持不变。
+
+更新演示稿时，完成 `npm run sync:demo-assets` 和 `npm run verify:demo-assets` 后，在相邻 AI-Development-Toolchain 仓库执行 `node Plan/agent-deck/sync-insightchat.cjs`。托管版和离线版均内置同一套任务组件。
 
 ### msModeling 推理性能仿真
 
