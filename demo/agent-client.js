@@ -641,9 +641,20 @@
     const {selected}=host.webviewState();
     if(!selected)host.openWebview('@task');
   }
+  const previewContent=$('agentPreviewContent'),gui=$('agentGui');
+  function collapseSidebarForNarrowPreview(){
+    if(frame.hidden||$('agentPreview').hidden||frame.classList.contains('is-sidebar-collapsed'))return;
+    // The preview animates from zero even when its final width is ample.
+    if(gui.getAnimations().some(a=>a.transitionProperty==='grid-template-columns'))return;
+    if(previewContent.getBoundingClientRect().width<780)setSidebarCollapsed(true);
+  }
+  new ResizeObserver(()=>requestAnimationFrame(collapseSidebarForNarrowPreview)).observe(previewContent);
+  gui.addEventListener('transitionend',event=>{
+    if(event.target===gui&&event.propertyName==='grid-template-columns')collapseSidebarForNarrowPreview();
+  });
   function renderPreview(){
     const {tabs,selected}=host.webviewState();
-    const tablist=$('agentPreviewTabs'),bar=$('agentPreviewAddress'),panel=$('agentPreviewContent');
+    const tablist=$('agentPreviewTabs'),bar=$('agentPreviewAddress'),panel=previewContent;
     const markup=tabs.map(({id,title},index)=>{
       const active=id===selected;
       return '<div class="agent-preview-tab'+(active?' is-selected':'')+'"><button id="agent-webview-tab-'+index+'" role="tab" type="button" aria-controls="agentPreviewContent" aria-selected="'+active+'" tabindex="'+(active?'0':'-1')+'" data-preview-tab="'+esc(id)+'" title="'+esc(title)+'">'+esc(title)+'</button><button type="button" tabindex="-1" data-preview-close="'+esc(id)+'" title="关闭 '+esc(title)+'" aria-label="关闭 '+esc(title)+'">'+icon('close')+'</button></div>';
@@ -993,7 +1004,6 @@
   document.addEventListener('msdemo:webviews-changed',renderPreview);
   document.addEventListener('msdemo:reveal-webview',()=>{
     setTopicPage(null);
-    if(current().id===window.MS_DYNAMIC_CAPTURE?.history.id && frame.clientWidth<1080)setSidebarCollapsed(true);
     showPreview(true);
   });
   function setPreviewWidth(requested){const panel=mode==='gui'?conversation:tui,available=panel.getBoundingClientRect().width+$('agentPreview').getBoundingClientRect().width;if(!available)return;const max=Math.max(0,available-380),min=Math.min(available/2,max),width=Math.min(max,Math.max(min,requested));frame.style.setProperty('--agent-preview-track',(width/(available-width))+'fr');$('agentPreviewResize').setAttribute('aria-valuemin',String(Math.round(min/available*100)));$('agentPreviewResize').setAttribute('aria-valuemax',String(Math.round(max/available*100)));$('agentPreviewResize').setAttribute('aria-valuenow',String(Math.round(width/available*100)));}
