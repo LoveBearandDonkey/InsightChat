@@ -59,26 +59,17 @@
       </div>
     </main>`;
   function welcome(suggestions){
-    const guidance={
-      start:{art:1,tag:'配置校验',description:'联合检查训练脚本和模型配置'},
-      'fsdp-optimize':{art:2,tag:'显存试算',description:'估算单卡峰值，比较重计算和 Swap'},
-      'msprof-plan':{art:3,tag:'msProf',description:'预估采集开销和数据量，生成采集脚本'},
-      'dynamic-capture':{art:2,tag:'msProf',description:'在训练大盘追踪慢步，临时补采通信现场'},
-      'inference-start':{art:3,tag:'msModeling',description:'对比候选部署方案的推理表现'},
-      'constraint-capacity':{art:1,tag:'容量预估',description:'查看各流水线阶段的显存余量'},
-    };
     return `<div class="agent-chat-only wzh-chat-welcome">
       <div class="wzh-chat-welcome-hero">
         <canvas class="wzh-chat-welcome-dots" aria-hidden="true"></canvas>
         ${img('msinsightbotAvatar.png','wzh-chat-welcome-logo')}
         <div class="wzh-chat-welcome-text">MS Agent 与你一起开发和调优</div>
       </div>
-      <div class="wzh-chat-guide-list">${suggestions.map(({action,label})=>{
-        const {art,tag,description}=guidance[action];
+      <div class="wzh-chat-guide-list">${suggestions.map(({action,label,art,tag,description})=>{
         return `<button class="wzh-chat-guide-card" type="button" data-action="${esc(action)}">${img('guidecard'+art+'.png','wzh-chat-guide-icon')}
           <span class="wzh-chat-guide-text">
             <span class="wzh-chat-guide-title">${esc(label)}</span>
-            <span class="wzh-chat-guide-sub"><span class="wzh-chat-guide-tag">${img('quote.svg')}${tag}</span><span class="wzh-chat-guide-desc">${description}</span></span>
+            <span class="wzh-chat-guide-sub"><span class="wzh-chat-guide-tag">${img('quote.svg')}${esc(tag)}</span><span class="wzh-chat-guide-desc">${esc(description)}</span></span>
           </span>
         </button>`;
       }).join('')}</div>

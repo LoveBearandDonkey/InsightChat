@@ -52,15 +52,44 @@
     '@constraint/'+id,{url:constraintHistory.url+'?case='+encodeURIComponent(id),title:label+' · 配置约束'},
   ]));
   const capacityRound = constraintHistory?.rounds.find(round=>round.id==='capacity');
-  const capacitySuggestion = {action:'constraint-capacity', glyph:'dashboard', label:'训练配置容量预估'};
-  const chatSuggestions = [
-    {action:'start', glyph:'checklist', label:'检查当前训练配置'},
-    {action:'fsdp-optimize', glyph:'code', label:'训练加速和访存寻优'},
-    {action:'msprof-plan', glyph:'pulse', label:'性能采集方案拟定'},
-    ...(captureRun?[{action:'dynamic-capture', glyph:'dashboard', label:'动态采集'}]:[]),
-    {action:'inference-start', glyph:'graph', label:'推理性能仿真'},
-    ...(capacityRound?[capacitySuggestion]:[]),
+  const mindspeedDemo=window.MS_MINDSPEED_DEMO;
+  // Both clients use these scenarios. Each renders its own welcome controls.
+  const trainingCheck = {
+    action:'start',glyph:'checklist',label:'检查当前训练配置',
+    art:1,tag:'配置校验',description:'联合检查训练脚本和模型配置',
+    history:{id:'training-config-check',question:mindspeedDemo.question,answer:()=>mindspeedDemo.history(DEMO.files)},
+  };
+  const otherSuggestions = [
+    {
+      action:'fsdp-optimize',glyph:'code',label:'训练加速和访存寻优',
+      art:2,tag:'显存试算',description:'估算单卡峰值，比较重计算和 Swap',
+      history:{id:'fsdp-training-optimization',title:'训练加速与显存寻优',rounds:[
+        {question:fsdp.openingQuestion,answer:fsdp.openingAnswer},
+        {question:fsdp.question,answer:()=>fsdp.answer(esc)},
+      ]},
+    },
+    {
+      action:'msprof-plan',glyph:'pulse',label:'性能采集方案拟定',
+      art:3,tag:'msProf',description:'预估采集开销和数据量，生成采集脚本',
+      history:msprof.history,
+    },
+    ...(captureRun?[{
+      action:'dynamic-capture',glyph:'dashboard',label:'动态采集',
+      art:2,tag:'msProf',description:'追踪慢步，补采通信数据',
+    }]:[]),
+    {
+      action:'inference-start',glyph:'graph',label:'推理性能仿真',
+      art:3,tag:'msModeling',description:'对比候选部署方案的推理表现',
+      history:{id:'inference-assessment',question:inference.question,answer:()=>inference.history(esc)},
+    },
+    ...(capacityRound?[{
+      action:'constraint-capacity',glyph:'dashboard',label:'训练配置容量预估',
+      art:1,tag:'容量预估',description:'查看各流水线阶段的显存余量',
+      history:{question:capacityRound.question,answer:()=>constraintReply(capacityRound)},
+    }]:[]),
   ];
+  const welcomeSuggestions = [...otherSuggestions,trainingCheck];
+  const chatSuggestions = [trainingCheck,...otherSuggestions];
   let pendingReply, fsdpView, nextFsdpPage, nextInferencePage;
   let strategyHash = '#strategy-simulation';
   const terminalLines = ['<span class="dim">S1 · 64 → 32 卡 · 本轮不占卡 · 无 MCP / 训练作业</span>'];
@@ -284,8 +313,11 @@
   }
   function renderStoryPreview(){ $('editorContent').innerHTML=`<article class="story-preview"><small>${esc(story.id)} / SCENARIO PREVIEW</small><h1>${esc(story.title)}</h1><p>${esc(story.role)}</p><p>${esc(story.description)}</p><div class="route">${esc(story.handoff)}</div><p class="scope">此故事已预留入口，尚未制作完整操作脚本。当前仅展示目标流程，不产生检查结果或通过状态。</p><button class="primary-btn" id="backToS1">返回 S1 完整演示</button></article>`; $('backToS1').onclick=()=>selectStory('S1'); }
   function welcome(){
-    const cards=chatSuggestions.map(({action,glyph,label})=>`<button type="button" class="suggestion" data-action="${action}">${icon(glyph)}<span>${label}</span>${icon('arrow-right')}</button>`).join('');
-    return `<div class="welcome ide-chat-only"><div class="welcome-mark">${icon('copilot-large')}</div><h2>使用 Agent 构建</h2><p>从代码到运行，描述你要完成的任务。Agent 可以使用工作区中的文件和工具。</p><div class="chat-suggestions">${cards}</div><p class="shortcut-note">添加文件上下文 <kbd>Ctrl</kbd> + <kbd>#</kbd></p></div>`+agentChat.welcome(chatSuggestions);
+    const cards=welcomeSuggestions.map(({action,glyph,label,tag,description})=>{
+      const detail=esc(`${tag} · ${description}`);
+      return `<button type="button" class="suggestion" data-action="${esc(action)}" title="${detail}" aria-description="${detail}">${icon(glyph)}<span>${esc(label)}</span>${icon('arrow-right')}</button>`;
+    }).join('');
+    return `<div class="welcome ide-chat-only"><div class="welcome-mark">${icon('copilot-large')}</div><h2>使用 Agent 构建</h2><p>从代码到运行，描述你要完成的任务。Agent 可以使用工作区中的文件和工具。</p><div class="chat-suggestions">${cards}</div><p class="shortcut-note">添加文件上下文 <kbd>Ctrl</kbd> + <kbd>#</kbd></p></div>`+agentChat.welcome(welcomeSuggestions);
   }
   function chatTopic(fallback='聊天'){
     if(chatTitles.has(chatSessionId))return chatTitles.get(chatSessionId);
@@ -349,7 +381,11 @@
     const pending = draft ? `<article id="demoPendingReply" class="interactive-item-container interactive-response wzh-chat-message ai wzh-chat-body-content" aria-busy="true"><div class="header"><span class="thinking-complete" role="status">${draft.thinking ? `${icon('loading codicon-modifier-spin')}${esc(draft.pendingLabel || '正在思考')}` : '思考完成' + icon('chevron-right')}</span></div>${draft.toolLoading||''}<div class="value wzh-chat-answer" inert>${draft.html}</div></article>` : '';
     chatMessages.innerHTML=articles+pending||welcome();
     quickActions.hidden=!messages.length || chatSessionId===captureRun?.history.id;
-    scrollChatToBottom();
+    if (messages.length || draft) scrollChatToBottom();
+    else {
+      followedChatEnd=null;
+      chatMessages.scrollTop=0;
+    }
     if (draft || followReply) {
       replyResizeObserver.observe(chatMessages);
       for (const article of chatMessages.children) replyResizeObserver.observe(article);
@@ -1108,17 +1144,9 @@
     window.dispatchEvent(new Event('resize'));
   };
   const chatSessions=new Map();
-  const mindspeedDemo=window.MS_MINDSPEED_DEMO;
-  const demoHistories=[
-    {id:'training-config-check',title:'检查当前训练配置',question:mindspeedDemo.question,answer:()=>mindspeedDemo.history(DEMO.files)},
-    {id:'fsdp-training-optimization',title:'训练加速与显存寻优',rounds:[
-      {question:fsdp.openingQuestion,answer:fsdp.openingAnswer},
-      {question:fsdp.question,answer:()=>fsdp.answer(esc)},
-    ]},
-    msprof.history,
-    {id:'inference-assessment',title:'推理性能仿真',question:inference.question,answer:()=>inference.history(esc)},
-    ...(capacityRound?[{id:capacitySuggestion.action,title:capacitySuggestion.label,question:capacityRound.question,answer:()=>constraintReply(capacityRound)}]:[]),
-  ];
+  // Dynamic capture has its own live transcript at the top of builtInHistory.
+  const demoHistories=chatSuggestions.filter(item=>item.history)
+    .map(({action,label,history})=>({id:action,title:label,...history}));
   let chatSessionId='current', chatSequence=0;
   const chatTitles=new Map();
   function rememberChat(){

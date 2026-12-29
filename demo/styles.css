@@ -112,3 +112,13 @@ dialog{color:var(--text);background:#252526;border:1px solid #454545;border-radi
 #chatMessages a>.codicon-link{font-size:14px}
 
 .ide #chatMessages .agent-chat-only{display:none}
+
+/* Keep the six native suggestions in view in shorter VS Code windows. */
+#chatPanel #chatMessages:has(>.welcome){container:ide-welcome / size}
+@container ide-welcome (max-height:528px){
+  .welcome{padding-block:8px}
+  .welcome-mark{height:48px;margin-bottom:4px}
+  .welcome h2{margin-bottom:4px}
+  .welcome>p{margin-bottom:0}
+  .welcome .shortcut-note{margin-top:12px}
+}
