@@ -80,7 +80,7 @@
   color:var(--foreground);font-family:var(--font-sans);
 }
 .agent-topic-page>h1{margin:0;font-size:20px;font-weight:700;line-height:32px}
-.agent-topic-webview{position:relative;flex:1;min-height:0;overflow:hidden}
+.agent-topic-webview{position:relative;flex:1;min-height:0;overflow:hidden;border-radius:inherit}
 .agent-topic-webview :is(.mindspeed-webview,.webview-status){background:var(--surface-1);color:var(--foreground)}
 .agent-topic-webview iframe.is-loading{visibility:hidden}
 @media(prefers-reduced-motion:reduce){.agent-client,.agent-gui{transition:none!important}.agent-topic-running{animation:none}}

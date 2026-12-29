@@ -590,7 +590,7 @@
     const result=Promise.resolve().then(()=>answer(draft.controller.signal)).catch(error=>({html:`<p>本次处理未完成。${esc(error.message)}</p>`}));
     const [response]=await Promise.all([result,new Promise(resolve=>setTimeout(resolve,1000))]);
     if (!current()) return;
-    const {onComplete, toolLoading, trailingHtml, ...message}=response;
+    const {onComplete, toolLoading, trailingHtml, preview, ...message}=response;
     function finish() {
       if (!current()) return;
       pendingReply=null;
@@ -598,6 +598,9 @@
       messages.push({role:'assistant',...message,html:message.html+(trailingHtml||'')});
       updateGuide();
       renderChat({followReply:true});
+      // Only a completed playback may reveal a result. History and redraws also renderChat().
+      const link=trailingReplyLink(chatMessages.lastElementChild.querySelector('.wzh-chat-answer'));
+      if (link) openChatWebview(link,preview);
       onComplete?.();
     }
     draft.thinking=false;
@@ -669,7 +672,40 @@
     $(id)?.closest('[data-demo-view]').remove();
     openDemoWebview(tab);
   }
-  function openInference() { openReplyView('@inference','inferenceFrame'); }
+  function trailingReplyLink(answer) {
+    // Follow the end of the answer, ignoring whitespace and the separate training controls.
+    let tail=answer;
+    while (tail?.nodeType===Node.ELEMENT_NODE) {
+      if (tail.matches('a,button')) return tail;
+      tail=Array.from(tail.childNodes).findLast(node=>node.nodeType===Node.TEXT_NODE
+        ? node.textContent.trim() : node.nodeType===Node.ELEMENT_NODE && !node.matches('br,[hidden],.dc-launch'));
+    }
+  }
+  function openMindspeed(id,url) {
+    if (url) mindspeedViews.set(id,url);
+    openDemoWebview('@mindspeed/'+id);
+  }
+  function openChatWebview(link,{page,assessedFrame}={}) {
+    const {action,mindspeedResult}=link.dataset;
+    if (mindspeedResult) openMindspeed(mindspeedResult,link.href);
+    else if (action==='repair-review') openRepairReview(link.closest('[data-message-index]').dataset.messageIndex);
+    else if (Object.hasOwn(msprof.views,action)) openDemoWebview('@msprof',action);
+    else if (action==='fsdp-config') openStrategy('#memory-modeling');
+    else if (action==='fsdp-map') {
+      // Keep the edits and results in the frame that performed this assessment.
+      if (assessedFrame?.isConnected) openDemoWebview('@fsdp');
+      else openStrategy('#strategy-simulation',page);
+    } else if (action==='inference-view') {
+      if (page===undefined) openDemoWebview('@inference');
+      else {
+        nextInferencePage=page;
+        openReplyView('@inference','inferenceFrame');
+      }
+    } else if (action==='evidence') openDemoWebview('@s1');
+    else if (action==='task') openTask();
+    else return false;
+    return true;
+  }
   composer.addEventListener('submit', event => {
     if (event.target !== $('chatForm') || busy || $('chatSend').hidden) return;
     const input = $('chatInput');
@@ -703,7 +739,6 @@
       event.stopPropagation();
       const {action,next,html,copyText}=capture;
       typeDemoReply(value,()=>({html,copyText,captureAction:action,onComplete:()=>{
-        openDemoWebview('@msprof',action);
         if (next && !input.value) setChatDraft(next);
       }}),{charsPerTick:matchMedia('(prefers-reduced-motion: reduce)').matches?Infinity:2});
       return;
@@ -712,7 +747,6 @@
       event.preventDefault();
       event.stopPropagation();
       typeDemoReply(value,()=>({...fsdp.openingAnswer(),onComplete:()=>{
-        openStrategy('#memory-modeling');
         // Leave the next turn editable and never replace a draft typed during the reply.
         if (!input.value) setChatDraft(fsdp.question);
       }}),{charsPerTick:matchMedia('(prefers-reduced-motion: reduce)').matches?Infinity:2});
@@ -733,10 +767,7 @@
         const {data,page}=await readWebviewData('inference',inference.url,inference.frameUrl,
           result=>result?.type==='insightchat:inference-results' && result.hash===inference.hash &&
             Array.isArray(result.candidates) ? result.candidates : null,signal);
-        return {...inference.answer(data,esc),onComplete:()=>{
-          nextInferencePage=page;
-          openInference();
-        }};
+        return {...inference.answer(data,esc),preview:{page}};
       });
       return;
     }
@@ -746,15 +777,15 @@
     }
     typeDemoReply(value,async signal=>{
       if (fsdpView?.frame.isConnected) {
-        openDemoWebview('@fsdp');
+        const assessedFrame=fsdpView.frame;
         const data=await assessStrategy(fsdpView,signal);
         strategyHash='#strategy-simulation';
-        return fsdp.answer(esc,data);
+        return {...fsdp.answer(esc,data),preview:{assessedFrame}};
       }
       const {data,page}=await readWebviewData('fsdp',fsdp.url,localStrategyMap,
         result=>result?.type==='insightchat:fsdp-ready' ? result.summary : null,signal);
       if (!data) throw new Error('未能读取内存仿真结果，请重新打开模型配置。');
-      return {...fsdp.answer(esc,data),onComplete:()=>openStrategy('#strategy-simulation',page)};
+      return {...fsdp.answer(esc,data),preview:{page}};
     });
   }, true);
   window.addEventListener('message', event => {
@@ -864,7 +895,10 @@
     stage=value;exported=stage===9&&exported;
     frame.classList.remove('chat-hidden');
     if (stage===7 && agentHost) document.dispatchEvent(new CustomEvent('msi:window-open'));
-    renderTranscript();openFile(stage===0?'configs/model.yaml':stage===7?'@diff':'@s1');updateGuide();renderPanel();
+    renderTranscript();
+    if (stage===0 || stage===7) openFile(stage===0?'configs/model.yaml':'@diff');
+    else openDemoWebview('@s1');
+    updateGuide();renderPanel();
   }
   function startCheck(prompt){
     if(story.id!=='S1')return showStoryInfo();if(busy)return;
@@ -976,19 +1010,13 @@
   $('editorTabs').onkeydown=e=>{const tab=e.target.closest('[data-tab]');if(!tab)return;if(['Enter',' '].includes(e.key)){e.preventDefault();openFile(tab.dataset.tab);}if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();const index=(tabs.indexOf(tab.dataset.tab)+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length;openFile(tabs[index]);$('editorTabs').querySelector('[aria-selected=true]').focus();}};
   $('storyNav').onclick=e=>{const b=e.target.closest('[data-story]');if(b)selectStory(b.dataset.story);};
   function handleChatClick(e){
-    const action=e.target.closest('[data-action]')?.dataset.action;
-    if(action==='dynamic-capture' && captureRun)return selectChatHistory(captureRun.history.id);
-    if(action==='repair-review')return openRepairReview(e.target.closest('[data-message-index]').dataset.messageIndex);
-    if(Object.hasOwn(msprof.views,action)){
-      e.preventDefault();
-      return openDemoWebview('@msprof',action);
-    }
-    if(action==='fsdp-config'||action==='fsdp-map'||action==='inference-view')e.preventDefault();
-    if(action==='fsdp-config')return openStrategy('#memory-modeling');
-    if(action==='fsdp-map')return openStrategy('#strategy-simulation');
+    const link=e.target.closest('[data-action],[data-mindspeed-result]');
+    if(link && openChatWebview(link))return e.preventDefault();
+    const action=link?.dataset.action;
+    if(action==='dynamic-capture' && captureRun)return captureRun.openDashboard();
     if(action==='msprof-plan')return fillChat(messages.at(-1)?.captureAction==='msprof-config'?msprof.question:msprof.openingQuestion);
     if(action==='fsdp-optimize')return fillChat(messages.length?fsdp.question:fsdp.openingQuestion);
-    if(action)({'inference-start':()=>fillChat(inference.question),'inference-view':()=>openDemoWebview('@inference'),'constraint-capacity':()=>fillChat(capacityRound.question),start:()=>startCheck(),task:openTask,evidence:()=>openDemoWebview('@s1'),test:shortTest,export:exportPackage,explain:explainFile,files:()=>openCommands()})[action]?.();
+    if(action)({'inference-start':()=>fillChat(inference.question),'constraint-capacity':()=>fillChat(capacityRound.question),start:()=>startCheck(),test:shortTest,export:exportPackage,explain:explainFile,files:()=>openCommands()})[action]?.();
     const source=e.target.closest('[data-source]');if(source)revealSource(source.dataset.source,Number(source.dataset.line)||0);
     const copy=e.target.closest('[data-copy]');
     if(copy){
@@ -1145,7 +1173,6 @@
     const entry=builtInHistory.find(item=>item.id===id);
     const transcript=chatSessions.get(id)?.messages || entry?.transcript();
     if (transcript) showChatSession(id,transcript);
-    if (captureRun && id===captureRun.history.id) openDemoWebview(captureRun.tab);
   }
   function beginChatSession(){
     rememberChat();
@@ -1200,7 +1227,7 @@
   window.MS_DEMO=Object.freeze({
     getSnapshot:()=>({...storyState(),active,context,files:{...workspace.files},webviewUrl:workspace.webviewUrl||''}),
     appendMessage:say,typeReply:typeDemoReply,fillChat,fillRepairDraft,logMindspeed:log,
-    openMindspeed:(id,url)=>{if(url)mindspeedViews.set(id,url);openDemoWebview('@mindspeed/'+id);},
+    openMindspeed,
     revealSource,reviewDiff:()=>{document.dispatchEvent(new CustomEvent('msi:window-open'));reviewDiff();},
     start:()=>{selectStory('S1');startCheck();},next,exportPackage,chooseCandidate,openEvidence:()=>openDemoWebview('@s1'),
     setAgentHost,webviewState,renderWebviewAddress,openWebview:openDemoWebview,openStrategy,openRepairReview,closeWebview:closeTab,reloadWebview,

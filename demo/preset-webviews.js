@@ -107,6 +107,11 @@
     page.head.insertAdjacentHTML('beforeend', `<style>
       .train-twin-page .pto-ide-frame__topbar[hidden],
       .train-twin-page .pto-ide-frame__activity-rail[hidden] { display: none !important; }
+      /* Keep the dashboard background around both rows, replacing the chart row's right inset. */
+      .train-twin-page > .pto-ide-frame { padding: 8px; }
+      .train-twin-page .twin-center-scroll { padding-right: 0; }
+      #opvHost[data-embed="1"] { grid-template-rows: minmax(48px, auto) minmax(0, 1fr); }
+      #opvHost .opv-topbar { padding-block: 8px; }
       #opvHost .opv-actions { flex-wrap: wrap; }
     </style>`);
     return '<!doctype html>' + page.documentElement.outerHTML;

@@ -44,8 +44,6 @@
       event.preventDefault();event.stopImmediatePropagation();
       window.MS_DEMO.fillChat(prompt);
     }
-    const link=event.target.closest('[data-mindspeed-result]');
-    if(link){event.preventDefault();window.MS_DEMO.openMindspeed(link.dataset.mindspeedResult,link.href);}
   }
   $('chatMessages').addEventListener('click',handleChatClick,true);
   $('chatQuickActions').addEventListener('click',handleChatClick,true);
@@ -87,7 +85,6 @@
       const execution=local?'MindSpeed MCP 未能完成调用，已改用工作台页面本地校验':'已调用 MindSpeed MCP 的 '+result.calls.map(escape).join('、');
       return {
         html:`<p>${execution}，联合读取 <strong>${escape(active)}</strong> 所在目录的 ${result.files.length} 份配置。${escape(conclusion)}</p>${workbenchLink(result)}`,
-        onComplete:()=>window.MS_DEMO.openMindspeed(result.id,result.url),
       };
     }catch(error){return {html:'<p>'+escape('MindSpeed 配置校验未完成：'+error.message+'；未生成通过结论。')+'</p>'};}
   }

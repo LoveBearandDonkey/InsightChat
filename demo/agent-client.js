@@ -163,7 +163,7 @@
       firstOpen=false;
       closedView=null;
       setMode('gui');
-      host.openWebview(run.tab);
+      if(snapshot().active===run.tab)host.openWebview(run.tab);
       return;
     }
     if(firstOpen){

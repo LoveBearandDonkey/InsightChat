@@ -88,9 +88,13 @@ window.MS_DYNAMIC_CAPTURE = (() => {
       if (finished) refresh(thread);
     }, 250);
   }
+  function openDashboard() {
+    host().selectChatHistory(id);
+    host().openWebview(tab);
+  }
   function launch() {
     reset(true);
-    host().selectChatHistory(id);
+    openDashboard();
     render();
     runClock(time=>{
       batchCount = Math.min(4,Math.floor(time / 0.8));
@@ -326,7 +330,7 @@ window.MS_DYNAMIC_CAPTURE = (() => {
       if (event.target.matches('#chatMessages .dc-card input')) changePlan(event.target);
     });
     addEventListener('load',()=>{
-      if (new URLSearchParams(location.search).get('story')===id) host().selectChatHistory(id);
+      if (new URLSearchParams(location.search).get('story')===id) openDashboard();
     },{once:true});
   }
   function accepts(value,session) {
@@ -335,8 +339,8 @@ window.MS_DYNAMIC_CAPTURE = (() => {
     return /动态采集|动态补采/.test(value) && /训练|慢步|大盘|PID/i.test(value);
   }
   function ask(value) {
-    if (!visible()) host().selectChatHistory(id);
+    if (!visible()) openDashboard();
     propose(value);
   }
-  return {tab,history,connect,mount,accepts,ask,launchControl,launch};
+  return {tab,history,connect,mount,accepts,ask,launchControl,launch,openDashboard};
 })();
