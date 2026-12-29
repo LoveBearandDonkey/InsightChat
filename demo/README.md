@@ -13,6 +13,8 @@ node demo/server.cjs
 
 访问 http://127.0.0.1:2027/demo/ 。可在命令后添加其他端口。
 
+默认只显示桌面，更新便签收起在任务栏。双击桌面图标或单击任务栏图标打开应用。也可以直接进入 [VS Code](http://127.0.0.1:2027/demo/?app=vscode) 或 [MS Agent](http://127.0.0.1:2027/demo/?app=msagent)。
+
 在 msAgent 和 VS Code 中，新回答播放完毕后，末尾的 WebView 链接或「代码变更」卡片会自动打开对应页面。停止回答、切换到历史对话或重新渲染消息都不会触发自动打开。历史回答中的链接和卡片仍可手动打开。
 
 ### FSDP Turbo 训练加速与显存寻优
@@ -35,17 +37,21 @@ FSDP Turbo 与 msModeling WebView 优先加载 GitHub Pages 发布版。线上�
 
 从「应用方案」的回答里点「启动训练与采集」，或者直接打开 [MS Agent](http://127.0.0.1:2027/demo/?app=msagent&story=dynamic-capture) 和 [VS Code](http://127.0.0.1:2027/demo/?story=dynamic-capture) 的慢步场景。在同一个演示桌面中，两种宿主共用 Orion-Assist-32B 的一次回放。刷新整个演示或另开浏览器标签会开始独立的会话。
 
-1. MS Agent 侧栏「监控大盘」按任务展示进度。独立客户端保留原来的 openPangu 预训练入口，可以在右上角切换任务。VS Code 可用状态栏的「监控大盘」返回当前作业。换对话或关闭详情页不会中断任务。
-2. 在进度轴点「慢步 3976–3980」，对照第 3、4 批的步耗时和等待。点「查看 Agent 建议」带入任务、步区间和 Rank。启动前已设置 `PROFILING_MODE=dynamic`。
-3. 默认补采 Rank 0–3 的 HCCL 通信和 Host 调度 10 秒。回答里的卡片可改为容器 PID、加采 Rank 4–7、只采通信，或改用 5、20 秒。点「详细配置」打开 msProf 的进程映射表，两处修改同步。确认「立即补采」后回到大盘。
-4. 在「采集」中观察分片，全部解析后可点每个分片比较性能。「回看慢步」可切回告警时段。原来的 84 ms 和新窗口中的 86.365 ms 分属两次等待。事件流记录申请、确认和决策。
-5. 可直接继续训练，或从「分析与其他方案」选择从第 3960 步断点续训、从头重训。结束后在「制品」打开 Insight 内置四卡 `level2`。额外四卡保存在单独的演示目录。
+1. 点「启动训练与采集」后，大盘从第 3970 步开始展示，前两批数据已落盘。首屏就绪后每 0.8 秒推进一步，每 5 步汇总一批，8 秒后到达第 3980 步。侧栏蓝点表示训练中，红点表示有待处理事件，训练成功后变绿。上面的场景链接直接进入慢步时刻。MS Agent 侧栏和 VS Code 状态栏都可以返回当前作业。
+2. 大盘上方显示当前模型、训练状态和任务信息。拖动时光机可回看历史进度，点击可查看时光全景。出现慢步时，底栏最右侧的「性能采集」自动打开，右侧建议卡片显示告警。点「查看 Agent 建议」进入对话。要回看各批次的步耗时和通信等待，在「事件流」中点对应批次的「定位」。启动前已设置 `PROFILING_MODE=dynamic`。
+3. 回答直接展示「动态采集」卡片。用分段控制器切换宿主机 PID 和容器 PID，保留已勾选的进程。等待异常的 Rank 2 和 HCCL 通信必采。同组对照 Rank 0、1、3 与 Host 调度默认选中，额外的 Rank 4–7 默认不选，都可单独切换。采集窗口默认 10 秒，可在 5 到 20 秒之间按秒调整。直接点卡片底部的通栏按钮「立即补采」，在对话中确认启动结果。点「去监控大盘」查看进度。补采启动后，可在大盘按需打开只读的「采集详情」，核对分片和进程映射。
+4. 在「性能采集」中观察分片，全部解析后可点每个分片比较性能。「回看慢步」可切回告警时段。原来的 84 ms 和新窗口中的 86.365 ms 分属两次等待。事件流记录申请、确认和决策。
+5. 可直接继续训练，或从「分析与其他方案」选择从第 3960 步断点续训、从头重训。确认后用 12 秒加速回放剩余训练。结束后在「制品」打开 Insight 内置四卡 `level2`。选择的额外进程另存到 `./prof_attach/group_2`。若取消部分同组对照，初判会提示对照数据不全。Insight 时间线仍使用内置四卡记录。
 
-`dynamic-capture.js` 维护演示任务，`training-monitor.js` 将同一份状态映射到监控大盘和 msProf 详情。模型名及规模、训练、进程、落盘和初判均为演示设定，不会提交作业、操作实际进程或写入采集目录。界面按 MS Tools Design System 0.1.8（4943cef0d901367bb6859d1b6b2ea699b786aa91）的面板、分段选择、多选框、按钮和下划线页签规范适配。
+`dynamic-capture.js` 维护演示任务，`training-monitor.js` 将同一份状态映射到监控大盘和 msProf 详情。模型名及规模、训练、进程、落盘和初判均为演示设定，不会提交作业、操作实际进程或写入采集目录。界面按 MS Tools Design System 0.1.8（4943cef0d901367bb6859d1b6b2ea699b786aa91）的面板、分段控制器、多选卡片、滑动输入、多选框和按钮规范适配。
 
 #### 更新监控大盘 V2
 
-在 InsightChat 根目录运行 `node tools/sync-training-monitor.cjs` 重建 `demo/training-monitor-source.js`，加 `--check` 可校验一致性。默认读取相邻仓库 `compute-graph-viewer-wzh/Profiling_Insight_and_Tool/training-run-twin-standalone/training-monitoring-v2.html`，也可把 HTML 路径作为参数传入。脚本读取该页进度轴、整网图、底部页签和原生 3D 图组件，保留正视、侧视、Fit、平移、缩放与算子染色。八卡任务单独驱动图表和告警，避免混入预训练示例的时钟与诊断数据。源页保持不变。
+直接从侧栏打开大盘时，标题显示上游预训练任务。启动采集后，标题切换为当前微调任务。待处理事件的红点在侧栏展开时显示于「监控大盘」，收起后显示于展开按钮。上游 `css/msds-capture.css` 包含 MS Tools 0.1.8 的智慧能力修饰卡片、按钮和主题样式。建议卡片跟随页面主题，操作区使用计算主题的主次按钮。
+
+大盘优先读取 [训练监控 V2 发布页](https://lovebearanddonkey.github.io/compute-graph-viewer-wzh/Profiling_Insight_and_Tool/training-run-twin-standalone/training-monitoring-v2.html)。在上游发布页面及其 CSS、JS 后刷新 Demo 即可。加载失败、发布版缺少采集接口或离线演示时，使用随包快照。可检查监控 iframe 的 `data-source` 属性，`published` 表示发布页，`snapshot` 表示快照。
+
+更新快照时，在 InsightChat 根目录运行 `node tools/sync-training-monitor.cjs` 重建 `demo/training-monitor-source.js`，再运行 `node tools/sync-training-monitor.cjs --check` 校验。脚本默认从相邻仓库 `compute-graph-viewer-wzh` 读取上述 HTML、样式、脚本和显存数据，也可传入 HTML 的本地路径。快照生成与线上发布分别进行。
 
 更新演示稿时，完成 `npm run sync:demo-assets` 和 `npm run verify:demo-assets` 后，在相邻 AI-Development-Toolchain 仓库执行 `node Plan/agent-deck/sync-insightchat.cjs`。托管版和离线版均内置同一套任务组件。
 
@@ -81,7 +87,7 @@ Windows 下也可双击 `启动预览.cmd` 启动服务器，然后打开上述�
 
 `training-configs/` 保存六组训练配置的本地副本，共 12 个 Shell、JSON 和 YAML 文件。来源与固定版本说明保留在 `training-configs/README.md`，预览无需访问原项目目录。
 
-VS Code 工程树将 `01_…` 至 `06_…` 六组样本放在 `ConfigTest/` 下，默认展开 01 组并选中其第一个文件，其他组折叠。可打开、编辑、添加聊天上下文并通过 Ctrl+S 保存到浏览器。已有浏览器工程会自动补入缺少的样本，旧的顶层样本路径会迁入 `ConfigTest/`，保留已保存的文件修改。页面初始显示 VS Code 在前、msAgent 在后。
+VS Code 工程树将 `01_…` 至 `06_…` 六组样本放在 `ConfigTest/` 下，默认展开 01 组并选中其第一个文件，其他组折叠。可打开、编辑、添加聊天上下文并通过 Ctrl+S 保存到浏览器。已有浏览器工程会自动补入缺少的样本，旧的顶层样本路径会迁入 `ConfigTest/`，保留已保存的文件修改。
 
 修改本地样本后，在仓库根目录运行 `node tools/build-demo-training-configs.cjs`，更新随页面加载的 `training-configs/workspace.js`。样本仅作为工程文件接入，S1 仍使用原有固定故事配置。
 

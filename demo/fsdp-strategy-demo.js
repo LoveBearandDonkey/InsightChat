@@ -60,9 +60,10 @@ window.MS_FSDP_DEMO = (() => {
     const link = '打开内存仿真';
     return {
       html: `<p>${esc(introduction)}</p>${table}<p>${esc(recommendation)}</p>` +
-        `<details><summary>查看各方案的峰值与复验方法</summary>${details.map(({name, text, groups}) =>
+        details.map(({name, text, groups}) =>
           `<p><strong>${esc(name)}。</strong>${esc(text)}</p>` + [...groups].map(([label, paths]) =>
-            `<p>${esc(label)}<br>${paths.map(path => `<code>${esc(path)}</code>`).join('、')}</p>`).join('')).join('')}<p>${verification}</p></details>` +
+            `<p>${esc(label)}<br>${paths.map(path => `<code>${esc(path)}</code>`).join('、')}</p>`).join('')).join('') +
+        `<p>${verification}</p>` +
         `<p><a href="${url}#strategy-simulation" data-action="fsdp-map" aria-controls="editorContent"><span class="codicon codicon-link" aria-hidden="true"></span>${link}</a></p>`,
       copyText: [introduction, markdownTable, recommendation, ...details.map(({name, text, groups}) =>
         [`**${name}。**${text}`, ...[...groups].map(([label, paths]) => `- ${label}：${paths.join('、')}`)].join('\n')),

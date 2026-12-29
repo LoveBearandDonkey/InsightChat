@@ -12,7 +12,7 @@
 
   // Window geometry lives only for this page load. Refresh always starts at the default inset.
   const state = { ...defaultGeometry(), maximized: false, customized: false };
-  let hidden = false;
+  let hidden = frame.classList.contains('is-desktop-hidden');
   let shown = defaultGeometry();
 
   function fit(geometry, viewport) {

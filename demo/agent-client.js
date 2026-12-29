@@ -39,7 +39,8 @@
   const themes=[{id:'chase',label:'追光',mode:'dark',brand:''},{id:'calc',label:'计算',mode:'light',brand:'calc'},{id:'infinite',label:'新无限',mode:'light',brand:''}];
   const themeKey='msagent-demo-theme-v1';let themeId=themes[0].id;
   try{const saved=localStorage.getItem(themeKey);if(themes.some(t=>t.id===saved))themeId=saved;}catch(_){}
-  const requestedTheme=new URLSearchParams(location.search).get('agentTheme');if(themes.some(t=>t.id===requestedTheme))themeId=requestedTheme;
+  const launchParams=new URLSearchParams(location.search);
+  const requestedTheme=launchParams.get('agentTheme');if(themes.some(t=>t.id===requestedTheme))themeId=requestedTheme;
   function themeIcon(mode){const path=mode==='dark'?'M12 3a6.5 6.5 0 0 0 7.8 8.8A8 8 0 1 1 12 3z':'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4';return '<svg class="agent-theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"></path></svg>';}
 
   const frame=document.createElement('section');frame.id='agentClient';frame.className='agent-client';frame.hidden=true;frame.setAttribute('aria-label','MindStudio Agent 独立客户端');
@@ -86,8 +87,7 @@
       <section id="agentTopicPage" class="agent-topic-page" aria-labelledby="agentTopicPageTitle" hidden>
         <h1 id="agentTopicPageTitle" tabindex="-1"></h1>
         <div id="agentMonitoringContent" class="agent-topic-webview" hidden>
-          <div id="agentTrainingBoard" hidden></div>
-          <div id="agentTrainingTwin" hidden></div>
+          <div id="agentTrainingBoard"></div>
         </div>
       </section>
       ${CHAT.template}
@@ -596,28 +596,17 @@
   function render(){
     const thread=current();
     $('agentTopicTitle').textContent=thread.title;
-    $('agentTaskLabel').textContent=thread.taskId||'';
+    const taskLabel=$('agentTaskLabel');
+    taskLabel.textContent=thread.id===window.MS_DYNAMIC_CAPTURE?.history.id ? '' : thread.taskId||'';
+    taskLabel.hidden=!taskLabel.textContent;
     renderTopics();renderTui();updateMcpStatus();syncComposer();syncConversationPresentation();
     renderTurnNavigation(thread);
   }
-  // Both tasks live in the same top-level page. Navigation never depends on the active chat.
-  function showMonitoredTask(capture=window.MS_DYNAMIC_CAPTURE?.active){
+  function showMonitoredTask(){
     const run=window.MS_DYNAMIC_CAPTURE;
-    const board=$('agentTrainingBoard'),twin=$('agentTrainingTwin');
-    let chooser=$('agentTrainingChoice');
-    if(!chooser && run && location.protocol!=='data:' && !window.__capturePage){
-      chooser=document.createElement('select');
-      chooser.id='agentTrainingChoice';
-      chooser.setAttribute('aria-label','切换训练任务');
-      chooser.innerHTML='<option value="capture">'+run.model+'</option><option value="twin">openPangu · 预训练</option>';
-      chooser.onchange=()=>showMonitoredTask(chooser.value==='capture');
-      $('agentTopicPageTitle').after(chooser);
-    }
-    if(chooser)chooser.value=capture?'capture':'twin';
-    board.hidden=!capture;
-    twin.hidden=!!capture;
-    if(capture)run.mountBoard(board);
-    else if(!twin.firstElementChild)window.MS_TRAINING_MONITORING.render(twin);
+    const board=$('agentTrainingBoard');
+    if(run?.active)run.mountBoard(board);
+    else if(!board.firstElementChild)window.MS_TRAINING_MONITORING.render(board);
   }
   function showMonitoring(){
     if(restoreMonitorSidebar){setSidebarCollapsed(false);restoreMonitorSidebar=false;}
@@ -639,8 +628,6 @@
     $('agentTopicPage').hidden=!open;
     monitoring.hidden=button!==$('agentMonitoring');
     if(!monitoring.hidden)showMonitoredTask();
-    const chooser=$('agentTrainingChoice');
-    if(chooser)chooser.hidden=monitoring.hidden;
     updateConversationVisibility();
     updatePreviewVisibility();
     if(open){
@@ -1050,6 +1037,10 @@
   $('agentPreviewResize').addEventListener('pointerdown',event=>{if(event.button!==0)return;event.preventDefault();const start=event.clientX,width=$('agentPreview').getBoundingClientRect().width;document.body.classList.add('is-agent-dragging');const move=e=>setPreviewWidth(width+start-e.clientX);const end=()=>{document.body.classList.remove('is-agent-dragging');window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end);};window.addEventListener('pointermove',move);window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);});$('agentPreviewResize').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();setPreviewWidth($('agentPreview').getBoundingClientRect().width+(e.key==='ArrowLeft'?20:-20));});
   document.addEventListener('keydown',e=>{if(desktop.dataset.activeWindow!=='agent'||activeDialog)return;if(e.ctrlKey&&e.key.toLowerCase()==='n'){e.preventDefault();newTopic();}if(e.ctrlKey&&e.key.toLowerCase()==='b'){e.preventDefault();setSidebarCollapsed(!frame.classList.contains('is-sidebar-collapsed'));}if(e.key==='Escape'){hideTopicTooltip();if(current().busy)host.stopChat();}});
   window.MS_AGENT=Object.freeze({open,showMonitoring,showCaptureChat,getState:()=>({mode,themeId,activeId:current().id,previewType:$('agentPreview').hidden?null:host.webviewState().selected,visible:wm.visible,topics:host.chatHistory(),mcpReady:providerEnabled,endpoint:mcpEndpoint,capabilities:capabilities.map(s=>({id:s.id,enabled:s.enabled,tools:s.tools})),exposedTools:capabilities.filter(s=>s.enabled).reduce((n,s)=>n+s.tools,0)})});
-  setSidebarCollapsed(false);applyTheme(themeId);render();updatePreviewVisibility();activate('main');
-  if(new URLSearchParams(location.search).get('app')==='msagent')open();
+  setSidebarCollapsed(false);applyTheme(themeId);render();updatePreviewVisibility();
+  const requestedApp=launchParams.get('app');
+  if(requestedApp==='msagent')open();
+  else if(requestedApp==='vscode'||launchParams.get('story')===window.MS_DYNAMIC_CAPTURE?.history.id){
+    document.dispatchEvent(new CustomEvent('msi:window-open'));
+  }
 })();

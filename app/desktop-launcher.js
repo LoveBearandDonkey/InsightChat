@@ -30,7 +30,7 @@
   const localFile = root.protocol === 'file:';
   if (window === window.top) window.name = desktopName(desktop.dataset.desktopHost);
   const apps = [
-    { id: 'code', label: 'Visual Studio Code', title: 'Visual Studio\nCode', route: 'demo/index.html', host: 'demo', local: isDemo },
+    { id: 'code', label: 'Visual Studio Code', title: 'Visual Studio\nCode', route: 'demo/index.html?app=vscode', host: 'demo', local: isDemo },
     { id: 'agent', label: 'MindStudio Agent', title: 'MindStudio\nAgent', route: 'demo/index.html?app=msagent', host: 'demo', local: isDemo },
     { id: 'insight', label: 'MindStudio Insight', title: 'MindStudio\nInsight', route: 'app/pages/chat.html', host: 'insight', local: !isDemo },
     { id: 'notepad', label: '记事本', title: '记事本', local: true },
@@ -133,7 +133,7 @@
   const note = document.createElement('aside');
   note.id = 'msiDesktopNote';
   note.className = 'msi-desktop-note';
-  note.hidden = window !== window.top;
+  note.hidden = isDemo || window !== window.top;
   note.setAttribute('aria-labelledby', 'msiDesktopNoteTitle');
   note.innerHTML = `
     <header class="msi-desktop-note-header">

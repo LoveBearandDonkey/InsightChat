@@ -1,6 +1,7 @@
 /* Adapt the published workspaces for the demo. */
 (() => {
   const upstream = 'https://yinyucheng0601.github.io/compute-graph-viewer/';
+  const monitoringUrl = 'https://lovebearanddonkey.github.io/compute-graph-viewer-wzh/Profiling_Insight_and_Tool/training-run-twin-standalone/training-monitoring-v2.html';
   const scrollbarScript = new URL('webview-scrollbar.js', document.currentScript.src).href;
   const readyMessage = 'insightchat:preset-webview-ready';
   const errorMessage = 'insightchat:preset-webview-error';
@@ -38,10 +39,14 @@
   `);
 
   async function read(url, signal) {
-    if (!String(url).startsWith(upstream)) throw new Error('Unexpected Webview source');
-    const response = await fetch(url, { credentials: 'omit', redirect: 'error', signal });
+    if (!String(url).startsWith(upstream) && url !== monitoringUrl) throw new Error('Unexpected Webview source');
+    const response = await fetch(url, { credentials: 'omit', redirect: 'error', cache: url === monitoringUrl ? 'no-cache' : 'default', signal });
     if (!response.ok) throw new Error('Webview HTTP ' + response.status);
-    return response.text();
+    const html = await response.text();
+    // Revalidate V2's scripts and styles with the published document on refresh.
+    const version = Date.parse(response.headers.get('last-modified'));
+    if (url !== monitoringUrl || !Number.isFinite(version)) return html;
+    return html.replace(/(<(?:script|link)\b[^>]*?\b(?:src|href)="\.\/[^"?]+\.(?:css|js))"/g, '$1?v='+version+'"');
   }
 
   function precisionDocument(html, url) {
@@ -86,47 +91,65 @@
     return '<!doctype html>' + page.documentElement.outerHTML;
   }
 
-  function monitoringDocument(html, url) {
+  function monitoringDocument(html, url, attached) {
     const page = new DOMParser().parseFromString(html, 'text/html');
     const topbar = page.querySelector('.train-twin-page > .pto-ide-frame > .pto-ide-frame__topbar');
     const rail = page.querySelector('.train-twin-page .pto-ide-frame__activity-rail');
     const actions = page.querySelector('#opvHost .opv-actions');
     const logToggle = topbar?.querySelector('#trainLogToggle');
-    if (!rail || !actions || !logToggle || !page.getElementById('dockPanelLog')) {
+    const progress = topbar?.querySelector('#progressTopbar');
+    const header = page.querySelector('.dc-board-header');
+    if (!rail || !actions || !logToggle || !progress || !header?.querySelector('#captureMeta') || !page.getElementById('dockPanelCapture')) {
       throw new Error('Training monitoring layout changed');
     }
 
     actions.append(logToggle);
+    header.append(progress);
+    header.hidden = false;
+    if (attached) page.body.dataset.captureHost = location.origin;
+    const split = page.querySelector('[data-ide-split="standalone-vertical"]');
+    split.removeAttribute('data-pixel-sizes');
+    split.dataset.sizes = '66,34';
+    split.dataset.minSize = '200,200';
     // Keep the source controls in the DOM for its native scripts and theme bridge.
     topbar.hidden = true;
     rail.hidden = true;
     // The standalone chat launcher is in the hidden topbar. Its API settings
     // require localStorage, which is unavailable in this opaque iframe.
-    page.querySelector('script[src$="/training-chat-panel.js"]')?.remove();
+    page.querySelector('script[src*="/training-chat-panel.js"]')?.remove();
     page.head.insertAdjacentHTML('afterbegin', `<base href="${url}">`);
     page.head.insertAdjacentHTML('beforeend', `<style>
       .train-twin-page .pto-ide-frame__topbar[hidden],
       .train-twin-page .pto-ide-frame__activity-rail[hidden] { display: none !important; }
-      /* The published dashboard still uses the gradient and resets the light graph card. */
-      :root[data-theme] { --ide-gradient-bg: #000000; --ide-aura-bg: none; }
-      :root[data-theme="light"] { --ide-gradient-bg: #ffffff; }
-      body.train-twin-page { background: var(--ide-frame-page-bg); }
-      body.train-twin-page .twin-center-scroll > .twin-graph-card {
-        border-color: var(--border-subtle);
-        border-radius: var(--radius-lg);
-      }
-      /* Keep the dashboard background around both rows, replacing the chart row's right inset. */
       .train-twin-page > .pto-ide-frame { padding: 8px; }
       .train-twin-page .twin-center-scroll { padding-right: 0; }
       #opvHost[data-embed="1"] { grid-template-rows: minmax(48px, auto) minmax(0, 1fr); }
       #opvHost .opv-topbar { padding-block: 8px; }
       #opvHost .opv-actions { flex-wrap: wrap; }
+      @media (max-width: 960px) {
+        .twin-center-scroll.is-right-collapsed { grid-template-columns: minmax(180px, 34%) minmax(0, 1fr) 0; }
+        #accuracySmoothSlot .twin-accuracy-smooth span,
+        #opvHost .opv-actions :is(.seg-lbl, .tsep) { display: none; }
+        #accuracySmoothSlot input { width: clamp(52px, 10vw, 96px); }
+        #opvHost .opv-topbar { padding: 4px 8px; gap: 8px; }
+        #opvHost .opv-actions { gap: 4px; justify-content: flex-end; }
+        #opvHost .opv-actions button { padding-inline: 8px; min-width: 28px; }
+      }
+      @media (max-width: 720px) {
+        #opvHost .opv-topbar { align-items: flex-start; }
+        #opvHost .wzh-graph-inline-title { line-height: 28px; }
+        #opvHost .opv-actions .segbtn { padding-inline: 4px; }
+        #bottomDock .twin-dock-tab { padding-inline: 4px; }
+      }
+      @media (max-height: 640px) {
+        #bottomDock:not([hidden]) { min-height: min(192px, 36vh); }
+      }
     </style>`);
     return '<!doctype html>' + page.documentElement.outerHTML;
   }
 
-  async function render(view, options) {
-    const {title, url, adapt, scrollbars, theme, initialize} = options;
+  async function render(view, options, offline = false) {
+    const {title, url, adapt, scrollbars, theme, initialize, fallback, onReady} = options;
     const status = document.createElement('div');
     status.className = 'webview-status';
     status.setAttribute('role', 'status');
@@ -134,21 +157,23 @@
     view.replaceChildren(status);
 
     const load = new AbortController();
-    const timeout = setTimeout(() => load.abort(), 24000);
+    const timeout = setTimeout(() => load.abort(), fallback && !offline ? 4500 : 24000);
     const frame = document.createElement('iframe');
     frame.className = 'mindspeed-webview is-loading';
     frame.title = title;
     frame.setAttribute('aria-hidden', 'true');
     frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-downloads allow-popups');
     try {
-      const html = await adapt(await read(url, load.signal), url, load.signal);
+      const source = offline ? await fallback() : await read(url, load.signal);
+      const html = await adapt(source, url, load.signal);
       const endOfDocument = /<\/body>\s*<\/html>\s*$/i;
       if (!endOfDocument.test(html) || !html.includes('<base ')) throw new Error('Webview document format changed');
-      if (!view.isConnected) return;
+      if (!status.isConnected) return;
+      if (load.signal.aborted) throw new Error('Webview timed out');
 
       const scrollbar = scrollbars ? `<script src="${scrollbarScript}" data-scrollbars="${scrollbars}"></script>` : '';
       const embedded = html
-        .replace(endOfDocument, `${scrollbar}
+        .replace(endOfDocument, () => `${scrollbar}
         ${window.MS_WEBVIEW_THEME.script(theme)}
         <script>addEventListener('DOMContentLoaded', () => {
           try {
@@ -174,9 +199,13 @@
       });
       frame.classList.remove('is-loading');
       frame.removeAttribute('aria-hidden');
+      if (fallback) frame.dataset.source = offline ? 'snapshot' : 'published';
       status.remove();
+      onReady?.(frame);
     } catch {
       frame.remove();
+      if (!status.isConnected) return;
+      if (fallback && !offline) return render(view, options, true);
       const retry = document.createElement('button');
       retry.type = 'button';
       retry.className = 'secondary-btn';
@@ -197,12 +226,22 @@
     return [tab, {title, url:options.url, render:view => render(view, options)}];
   }));
 
-  const monitoring = {
-    title: '训练监控',
-    url: new URL('Profiling_Insight_and_Tool/training-run-twin-standalone/training-monitoring-v2.html', upstream).href,
-    adapt: monitoringDocument,
-    theme: 'monitoring',
-    initialize: () => window.PtoTrainingLogDrawer.show(),
+  window.MS_TRAINING_MONITORING = {
+    render(view, onReady) {
+      return render(view, {
+        title: '训练监控', url: monitoringUrl, theme: 'monitoring',
+        adapt: (html, url) => monitoringDocument(html, url, Boolean(onReady)),
+        fallback: window.MS_TRAINING_V2,
+        onReady,
+        initialize: () => {
+          if (!window.PtoTrainingTimeMachine.setRunProgress || !window.PtoTrainingMetricsChart ||
+              !window.PtoTrainingPanorama || document.getElementById('dockPanelCapture').dataset.ready !== '2') {
+            throw new Error('Incomplete training dashboard');
+          }
+          window.PtoTrainingTwinTimelineDock.setVisible(true);
+          if (!document.body.hasAttribute('data-capture-host')) window.PtoTrainingLogDrawer.show();
+        },
+      }, location.protocol === 'data:' || location.protocol === 'file:' || Boolean(window.__capturePage));
+    },
   };
-  window.MS_TRAINING_MONITORING = {render: view => render(view, monitoring)};
 })();
