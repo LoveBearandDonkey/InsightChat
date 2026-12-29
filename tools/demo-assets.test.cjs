@@ -178,6 +178,7 @@ test('FSDP source changes invalidate the package and sync refreshes the adapted 
   assert.equal(f.run('demo-assets.cjs').status,0);
   const generated=fs.readFileSync(output,'utf8');
   assert.match(generated,/Changed FSDP strategy map/);
+  assert.match(generated,/#model-form-panel\s*\{\s*position:\s*relative\b/);
   assert.match(generated,/insightchat:fsdp-plan/);
   assert.match(generated,/\.live-capacity-apply:not\(\[data-optimize-first\]\)/);
   // The first turn opens the configuration canvas. The second runs the assessment in that frame.

@@ -14,6 +14,9 @@
   if (!/<button\b[^>]*\blive-capacity-apply\b[^>]*>/.test(html) || !html.includes('data-optimize-first')) {
     throw new Error('FSDP strategy map integration point changed: live capacity action');
   }
+  // Contain the absolutely positioned range descriptions in the scrolling form.
+  // Otherwise they extend the document and #memory-modeling scrolls the entire frame.
+  replaceOnce('</head>', '<style>#model-form-panel{position:relative}</style>\n</head>');
   // The embedded page's base URL points to GitHub Pages. History stays in the frame.
   replaceOnce("history.pushState(null,'',hash);", "history.pushState(null,'',new URL(hash,location.href));");
   // The first turn opens the editor. Direct simulation links and hidden evaluators still run immediately.

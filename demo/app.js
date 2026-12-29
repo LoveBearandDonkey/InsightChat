@@ -549,9 +549,10 @@
     webviewTheme.register(view.frame,'fsdp');
     fsdpView = view;
     const hash=strategyHash;
-    // Let the chat narrow before laying out the 24-layer canvas at its final width.
-    const reveal=content.closest('.agent-gui')?.getAnimations().find(a=>a.transitionProperty==='grid-template-columns');
     const page=prepared===undefined ? await online.read('fsdp',fsdp.url+hash) : prepared;
+    // Auto-collapse can replace the opening transition while the page loads.
+    // Only wait for a transition still sizing the canvas after the fetch.
+    const reveal=content.closest('.agent-gui')?.getAnimations().find(a=>a.transitionProperty==='grid-template-columns');
     if (reveal) await reveal.finished.catch(()=>{});
     if (!view.frame.isConnected) return;
     function mount(source) {
