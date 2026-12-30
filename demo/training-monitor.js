@@ -19,83 +19,248 @@ window.MS_CAPTURE_MONITOR=(()=>{
   }
   function shards(s){
     const blocks=s.pieces.map((p,i)=>{
-      const name=`第 ${i+1} 批 · ${i*2}–${p.end} s · ${p.ready?'已落盘':'等待写入'}`;
+      const name=`分片 ${p.label} · ${p.start}–${p.end} 秒 · ${p.ready?'已落盘':'等待写入'}`;
       return `<button type="button" class="${p.ready?'is-written':i===s.ready?'is-writing':''}${s.complete&&p.waitMs>80?' dc-slow':''}" data-shard="${i}" title="${name}" aria-label="${name}" aria-pressed="${i===s.shard&&s.complete}" ${p.ready?'':'disabled'}>${p.label}</button>`;
     }).join('');
     const part=s.pieces[s.shard];
     return `<section class="dc-sampling">
-      <div class="dc-row"><strong>动态补采 · ${s.seconds} / ${s.plan.duration} 秒</strong><span>已落盘 ${s.ready} / ${s.max} 批 · ${s.total} MiB</span></div>
+      <div class="dc-row"><strong>已采集 ${s.seconds}/${s.plan.duration} 秒 · 已落盘 ${s.total} MiB</strong><span>已写入 ${s.ready}/${s.max} 个分片</span></div>
       <div class="dc-shards">${blocks}</div>
-      <div class="dc-meta">${s.complete?`第 ${s.shard+1} 批 · 步均 ${s.sec(part.stepMs)} s · R2 等待 ${part.waitMs} ms`:'每 2 秒写入一批，全部到齐后自动分析'}</div>
+      <div class="dc-meta">${s.complete?`分片 ${part.label} · ${part.start}–${part.end} 秒 · 平均步耗时 ${s.sec(part.stepMs)} 秒 · Rank 2 等待 ${part.waitMs} ms`:'每 2 秒写入一个分片，全部落盘后自动分析'}</div>
     </section>`;
   }
-  // Send measurements and named commands only. V2 owns the actual chart,
-  // native dock, time machine and layout in both the published and offline page.
-  const action = (action,label,primary=false) => ({action,label,primary});
-  const point = (point,label,index) => ({point,label,index});
-  function summary(s) {
-    switch(s.phase) {
-      case 'starting':return ['轻量监控','每 5 步汇总一次步耗时和通信等待。',[]];
-      case 'alert':return ['第 4 批出现慢步','步均耗时从 0.80 秒升至 1.08 秒，增加 35%。Rank 2 最长等待 84 ms，建议补采同组通信。',[action('propose','查看 Agent 建议',true)]];
-      case 'configure':return ['补采方案待确认',s.summary,[action('confirm','返回确认卡片',true)]];
-      case 'review':return ['已复现等待，建议继续训练',`Rank 2 的 Notify_Wait 持续 86.365 ms，末批步耗时已回落到 ${s.sec(s.pieces.at(-1).stepMs)} 秒。`,[action('resume','继续训练',true),action('confirm','分析与其他方案')]];
-      case 'finishing':return [s.decision+'中','已保留本次补采和初判结果。',[]];
-      case 'done':return ['训练与采集均已完成',s.fullGroup?'6,000 步训练结果已归档，可在时间线上核对四卡到达时间。':'6,000 步训练结果已归档，可在时间线上核对 Rank 2 的通信等待。',[action('insight','导入 Insight 查看时间线',true),action('replay','重新演示')]];
-      default:return ['动态补采 · '+s.phaseName,s.summary+'，已落盘 '+s.total+' MiB。',[action('confirm','查看对话')]];
+
+  // Runs in the V2 frame. Keep the popover next to its trigger even when the
+  // dock scrolls, and let the browser handle Escape, outside clicks and focus.
+  function bindAdvice(bindPlan) {
+    const actions=document.getElementById('captureActions');
+    const bubble=document.getElementById('captureAdvice');
+    const body=bubble.querySelector('.advice-body');
+    const reply=document.getElementById('captureAdviceReply');
+    const openChat=document.getElementById('captureAdviceOpen');
+    const motion=matchMedia('(prefers-reduced-motion: reduce)');
+    function syncTheme(){
+      bubble.dataset.msTheme=document.documentElement.dataset.theme==='dark'?'chase':'calc';
     }
+    syncTheme();
+    new MutationObserver(syncTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+    const host=document.body.dataset.captureHost;
+    const send=(kind,value)=>parent.postMessage({type:'training-monitor:command',kind,value},host==='null'?'*':host);
+    const card=bubble.querySelector('.dc-card');
+    const syncPlan=bindPlan(card,plan=>send('plan',plan));
+    let lastPlan;
+    window.addEventListener('message',e=>{
+      if(e.source!==parent || e.origin!==host || e.data?.type!=='training-monitor:state')return;
+      const plan=e.data.run.plan;
+      const key=JSON.stringify(plan);
+      if(plan && key!==lastPlan)syncPlan(plan);
+      lastPlan=key;
+    });
+    card.querySelector('[data-capture-run="collect"]').addEventListener('click',()=>{
+      bubble.hidePopover();
+      send('action','collect');
+    });
+    let trigger, animation;
+
+    // Reserve the lines of the reply so typing does not move the text.
+    const walker=document.createTreeWalker(reply,NodeFilter.SHOW_TEXT);
+    const parts=[];
+    let length=0;
+    while(walker.nextNode()){
+      const node=walker.currentNode;
+      parts.push({node,text:node.data,start:length,tail:document.createElement('span')});
+      length+=node.length;
+    }
+    for(const part of parts){
+      part.tail.setAttribute('aria-hidden','true');
+      part.node.after(part.tail);
+    }
+    function typeReply(){
+      const start=performance.now();
+      let cardShownAt, actionsAt;
+      bubble.dataset.reveal='reply';
+      function tick(){
+        const now=performance.now();
+        const count=motion.matches?length:1+Math.floor((now-start)/24);
+        for(const {node,text,start:offset,tail} of parts){
+          const n=Math.max(0,count-offset);
+          if(node.length!==Math.min(n,text.length)){
+            node.data=text.slice(0,n);
+            tail.dataset.rest=text.slice(n);
+          }
+          tail.classList.toggle('typing',n>0 && n<=text.length && count<length);
+        }
+        if(count>=length){
+          if(cardShownAt===undefined){
+            cardShownAt=now;
+            bubble.dataset.reveal='card';
+          }
+          if(!motion.matches && actionsAt===undefined && now-cardShownAt>=280){
+            // Bring the controls into view without scrolling past the title on
+            // a narrow screen. Leave the text in place if the whole plan fits.
+            const offset=Math.min(reply.offsetHeight,body.scrollHeight-body.clientHeight);
+            if(offset>0)body.scrollTo({top:offset,behavior:'smooth'});
+            actionsAt=now+(offset>0?240:40);
+          }
+          if(motion.matches || (actionsAt!==undefined && now>=actionsAt)){
+            bubble.dataset.reveal='actions';
+            return;
+          }
+        }
+        animation=requestAnimationFrame(tick);
+      }
+      tick();
+    }
+    function place(){
+      if(!bubble.matches(':popover-open'))return;
+      if(!trigger?.getClientRects().length)return bubble.hidePopover();
+      const rect=trigger.getBoundingClientRect();
+      const {top,right}=actions.closest('.capture-summary').getBoundingClientRect();
+      // Pick the anchor from the complete answer once, even while the card is
+      // clipped. The pointer stays put when the two controls appear.
+      const maxHeight=Math.min(innerHeight-24,Math.max(272,rect.top-24));
+      bubble.style.maxHeight=maxHeight+'px';
+      const chrome=bubble.offsetHeight-body.offsetHeight;
+      const height=Math.min(maxHeight,body.scrollHeight+chrome);
+      bubble.style.setProperty('--reply-height',reply.offsetHeight+'px');
+      bubble.style.setProperty('--body-height',height-chrome+'px');
+      const anchor=top>=height+24?top:rect.top;
+      bubble.style.right=Math.max(12,Math.min(innerWidth-right,innerWidth-bubble.offsetWidth-12))+'px';
+      bubble.style.bottom=Math.max(12,Math.min(innerHeight-anchor+12,innerHeight-height-12))+'px';
+      bubble.style.setProperty('--tip-x',rect.left+rect.width/2-bubble.getBoundingClientRect().left+'px');
+      bubble.setAttribute('data-positioned','');
+    }
+    function bindTrigger(){
+      trigger=actions.querySelector('[data-capture-run="propose"]');
+      if(trigger){
+        trigger.setAttribute('popovertarget',bubble.id);
+        trigger.setAttribute('aria-haspopup','dialog');
+      }else if(bubble.matches(':popover-open'))bubble.hidePopover();
+    }
+    new MutationObserver(bindTrigger).observe(actions,{childList:true});
+    bindTrigger();
+    bubble.addEventListener('beforetoggle',e=>{
+      cancelAnimationFrame(animation);
+      bubble.removeAttribute('data-positioned');
+      if(e.newState==='open'){
+        body.scrollTop=0;
+        typeReply();
+      }
+    });
+    bubble.addEventListener('toggle',place);
+    const resize=new ResizeObserver(place);
+    resize.observe(actions);
+    resize.observe(reply);
+    resize.observe(card);
+    window.addEventListener('resize',place);
+    document.getElementById('dockPanelCapture').addEventListener('scroll',place,{passive:true});
+    openChat.addEventListener('click',()=>{
+      bubble.hidePopover();
+      send('action','confirm');
+    });
   }
 
-  function measurements(s) {
-    const captured=s.started && !['alert','batch'].includes(s.point);
-    if (captured) {
-      const shard=s.pieces[s.shard];
-      const steps=s.pieces.map(p=>3980+p.end);
-      const values=s.pieces.map(p=>p.ready?p.stepMs/1000:null);
-      const range=s.complete ? `第 ${s.shard+1} 批 · 步均 ${s.sec(shard.stepMs)} s · R2 等待 ${shard.waitMs} ms` :
-        `${s.seconds} / ${s.plan.duration} 秒`;
-      return {
-        metric:{label:'分片平均步耗时（秒）',range,steps,values,domain:[0.6,1.2],
-          anomalies:s.complete?[steps[0]]:[]},
-        shards:s.pieces.map((p,i)=>({...point('shard',p.label,i),disabled:!p.ready,selected:s.shard===i && p.ready,
-          title:`第 ${i+1} 批 · ${2*i}–${p.end} 秒 · ${p.ready?'已落盘':'等待写入'}`})),
-      };
+  function prepareAdvice(doc,{explanation,card,bindPlan}) {
+    // Older V2 releases show file counters in the dock. Use the bundled
+    // dashboard until the published page includes the elapsed-time display.
+    if(!doc.getElementById('captureProgress'))throw new Error('Incompatible capture panel');
+    // The offline document already bundles these files. Published V2 has a
+    // different base URL, so resolve the shared controls against the host.
+    if(!doc.getElementById('capturePlanStyles')){
+      for(const path of ['../timeline-kit/src/msds/chase.css','vendor/msds/slider-input.css','vendor/msds/choices.css','dynamic-capture.css']){
+        const style=doc.createElement('link');
+        style.rel='stylesheet';
+        style.href=new URL(path,document.baseURI).href;
+        doc.head.append(style);
+      }
+      const slider=doc.createElement('script');
+      slider.src=new URL('vendor/msds/slider-input.js',document.baseURI).href;
+      doc.head.append(slider);
     }
-    const steps=Array.from({length:20},(_,i)=>3961+i);
-    const values=s.batches.flatMap((batch,i)=>batch.steps.map(v=>i<s.batchCount?v/1000:null));
-    const batch=s.batches[s.selected];
-    const range=batch ? `Step ${s.range(s.selected)} · 步均 ${batch.mean} s · R2 等待 ${batch.wait} ms` : '等待首批数据';
-    return {
-      metric:{label:'单步耗时（秒）',range,steps,values,domain:[0.5,1.3],
-        anomalies:steps.filter((_,i)=>values[i]>1.15)},
-      shards:[],
-    };
+    doc.head.insertAdjacentHTML('beforeend',`<style>
+      #captureAdvice {
+        position:fixed;inset:auto;margin:0;box-sizing:border-box;overflow:visible;
+        width:min(648px,100vw - 24px);padding:16px;box-shadow:0 6px 24px rgb(0 0 0 / 16%);
+      }
+      #captureAdvice:popover-open {display:flex;flex-direction:column}
+      #captureAdvice:not([data-positioned]) {visibility:hidden}
+      #captureAdvice::after {
+        content:"";position:absolute;bottom:-7px;left:clamp(24px,var(--tip-x),100% - 24px);
+        width:12px;height:12px;transform:translateX(-50%) rotate(45deg);
+        background:var(--surface-1);border:solid color-mix(in srgb,var(--primary) 50%,var(--surface-1));
+        border-width:0 1px 1px 0;pointer-events:none;
+      }
+      #captureAdvice .advice-body {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding-bottom:52px}
+      #captureAdvice[data-reveal="reply"] .advice-body {max-height:var(--reply-height,0px);overflow:clip}
+      #captureAdvice[data-reveal="reply"] .dc-card,
+      #captureAdvice:not([data-reveal="actions"]) .advice-actions {visibility:hidden}
+      @media (prefers-reduced-motion:no-preference) {
+        #captureAdvice[data-reveal="card"] .advice-body {
+          max-height:var(--body-height);overflow:hidden;transition:max-height 280ms ease-out;
+        }
+        #captureAdvice[data-reveal="actions"] .advice-actions {animation:advice-actions-in 160ms ease-out}
+        @keyframes advice-actions-in {from {opacity:0;transform:translateY(-4px)}}
+      }
+      #captureAdviceReply p {margin:0;color:var(--foreground);font:14px/22px var(--font-sans);text-wrap:balance}
+      #captureAdviceReply p:first-child {padding-right:20px}
+      #captureAdviceReply p+p {margin-top:8px}
+      #captureAdviceReply [data-rest]::after {content:attr(data-rest);visibility:hidden}
+      #captureAdviceReply .typing::before {
+        content:"";position:absolute;width:2px;height:16px;margin-top:3px;background:var(--primary);
+      }
+      #captureAdviceClose {
+        position:absolute;top:12px;right:8px;z-index:2;display:grid;place-items:center;width:24px;height:24px;
+        border:0;border-radius:6px;color:var(--foreground-secondary);background:none;cursor:pointer;
+      }
+      #captureAdviceClose:hover {color:var(--foreground);background:var(--surface-2)}
+      #captureAdvice .dc-card {
+        --font-sans:inherit;--font-mono:inherit;--msds-ink-tertiary:inherit;
+        --brand-fill:inherit;--msds-brand-on-fill:inherit;
+      }
+      #captureAdvice .msds-panel__body {gap:8px;padding:0 12px}
+      #captureAdvice .msds-panel__header {min-height:40px;padding:8px 12px}
+      #captureAdvice .advice-actions {
+        position:sticky;bottom:0;display:flex;gap:8px;align-items:center;justify-content:space-between;
+        padding:8px 0 12px;background:var(--surface-1);
+      }
+      #captureAdvice .advice-actions button {white-space:nowrap;box-shadow:var(--button-secondary-shadow)}
+      #captureAdviceOpen.msds-button {
+        background:var(--button-secondary-bg);border-color:var(--button-secondary-border);color:var(--button-secondary-fg);
+      }
+      #captureAdviceOpen.msds-button:is(:hover,:focus-visible) {color:var(--brand-blue);border-color:var(--brand-blue)}
+      #captureAdviceOpen.msds-button:active {background:var(--button-secondary-bg-press)}
+      @media (max-width:400px) {
+        #captureAdvice {padding:12px}
+        #captureAdvice .advice-actions button {padding-inline:8px}
+      }
+      @container dc-plan (min-width:548px) {
+        #captureAdvice .dc-processes .dc-choice-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+      }
+    </style>`);
+    doc.querySelector('#dockPanelCapture .capture-summary').insertAdjacentHTML('beforeend',`
+      <div id="captureAdvice" class="msds-capability-card" data-reveal="reply" popover="auto" role="dialog" aria-label="Agent 建议">
+        <button id="captureAdviceClose" type="button" popovertarget="captureAdvice" popovertargetaction="hide" aria-label="关闭建议">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8m0-8-8 8"/></svg>
+        </button>
+        <div class="advice-body">
+          <div id="captureAdviceReply">${explanation}</div>
+          ${card}
+        </div>
+        <div class="advice-actions">
+          <button type="button" id="captureAdviceOpen" class="msds-button">在对话中打开</button>
+        </div>
+      </div>`);
+    const footer=doc.querySelector('#captureAdvice .advice-actions');
+    const collect=doc.querySelector('#captureAdvice [data-capture-run="collect"]');
+    collect.classList.remove('msds-button--large');
+    collect.replaceWith(footer);
+    footer.append(collect);
+    const script=doc.createElement('script');
+    script.textContent='('+bindAdvice.toString()+')('+bindPlan.toString()+');';
+    doc.body.append(script);
   }
 
-  function boardState(s) {
-    const [heading,finding,actions]=summary(s);
-    if(s.complete)actions.push(['batch','alert'].includes(s.point)?point('result','对照补采'):point('alert','回看慢步'));
-    if(s.started)actions.push(action('details','采集详情'));
-    const artifacts=[];
-    if(s.complete){
-      artifacts.push({name:'性能数据',text:s.directory,link:s.phase==='done'?action('insight','打开 Insight',true):point('result','查看初判')});
-      if(s.extraRanks)artifacts.push({name:'Rank '+s.extraRanks,text:'./prof_attach/group_2'});
-      artifacts.push({name:'分析结果',text:'Rank 2 · Notify_Wait 86.365 ms',link:action('confirm','关联对话')});
-    }
-    artifacts.push({name:'训练断点',text:s.batchCount?'checkpoint-3960 · 已保存':'正在准备断点'});
-    if(s.phase==='done')artifacts.push({name:'训练结果',text:'checkpoint-6000 · 已归档',link:action('replay','重新演示')});
-    const log=s.events.map(([step,text])=>({name:'Step '+s.number(step),text}));
-    const feed=s.events.map(([, ,key,i],j)=>({...log[j],link:point(key,'定位',i)}));
-    const events=s.events.filter(([, ,key])=>!['shard','batch'].includes(key)).map(([step,text,key])=>({
-      step, name:text.split(/[，。]/)[0], detail:text, type:({alert:'warn',checkpoint:'artifact',artifacts:'artifact',result:'notify'})[key]||'event',
-    }));
-    return {
-      model:s.model,step:s.step,target:s.target,phase:s.phase,status:s.status,dock:s.dock,pending:s.pending,
-      heading,finding,actions,artifacts,feed,log:log.reverse(),events,...measurements(s),
-      summary:s.started?`已落盘 ${s.ready} / ${s.max} 批`:`已落盘 ${s.batchCount} / 4 批`,
-    };
-  }
-
-  function create(pane,dispatch) {
+  function create(pane,dispatch,advice) {
     pane.classList.add('dc-view','dc-board-pane');
     let frame,latest,markReady;
     const firstUpdate=new Promise(resolve=>{markReady=resolve;});
@@ -110,11 +275,11 @@ window.MS_CAPTURE_MONITOR=(()=>{
     const loaded=window.MS_TRAINING_MONITORING.render(pane,embedded=>{
       frame=embedded;
       if(latest)send();
-    });
+    },doc=>prepareAdvice(doc,advice));
     return {
       // Start the 8-second window after V2 has applied the first measurements.
       ready:loaded.then(()=>frame && firstUpdate),
-      update(s){latest=boardState(s);send();},
+      update(s){latest=s;send();},
       destroy(){markReady();window.removeEventListener('message',receive);},
     };
   }
@@ -124,7 +289,7 @@ window.MS_CAPTURE_MONITOR=(()=>{
     const state={connecting:'连接中',recording:'采集中',flushing:'正在写盘',parsing:'已断开'}[s.phase]||(s.complete?'已完成':'可连接');
     const rows=s.plan.ranks.map(i=>`<tr class="${i===2?'dc-hot':''}"><td>Rank ${i}</td><td>NPU ${i}</td><td>${4212+i}</td><td>${28+i}</td><td>${state}</td></tr>`).join('');
     const files=s.pieces.map((p,i)=>`<tr><td>${p.ready?link('shard','part_'+p.label,i):'part_'+p.label}</td>
-      <td>${2*i}–${p.end} s</td><td>${p.ready?p.size+' MiB':'—'}</td><td>${p.ready?'已落盘':'待写入'}</td><td>${s.complete?p.waitMs+' ms':'—'}</td></tr>`).join('');
+      <td>${p.start}–${p.end} 秒</td><td>${p.ready?p.size+' MiB':'—'}</td><td>${p.ready?'已落盘':'待写入'}</td><td>${s.complete?p.waitMs+' ms':'—'}</td></tr>`).join('');
     const controls=s.button('confirm',s.complete?'查看初判':'查看对话');
     ui.dataset.phase=s.phase;
     fill(ui,`<header class="dc-row"><div><h2>动态采集</h2><span class="dc-meta"> ${s.model} · npu-dev-01 · Dynamic Attach</span></div>
@@ -139,7 +304,7 @@ window.MS_CAPTURE_MONITOR=(()=>{
         <p><code>${s.directory}</code>${s.extraRanks?' · Rank '+s.extraRanks+' 另存 ./prof_attach/group_2':''}</p>
         <table><thead><tr><th>分片</th><th>时间窗</th><th>大小</th><th>状态</th><th>R2 等待</th></tr></thead><tbody>${files}</tbody></table>
         <p class="dc-meta">${s.complete?'分片已齐，已完成解析。':'等待写盘和解析。'}${s.plan.host?'已选择 Host 调度。':'未采 Host 调度。'}</p></section>`:''}
-      <section class="msds-panel"><h3>分批性能 · 轻量监控</h3>${s.trend}${s.batchList}</section>`);
+      <section class="msds-panel"><h3>训练步耗时 · 轻量监控</h3>${s.trend}${s.batchList}</section>`);
   }
   return {create,details};
 })();

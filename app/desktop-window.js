@@ -81,7 +81,7 @@
       if (resizeClass === 'agent-resize') handle.dataset.agentResize = edge;
       handle.tabIndex = 0;
       handle.setAttribute('role', 'separator');
-      handle.setAttribute('aria-label', resizeLabel?.(edge) || 'Resize msAgent ' + edge);
+      handle.setAttribute('aria-label', resizeLabel?.(edge) || 'Resize ' + window.MS_AGENT_NAME + ' ' + edge);
       handle.setAttribute('aria-orientation', edge === 'n' || edge === 's' ? 'horizontal' : 'vertical');
       frame.append(handle);
       handle.addEventListener('pointerdown', (event) => {

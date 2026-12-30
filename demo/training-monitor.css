@@ -17,6 +17,15 @@
 #agentTopicPageTitle:focus{outline:none}
 #agentMonitoringContent{border-radius:0}
 #agentTrainingBoard{position:absolute;inset:0;overflow:hidden;border-radius:12px}
+/* Let the browser lay out and paint the default dashboard at its display size.
+   Keep at least 1120 × 680 CSS pixels for the charts and log dock when zooming. */
+#agentTrainingBoard:not(.dc-board-pane){container:training-board / size}
+@container training-board (min-width:1260px) and (min-height:765px){
+  #agentTrainingBoard > .mindspeed-webview{zoom:1.125}
+}
+@container training-board (min-width:1400px) and (min-height:850px){
+  #agentTrainingBoard > .mindspeed-webview{zoom:1.25}
+}
 .dc-board-pane{position:relative;overflow:hidden;scrollbar-gutter:auto}
 .ide .dc-board-pane{background:var(--surface-2,var(--bg))}
 .dc-board-pane iframe.is-loading{visibility:hidden}

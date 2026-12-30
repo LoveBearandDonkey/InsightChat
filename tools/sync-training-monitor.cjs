@@ -9,7 +9,14 @@ const output = path.join(__dirname, '../demo/training-monitor-source.js');
 const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const asset = ref => read(path.join(path.dirname(entry), ref));
 
-const doc = read(entry);
+// A data: frame cannot load file: assets. Bundle the same plan controls that
+// the published dashboard loads from the demo alongside the conversation.
+const demo = ref => read(path.join(__dirname, '../demo', ref));
+// V2 includes MS Tools base and calculate. Reuse the pinned dark theme.
+const planStyles = ['../timeline-kit/src/msds/chase.css', 'vendor/msds/slider-input.css', 'vendor/msds/choices.css', 'dynamic-capture.css'].map(demo).join('\n');
+const doc = read(entry).replace('</head>', () =>
+  '<style id="capturePlanStyles">' + planStyles + '</style>\n' +
+  '<script>' + demo('vendor/msds/slider-input.js') + '</script>\n</head>');
 for (const marker of ['id="progressTopbar"', 'id="deckStage"', 'id="dockPanelCapture"', 'src="./js/training-capture-panel.js"']) {
   if (!doc.includes(marker)) throw Error('Missing V2 control or dependency ' + marker);
 }
@@ -25,8 +32,11 @@ const html = doc
     let js = asset(ref);
     if (ref.endsWith('/training-memory-case4.js')) {
       const snapshot = '../AI_Profiling_Tool/data/openpangu-2.0-flash.memory-snapshot.json';
-      if (!js.includes(snapshot)) throw Error('Memory snapshot dependency changed');
-      js = js.replace(snapshot, 'data:application/json;base64,' + Buffer.from(asset(snapshot)).toString('base64'));
+      // The presentation disallows fetch, including data: URLs. Supply the
+      // embedded response directly and keep V2's JSON reader intact.
+      const request = 'fetch("' + snapshot + '")';
+      if (!js.includes(request)) throw Error('Memory snapshot dependency changed');
+      js = js.replace(request, () => 'Promise.resolve(new Response(' + JSON.stringify(asset(snapshot)) + '))');
     }
     return '<script>' + js.replace(/<\/script/gi, '<\\/script') + '</script>';
   });

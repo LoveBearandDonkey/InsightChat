@@ -1,4 +1,4 @@
-/* Standalone msAgent shell for the shared Demo conversation and Webviews. */
+/* Standalone X Agent shell for the shared Demo conversation and Webviews. */
 (() => {
   'use strict';
   const $=id=>document.getElementById(id);
@@ -43,21 +43,22 @@
   const requestedTheme=launchParams.get('agentTheme');if(themes.some(t=>t.id===requestedTheme))themeId=requestedTheme;
   function themeIcon(mode){const path=mode==='dark'?'M12 3a6.5 6.5 0 0 0 7.8 8.8A8 8 0 1 1 12 3z':'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4';return '<svg class="agent-theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"></path></svg>';}
 
-  const frame=document.createElement('section');frame.id='agentClient';frame.className='agent-client';frame.hidden=true;frame.setAttribute('aria-label','MindStudio Agent 独立客户端');
+  const agentName=window.MS_AGENT_NAME;
+  const frame=document.createElement('section');frame.id='agentClient';frame.className='agent-client';frame.hidden=true;frame.setAttribute('aria-label',agentName+' 独立客户端');
   frame.innerHTML=`
     <header class="agent-titlebar" id="agentTitlebar">
       <div class="agent-title-left">
         <button id="agentSidebarToggle" type="button" title="收起对话侧栏" aria-label="收起对话侧栏" aria-controls="agentTopics" aria-expanded="true"><span class="agent-sidebar-menu-icon" aria-hidden="true"></span></button>
-        <button id="agentHome" class="agent-brand-lockup" type="button" title="新对话" aria-label="MS Agent 新对话">
-          <span class="agent-brand-logo"><img src="assets/agent-brand-logo.svg" width="24" height="24" alt="" draggable="false"></span>
-          <span class="agent-brand">MS Agent</span>
+        <button id="agentHome" class="agent-brand-lockup" type="button" title="新对话" aria-label="${agentName} 新对话">
+          <span class="agent-brand-logo"><img src="../src/pic/icon/XAgent.svg" width="24" height="24" alt="" draggable="false"></span>
+          <span class="agent-brand">${agentName}</span>
         </button>
         <div class="agent-mode-switch" role="tablist" aria-label="客户端形态">
           <button id="agentGuiMode" role="tab" aria-selected="true" title="GUI · 图形界面" aria-label="GUI · 图形界面">${svgIcon('gui')}</button>
           <button id="agentTuiMode" role="tab" aria-selected="false" title="TUI · 终端界面" aria-label="TUI · 终端界面">${svgIcon('terminal')}</button>
         </div>
       </div>
-      <div class="agent-title-right"><button id="agentThemeToggle" class="agent-theme-toggle" type="button" aria-label="切换客户端主题"></button><button id="agentPreviewToggle" class="preview-toggle" type="button" aria-controls="agentPreview" aria-expanded="false" aria-label="???????" title="???????"><span class="preview-toggle-icon" aria-hidden="true"></span></button><button id="agentMinimize" class="agent-window-button" title="最小化" aria-label="最小化 msAgent">${windowIcon('minimize')}</button><button id="agentMaximize" aria-pressed="false" class="agent-window-button" title="最大化" aria-label="最大化 msAgent">${windowIcon('maximize')}</button><button id="agentClose" class="agent-window-button agent-window-close" title="关闭" aria-label="关闭 msAgent">${windowIcon('close')}</button></div>
+      <div class="agent-title-right"><button id="agentThemeToggle" class="agent-theme-toggle" type="button" aria-label="切换客户端主题"></button><button id="agentPreviewToggle" class="preview-toggle" type="button" aria-controls="agentPreview" aria-expanded="false" aria-label="???????" title="???????"><span class="preview-toggle-icon" aria-hidden="true"></span></button><button id="agentMinimize" class="agent-window-button" title="最小化" aria-label="最小化 ${agentName}">${windowIcon('minimize')}</button><button id="agentMaximize" aria-pressed="false" class="agent-window-button" title="最大化" aria-label="最大化 ${agentName}">${windowIcon('maximize')}</button><button id="agentClose" class="agent-window-button agent-window-close" title="关闭" aria-label="关闭 ${agentName}">${windowIcon('close')}</button></div>
     </header>
     <div id="agentGui" class="agent-gui">
       <aside id="agentTopics" class="agent-topics">
@@ -91,7 +92,7 @@
         </div>
       </section>
       ${CHAT.template}
-      <section id="agentTui" class="agent-tui" aria-label="msAgent TUI" hidden>
+      <section id="agentTui" class="agent-tui" aria-label="${agentName} TUI" hidden>
         <div class="chat-turn-transcript"><div id="agentTuiLog" class="agent-tui-log"></div></div>
         <div class="agent-tui-statusline">
           <div id="agentTuiHint" aria-hidden="true"><span></span><code></code></div>
@@ -99,7 +100,7 @@
         </div>
         <div id="agentTuiCompletions" class="agent-tui-completions" role="listbox" aria-label="命令补全" hidden></div>
         <form id="agentTuiForm">
-          <label for="agentTuiInput"><span>msAgent</span> ❯</label>
+          <label for="agentTuiInput"><span>${agentName}</span> ❯</label>
           <input id="agentTuiInput" autocomplete="off" spellcheck="false" role="combobox" aria-label="TUI 输入" aria-autocomplete="list" aria-controls="agentTuiCompletions" aria-expanded="false" placeholder="描述任务，或输入 / 查看命令">
           <button type="button" id="agentTuiStop" aria-label="停止响应" hidden>/stop</button>
         </form>
@@ -114,7 +115,6 @@
   $('agentTuiMode').setAttribute('aria-controls',tui.id);
   const topicTooltip=document.createElement('div');topicTooltip.id='agentTopicTooltip';topicTooltip.className='agent-topic-tooltip';topicTooltip.setAttribute('role','tooltip');topicTooltip.hidden=true;frame.append(topicTooltip);
   const taskbarButton=$('taskbarAgent');
-  $('hostMode').querySelector('[value="msagent"]').textContent='msAgent 独立客户端';
 
   const dialogLayer=document.createElement('div');dialogLayer.id='agentDialogLayer';dialogLayer.className='agent-modal-layer';dialogLayer.hidden=true;frame.append(dialogLayer);
   const modal=document.createElement('dialog');modal.id='agentMcpDialog';modal.className='agent-settings-dialog wzh-settings-dialog';modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby','trainChatSettingsTitle');dialogLayer.append(modal);
@@ -336,19 +336,19 @@
   }
   // Real text cells, so the banner remains selectable and maps to ANSI output.
   const tuiWordmark=[
-    '███╗   ███╗███████╗ █████╗  ██████╗ ███████╗███╗   ██╗████████╗',
-    '████╗ ████║██╔════╝██╔══██╗██╔════╝ ██╔════╝████╗  ██║╚══██╔══╝',
-    '██╔████╔██║███████╗███████║██║  ███╗█████╗  ██╔██╗ ██║   ██║   ',
-    '██║╚██╔╝██║╚════██║██╔══██║██║   ██║██╔══╝  ██║╚██╗██║   ██║   ',
-    '██║ ╚═╝ ██║███████║██║  ██║╚██████╔╝███████╗██║ ╚████║   ██║   ',
-    '╚═╝     ╚═╝╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝╚═╝  ╚═══╝   ╚═╝   '
+    '██╗  ██╗     █████╗  ██████╗ ███████╗███╗   ██╗████████╗',
+    '╚██╗██╔╝    ██╔══██╗██╔════╝ ██╔════╝████╗  ██║╚══██╔══╝',
+    ' ╚███╔╝     ███████║██║  ███╗█████╗  ██╔██╗ ██║   ██║   ',
+    ' ██╔██╗     ██╔══██║██║   ██║██╔══╝  ██║╚██╗██║   ██║   ',
+    '██╔╝ ██╗    ██║  ██║╚██████╔╝███████╗██║ ╚████║   ██║   ',
+    '╚═╝  ╚═╝    ╚═╝  ╚═╝ ╚═════╝ ╚══════╝╚═╝  ╚═══╝   ╚═╝   '
   ];
   const tuiCompactWordmark=[
-    ['█   █',' ███',' ██ ',' ███','████','█  █','████'],
-    ['██ ██','█   ','█  █','█   ','█   ','██ █',' ██ '],
-    ['█ █ █',' ██ ','████','█ ██','███ ','█ ██',' ██ '],
-    ['█   █','   █','█  █','█  █','█   ','█  █',' ██ '],
-    ['█   █','███ ','█  █',' ██ ','████','█  █',' ██ '],
+    ['█   █',' ',' ██ ',' ███','████','█  █','████'],
+    [' █ █ ',' ','█  █','█   ','█   ','██ █',' ██ '],
+    ['  █  ',' ','████','█ ██','███ ','█ ██',' ██ '],
+    [' █ █ ',' ','█  █','█  █','█   ','█  █',' ██ '],
+    ['█   █',' ','█  █',' ██ ','████','█  █',' ██ '],
   ].map(row=>row.join(' '));
   const tuiWordmarkRows=rows=>rows.map((row,index)=>`<span style="--tui-line:${index}">${esc(row)}</span>`).join('\n');
   const tuiSkills=['ascend_pytorch_profiler_db_explorer','cluster-fast-slow-rank-detector','github-raw-fetch','mindstudio_profiler_data_check','op-mfu-calculator'];
@@ -356,13 +356,13 @@
   let tuiMessageMarkup=[];
   function tuiWelcome(){return `<fieldset class="agent-tui-welcome">
       <legend class="agent-tui-banner-title">会话环境</legend>
-      <div class="agent-tui-wordmark" role="img" aria-label="MSAGENT">
+      <div class="agent-tui-wordmark" role="img" aria-label="${agentName}">
         <pre style="--tui-rows:${tuiWordmark.length}" aria-hidden="true">${tuiWordmarkRows(tuiWordmark)}</pre>
         <pre class="agent-tui-wordmark-compact" style="--tui-rows:${tuiCompactWordmark.length}" aria-hidden="true">${tuiWordmarkRows(tuiCompactWordmark)}</pre>
       </div>
       <p class="agent-tui-tagline">MindStudio 一站式调试调优 Agent。<span>支持性能、精度、算子等场景问题定位。</span></p>
       <div class="agent-tui-config">
-        <dl class="agent-tui-runtime"><div><dt>Agent</dt><dd>MindStudio Agent</dd></div><div><dt>Model</dt><dd>自动选择 <small>演示</small></dd></div><div class="agent-tui-mcp-row"><dt>MCP <span id="agentTuiMcpCount"></span></dt><dd><ul id="agentTuiServices" class="agent-tui-tree"></ul></dd></div></dl>
+        <dl class="agent-tui-runtime"><div><dt>Agent</dt><dd>${agentName}</dd></div><div><dt>Model</dt><dd>自动选择 <small>演示</small></dd></div><div class="agent-tui-mcp-row"><dt>MCP <span id="agentTuiMcpCount"></span></dt><dd><ul id="agentTuiServices" class="agent-tui-tree"></ul></dd></div></dl>
         <div class="agent-tui-skills"><h3>Skills <span>${tuiSkills.length} 项预置</span></h3><ul class="agent-tui-tree">${tuiSkills.map(s=>'<li><code>'+esc(s)+'</code></li>').join('')}</ul></div>
       </div>
     </fieldset><div class="agent-tui-start"><span>试试</span><button type="button" data-tui-suggest>检查 64 → 32 卡的训练配置</button><span class="agent-tui-enter" aria-hidden="true">↵</span></div><div class="agent-tui-quick-commands" aria-label="终端快捷命令"><button type="button" data-tui-command="/help">/help <span>命令</span></button><button type="button" data-tui-command="/mcp">/mcp <span>服务</span></button><button type="button" data-tui-command="/new">/new <span>新对话</span></button><button type="button" data-tui-command="/replay">/replay <span>重播欢迎动画</span></button></div>`;}

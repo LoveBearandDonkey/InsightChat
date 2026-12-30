@@ -81,8 +81,9 @@ dialog{color:var(--text);background:#252526;border:1px solid #454545;border-radi
 #chatMessages .msds-link{color:var(--vscode-textLink-foreground,#4daafc);text-decoration:none;text-underline-offset:.2em}
 #chatMessages .msds-link:is(:hover,:focus-visible){text-decoration:underline}
 
-/* VS Code conversation topics and message bubbles. */
-#chatMessages,.interactive-input-part{width:100%;max-width:960px;align-self:center}
+/* The transcript and both clients' composers share one column width. */
+#chatMessages,.interactive-input-part,#agentQuickActions,#agentComposer{max-width:800px}
+#chatMessages,.interactive-input-part{width:100%;align-self:center}
 .interactive-input-part{padding-inline:20px;padding-bottom:16px}
 #chatStop img{display:block;filter:invert(1)}
 .interactive-input-part .chat-context-row:has(>.context-chip[hidden]){display:none}

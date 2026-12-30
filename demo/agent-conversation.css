@@ -102,7 +102,16 @@
   .agent-client .agent-chat-heading>small{display:none}
 }
 
+/* Let the optional turn navigation size the first column for the whole conversation. */
+.agent-client .agent-conversation>.wzh-chat-body{
+  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+}
+.agent-client #agentMessages{grid-column:1/-1;grid-template-columns:subgrid}
 .agent-client .chat-turn-transcript>#chatMessages{align-self:stretch;justify-self:center}
+.agent-client .wzh-chat-jump-wrap{grid-column:2}
+.agent-client :is(#agentQuickActions,#agentComposer){
+  grid-column:2;justify-self:center;min-width:0;width:calc(100% - 32px);
+}
 /* Shared message content inside the InsightChat components. */
 .agent-client #chatMessages .ide-chat-only{display:none}
 .agent-client #chatMessages>.wzh-chat-qcard .value{display:contents}
@@ -144,8 +153,6 @@
 .agent-client #chatMessages .wzh-chat-guide-card:focus-visible{outline:2px solid var(--brand-blue);outline-offset:2px}
 .agent-client .wzh-chat-welcome-text{font-size:20px}
 
-.agent-client #agentQuickActions{flex:none;min-width:0}
-.agent-client #agentQuickActions .chat-quick-actions{margin:0 16px 8px}
 .agent-client #agentQuickActions .chat-quick-action{
   color:var(--foreground-secondary);
   background:var(--card-neutral-bg);

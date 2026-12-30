@@ -91,60 +91,34 @@
     return '<!doctype html>' + page.documentElement.outerHTML;
   }
 
-  function monitoringDocument(html, url, attached) {
+  function monitoringDocument(html, url, attached, prepareCapture) {
     const page = new DOMParser().parseFromString(html, 'text/html');
-    const topbar = page.querySelector('.train-twin-page > .pto-ide-frame > .pto-ide-frame__topbar');
-    const rail = page.querySelector('.train-twin-page .pto-ide-frame__activity-rail');
-    const actions = page.querySelector('#opvHost .opv-actions');
-    const logToggle = topbar?.querySelector('#trainLogToggle');
-    const progress = topbar?.querySelector('#progressTopbar');
-    const header = page.querySelector('.dc-board-header');
-    if (!rail || !actions || !logToggle || !progress || !header?.querySelector('#captureMeta') || !page.getElementById('dockPanelCapture')) {
-      throw new Error('Training monitoring layout changed');
-    }
-
-    actions.append(logToggle);
-    header.append(progress);
-    header.hidden = false;
-    if (attached) page.body.dataset.captureHost = location.origin;
-    const split = page.querySelector('[data-ide-split="standalone-vertical"]');
-    split.removeAttribute('data-pixel-sizes');
-    split.dataset.sizes = '66,34';
-    split.dataset.minSize = '200,200';
-    // Keep the source controls in the DOM for its native scripts and theme bridge.
-    topbar.hidden = true;
-    rail.hidden = true;
-    // The standalone chat launcher is in the hidden topbar. Its API settings
-    // require localStorage, which is unavailable in this opaque iframe.
-    page.querySelector('script[src*="/training-chat-panel.js"]')?.remove();
+    // Reject old releases before their standalone scripts access sandboxed storage.
+    if (page.documentElement.dataset.monitorApi !== '3') throw new Error('Incompatible training monitor');
     page.head.insertAdjacentHTML('afterbegin', `<base href="${url}">`);
-    page.head.insertAdjacentHTML('beforeend', `<style>
-      .train-twin-page .pto-ide-frame__topbar[hidden],
-      .train-twin-page .pto-ide-frame__activity-rail[hidden] { display: none !important; }
-      .train-twin-page > .pto-ide-frame { padding: 8px; }
-      .train-twin-page .twin-center-scroll { padding-right: 0; }
-      #opvHost[data-embed="1"] { grid-template-rows: minmax(48px, auto) minmax(0, 1fr); }
-      #opvHost .opv-topbar { padding-block: 8px; }
-      #opvHost .opv-actions { flex-wrap: wrap; }
-      @media (max-width: 960px) {
-        .twin-center-scroll.is-right-collapsed { grid-template-columns: minmax(180px, 34%) minmax(0, 1fr) 0; }
-        #accuracySmoothSlot .twin-accuracy-smooth span,
-        #opvHost .opv-actions :is(.seg-lbl, .tsep) { display: none; }
-        #accuracySmoothSlot input { width: clamp(52px, 10vw, 96px); }
-        #opvHost .opv-topbar { padding: 4px 8px; gap: 8px; }
-        #opvHost .opv-actions { gap: 4px; justify-content: flex-end; }
-        #opvHost .opv-actions button { padding-inline: 8px; min-width: 28px; }
-      }
-      @media (max-width: 720px) {
-        #opvHost .opv-topbar { align-items: flex-start; }
-        #opvHost .wzh-graph-inline-title { line-height: 28px; }
-        #opvHost .opv-actions .segbtn { padding-inline: 4px; }
-        #bottomDock .twin-dock-tab { padding-inline: 4px; }
-      }
-      @media (max-height: 640px) {
-        #bottomDock:not([hidden]) { min-height: min(192px, 36vh); }
-      }
-    </style>`);
+    page.documentElement.dataset.embed = 'monitoring';
+    if (attached) {
+      // A local file posts messages with the document's opaque origin ("null").
+      page.body.dataset.captureHost = window.origin;
+      prepareCapture?.(page);
+    } else {
+      // Keep small annotations legible in both the published page and the offline snapshot.
+      page.head.insertAdjacentHTML('beforeend', `<style>
+        #accuracyCharts, #deckStage, .wzh-log-status, .wzh-log-col-time {
+          --foreground-muted: var(--foreground-secondary);
+        }
+        .pto-model-deck__side-labels { --foreground-secondary: var(--foreground); }
+        #accuracyCharts .pto-tmchart__axis text { font-size: 11px; }
+        /* Leave room for both axes when the legend wraps in the two-column layout. */
+        @media (min-width: 921px) and (max-width: 1240px) {
+          #accuracyCharts .twin-accuracy-metric-card { padding: 8px 4px; gap: 4px; }
+          #accuracyCharts .twin-accuracy-legend { row-gap: 0; line-height: 14px; }
+          #accuracySmoothSlot input { max-width: 10vw; }
+        }
+        .wzh-log-status, .wzh-log-body, .wzh-log-search-input { font-size: 12px; }
+        .wzh-log-col-time { flex-basis: 23ch; }
+      </style>`);
+    }
     return '<!doctype html>' + page.documentElement.outerHTML;
   }
 
@@ -227,19 +201,17 @@
   }));
 
   window.MS_TRAINING_MONITORING = {
-    render(view, onReady) {
+    render(view, onReady, prepareCapture) {
       return render(view, {
         title: '训练监控', url: monitoringUrl, theme: 'monitoring',
-        adapt: (html, url) => monitoringDocument(html, url, Boolean(onReady)),
+        adapt: (html, url) => monitoringDocument(html, url, Boolean(onReady), prepareCapture),
         fallback: window.MS_TRAINING_V2,
         onReady,
         initialize: () => {
           if (!window.PtoTrainingTimeMachine.setRunProgress || !window.PtoTrainingMetricsChart ||
-              !window.PtoTrainingPanorama || document.getElementById('dockPanelCapture').dataset.ready !== '2') {
+              !window.PtoTrainingPanorama || document.getElementById('dockPanelCapture')?.dataset.ready !== '3') {
             throw new Error('Incomplete training dashboard');
           }
-          window.PtoTrainingTwinTimelineDock.setVisible(true);
-          if (!document.body.hasAttribute('data-capture-host')) window.PtoTrainingLogDrawer.show();
         },
       }, location.protocol === 'data:' || location.protocol === 'file:' || Boolean(window.__capturePage));
     },

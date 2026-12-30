@@ -13,7 +13,7 @@ node demo/server.cjs
 
 访问 http://127.0.0.1:2027/demo/ 。可在命令后添加其他端口。
 
-默认只显示桌面，更新便签收起在任务栏。双击桌面图标或单击任务栏图标打开应用。也可以直接进入 [VS Code](http://127.0.0.1:2027/demo/?app=vscode) 或 [MS Agent](http://127.0.0.1:2027/demo/?app=msagent)。
+默认只显示桌面，更新便签收起在任务栏。双击桌面图标或单击任务栏图标打开应用。也可以直接进入 [VS Code](http://127.0.0.1:2027/demo/?app=vscode) 或 [X Agent](http://127.0.0.1:2027/demo/?app=msagent)。`msAgent` 是 X Agent 的别名，原有启动链接继续有效。
 
 在 msAgent 和 VS Code 中，新回答播放完毕后，末尾的 WebView 链接或「代码变更」卡片会自动打开对应页面。停止回答、切换到历史对话或重新渲染消息都不会触发自动打开。历史回答中的链接和卡片仍可手动打开。
 
@@ -37,21 +37,21 @@ FSDP Turbo 与 msModeling WebView 优先加载 GitHub Pages 发布版。线上�
 
 从「应用方案」的回答里点「启动训练与采集」，或者直接打开 [MS Agent](http://127.0.0.1:2027/demo/?app=msagent&story=dynamic-capture) 和 [VS Code](http://127.0.0.1:2027/demo/?story=dynamic-capture) 的慢步场景。在同一个演示桌面中，两种宿主共用 Orion-Assist-32B 的一次回放。刷新整个演示或另开浏览器标签会开始独立的会话。
 
-1. 点「启动训练与采集」后，大盘从第 3970 步开始展示，前两批数据已落盘。首屏就绪后每 0.8 秒推进一步，每 5 步汇总一批，8 秒后到达第 3980 步。侧栏蓝点表示训练中，红点表示有待处理事件，训练成功后变绿。上面的场景链接直接进入慢步时刻。MS Agent 侧栏和 VS Code 状态栏都可以返回当前作业。
-2. 大盘上方显示当前模型、训练状态和任务信息。拖动时光机可回看历史进度，点击可查看时光全景。出现慢步时，底栏最右侧的「性能采集」自动打开，右侧建议卡片显示告警。点「查看 Agent 建议」进入对话。要回看各批次的步耗时和通信等待，在「事件流」中点对应批次的「定位」。启动前已设置 `PROFILING_MODE=dynamic`。
-3. 回答直接展示「动态采集」卡片。用分段控制器切换宿主机 PID 和容器 PID，保留已勾选的进程。等待异常的 Rank 2 和 HCCL 通信必采。同组对照 Rank 0、1、3 与 Host 调度默认选中，额外的 Rank 4–7 默认不选，都可单独切换。采集窗口默认 10 秒，可在 5 到 20 秒之间按秒调整。直接点卡片底部的通栏按钮「立即补采」，在对话中确认启动结果。点「去监控大盘」查看进度。补采启动后，可在大盘按需打开只读的「采集详情」，核对分片和进程映射。
-4. 在「性能采集」中观察分片，全部解析后可点每个分片比较性能。「回看慢步」可切回告警时段。原来的 84 ms 和新窗口中的 86.365 ms 分属两次等待。事件流记录申请、确认和决策。
-5. 可直接继续训练，或从「分析与其他方案」选择从第 3960 步断点续训、从头重训。确认后用 12 秒加速回放剩余训练。结束后在「制品」打开 Insight 内置四卡 `level2`。选择的额外进程另存到 `./prof_attach/group_2`。若取消部分同组对照，初判会提示对照数据不全。Insight 时间线仍使用内置四卡记录。
+1. 点「启动训练与采集」后，大盘从第 3970 步开始展示，前 10 步的监控数据已落盘。首屏就绪后每 0.8 秒推进一步，每 5 步汇总一次，8 秒后到达第 3980 步。侧栏蓝点表示训练中，红点表示有待处理事件，训练成功后变绿。上面的场景链接直接进入慢步时刻。MS Agent 侧栏和 VS Code 状态栏都可以返回当前作业。
+2. 出现慢步时，底栏最右侧的「性能采集」自动打开。大盘显示「Step 3976–3980 耗时上升 35%」和「已监测 20 步」。点「查看 Agent 建议」，在气泡中查看与前 5 步的差异、补采内容和目标 PID。回答逐字显示，写完「以下是补采方案推荐」后展开「动态采集」卡片，最后显示底部按钮。系统开启「减少动态效果」时直接显示完整内容。按 Esc 关闭气泡。点左下角的次要按钮「在对话中打开」进入同一轮问答，两处保留相同的配置。启动前已设置 `PROFILING_MODE=dynamic`。
+3. 用分段控制器切换宿主机 PID 和容器 PID，保留已勾选的进程。等待异常的 Rank 2 和 HCCL 通信必采。同组对照 Rank 0、1、3 与 Host 调度默认选中，额外的 Rank 4–7 默认不选，都可单独切换。采集窗口默认 10 秒，可在 5 到 20 秒之间按秒调整。在气泡里点「立即补采」会留在大盘观察进度。在对话里点「立即补采」会收到启动回执，再点「去监控大盘」查看进度。
+4. 「性能采集」用连续进度条显示时间，旁边显示已落盘的数据量。默认方案采集到第 6 秒时显示「已采集 6/10 秒 · 已落盘 12 MiB」。只有「采集详情」列出文件分片，解析后可以逐个查看。演示沿用 msProf 实验台的写盘模拟，每 2 秒写入一次，结束时写完不足 2 秒的余量。
+5. 训练在告警、配置、补采和查看结果期间保持运行。补采前 2 秒内，Rank 2 的 Notify_Wait 持续 86.365 ms，随后平均步耗时回落至 0.81 秒。这和告警时的 84 ms 是两次等待。在「事件流」中定位慢步或补采结果，可切换对照两个时间段。卡片显示「已复现通信等待」，「分析数据」暂时禁用。额外进程的数据另存到 `./prof_attach/group_2`。若未采齐同组进程，对话会提示对照数据不全。
 
 `dynamic-capture.js` 维护演示任务，`training-monitor.js` 将同一份状态映射到监控大盘和 msProf 详情。模型名及规模、训练、进程、落盘和初判均为演示设定，不会提交作业、操作实际进程或写入采集目录。界面按 MS Tools Design System 0.1.8（4943cef0d901367bb6859d1b6b2ea699b786aa91）的面板、分段控制器、多选卡片、滑动输入、多选框和按钮规范适配。
 
 #### 更新监控大盘 V2
 
-直接从侧栏打开大盘时，标题显示上游预训练任务。启动采集后，标题切换为当前微调任务。待处理事件的红点在侧栏展开时显示于「监控大盘」，收起后显示于展开按钮。上游 `css/msds-capture.css` 包含 MS Tools 0.1.8 的智慧能力修饰卡片、按钮和主题样式。建议卡片跟随页面主题，操作区使用计算主题的主次按钮。
+直接从侧栏打开大盘时，标题显示上游预训练任务。启动采集后，标题切换为当前微调任务。待处理事件的红点在侧栏展开时显示于「监控大盘」，收起后显示于展开按钮。上游 V2 统一维护标题、时光机、分栏、日志入口、整网图和采集页签。InsightChat 负责传递任务数据、同步主题和处理宿主跳转。上游 `css/msds-capture.css` 包含 MS Tools 0.1.8 的智慧能力修饰卡片、按钮和主题样式。建议气泡随大盘切换计算浅色（`calc`）和追光深色（`chase`），进程选择、滑动输入和主次按钮共用同一套主题。
 
 大盘优先读取 [训练监控 V2 发布页](https://lovebearanddonkey.github.io/compute-graph-viewer-wzh/Profiling_Insight_and_Tool/training-run-twin-standalone/training-monitoring-v2.html)。在上游发布页面及其 CSS、JS 后刷新 Demo 即可。加载失败、发布版缺少采集接口或离线演示时，使用随包快照。可检查监控 iframe 的 `data-source` 属性，`published` 表示发布页，`snapshot` 表示快照。
 
-更新快照时，在 InsightChat 根目录运行 `node tools/sync-training-monitor.cjs` 重建 `demo/training-monitor-source.js`，再运行 `node tools/sync-training-monitor.cjs --check` 校验。脚本默认从相邻仓库 `compute-graph-viewer-wzh` 读取上述 HTML、样式、脚本和显存数据，也可传入 HTML 的本地路径。快照生成与线上发布分别进行。
+更新快照时，在 InsightChat 根目录运行 `node tools/sync-training-monitor.cjs` 重建 `demo/training-monitor-source.js`，再运行 `node tools/sync-training-monitor.cjs --check` 校验。脚本默认从相邻仓库 `compute-graph-viewer-wzh` 读取上述 HTML、样式、脚本和显存数据，也可传入 HTML 的本地路径。快照还包含 `timeline-kit/src/msds/chase.css` 深色主题、`demo/dynamic-capture.css` 和 `demo/vendor/msds/` 的选择卡片、滑动输入组件，更新这些资源后需重新生成快照。快照生成与线上发布分别进行。
 
 更新演示稿时，完成 `npm run sync:demo-assets` 和 `npm run verify:demo-assets` 后，在相邻 AI-Development-Toolchain 仓库执行 `node Plan/agent-deck/sync-insightchat.cjs`。托管版和离线版均内置同一套任务组件。
 
@@ -107,7 +107,7 @@ VS Code 工程树将 `01_…` 至 `06_…` 六组样本放在 `ConfigTest/` 下�
 - msAgent 的历史、对话区、输入区和右侧导航跟随客户端主题。精度对齐、训练结构与时序（包含模型结构图）、MindSpeed 工作台、约束卡片、FSDP 策略地图、推理部署评估与硬件画像、内置配置任务随客户端切换深浅模式。只支持两套配色的页面将计算和新无限映射为浅色，将追光映射为深色。FSDP 策略地图随当前窗口切换主题，支持计算、新无限和追光。其他嵌入页在返回 VS Code 后恢复原主题。演示设置中的任意外部 URL 由目标页面决定主题。
 - msAgent 的外壳沿用本地主题的字号和语义色。msAgent 对话区沿用 InsightChat 助手的字号和组件，随客户端主题切换文字色、表面色与品牌色。
 - msAgent 侧栏底部依次为 **MCP已就绪 / 设置 / 用户信息**。MCP 状态点与设置齿轮共用居中的 18px 图标列，文字共用左对齐的一列。用户信息使用 24×24 彩色渐变底、白色首字母头像，中心与设置齿轮对齐，用户名与“设置”对齐；示例名称来自 `data.js` 的 `DEMO.user.name`，当前为 LinLan_AscendLab（16 个字符），点击无操作。两者打开同一个 **助手设置** 弹窗：“设置”每次默认选中“通用”；MCP 状态入口默认选中“msAgent MCP → 外部Agent接入”。对外只提供 **1 个 MindStudio MCP**，配置标识 `mindstudio`，演示地址 `http://127.0.0.1:20270/mcp`。状态只表示该入口已开启，不代表外部客户端已连接；关闭后显示“MCP未开启”。“MCP 设置”页用 7 个内部分组管理 40 项工具草案，默认启用任务、训练、性能 3 组共 19 项；各宿主配置始终只有一个 `mindstudio` 条目。领域开关改变工具范围，关闭入口保留能力选择和已有任务。TUI 同样只显示一个 MCP。连接、工具数量及端口均为演示状态。
-- 桌面及任务栏使用 `src/pic/icon/MindStudio.svg`，不额外添加白底。GUI/TUI 胶囊仅显示 `src/pic/icon` 中的鼠标与终端 SVG，保留悬停说明和无障碍名称；侧栏不再显示静态“本地工作区”标签。外部接入列表包含 VS Code、Cursor、Codex、Claude Code、Gemini 和其他宿主；Cursor/Codex 在追光主题下用浅色，在新无限/计算主题下用黑色。Codex 提供单 Server TOML 示例，Claude Code 提供项目 `.mcp.json` 示例，Gemini 按 Gemini CLI 提供 `settings.json` 的 `httpUrl` 配置示例。
+- 两处桌面的 X Agent 快捷方式、任务栏和窗口左上角共用 `src/pic/icon/XAgent.svg`，三套主题都保留图标原色。GUI/TUI 胶囊仅显示 `src/pic/icon` 中的鼠标与终端 SVG，保留悬停说明和无障碍名称；侧栏不再显示静态“本地工作区”标签。外部接入列表包含 VS Code、Cursor、Codex、Claude Code、Gemini 和其他宿主；Cursor/Codex 在追光主题下用浅色，在新无限/计算主题下用黑色。Codex 提供单 Server TOML 示例，Claude Code 提供项目 `.mcp.json` 示例，Gemini 按 Gemini CLI 提供 `settings.json` 的 `httpUrl` 配置示例。
 - 助手设置复用 `app/pages/chat.html` 的原始内容、`settings-dialog.css` 和 `settings-skills.css`：保留 **通用 / Agent / Skills / MCP / 知识库**，并在“通用”下方增加 **msAgent MCP**。未对接的启动方式、助手形态、自动锚定、更新、Agent 服务配置、目录导入及服务启停等控制保留入口并禁用；目录采用原项目的只读界面示例，支持查看、筛选和搜索。原始 Skills 添加页保留，导入与目录操作禁用。
 - “msAgent MCP” 使用与 Skills 一致的下划线页签，分为 **外部Agent接入 / MCP 设置**：前者是六种宿主的导航、步骤与可复制配置；后者是服务总开关与地址卡片、Tools 计数和纵向工具分组列表。40 项 tool 的名称和任务级描述保存在本目录 `mcp-tools.js`，按 7 组展示完整清单，可展开查看；计数由清单计算，切换开关保留展开状态。清单仍为规划契约，不代表已实现 MCP 工具。原来的“MCP”分类保留为外部服务目录示例。
 - 助手设置页头不显示额外说明文字，也不为说明预留空行；保留分类标题与 msAgent MCP 状态徽标。
@@ -151,6 +151,7 @@ S1–S6 历史分别覆盖缩卡约束/容量、精度可比与映射纠正、OO
 | Ctrl+J | 显示/隐藏终端 |
 | Ctrl+P / Ctrl+Shift+P | 文件搜索 / 原生命令面板 |
 | Ctrl+S | 将当前工程保存到浏览器 |
+| Ctrl+Shift+数字 | 在 VS Code 或 MS Agent 的聊天欢迎页，按当前卡片顺序逐字填入提问。1 对应第一张，0 对应第十张。Mac 同样使用 Control。填入后按 Enter 发送。 |
 | Enter / Shift+Enter | 聊天发送 / 换行 |
 
 终端仅模拟 `help`、`ls`、`pwd`、`cat <file>`、`clear`、`git status`。不执行系统命令。分镜推进不再放在 IDE 终端或命令面板中。
@@ -226,7 +227,7 @@ S1–S6 的固定脚本与构造历史均保存在本目录。S1 默认保留 ID
 
 本轮完成 JS 语法、资源完整性、原图哈希及 jsdom 对话/预览交互检查。Windows 浏览器工具因无法可靠确认 Chrome URL 而停止，本轮未完成实际浏览器排版与截图验收。
 
-后续界面调整：侧栏“对话历史”使用二级文字色；收起侧栏时按钮切为空心图标，对话面板保留左侧 8px 间距。标题使用 InsightChat 的 `wzh-chat-session-btn` 原位改名，Enter/失焦保存、Esc 取消，空标题保留原值，最多 40 字。移除历史说明块；只有最新一轮问题置顶，长问题遵循原组件的三行折叠与点击展开规则。对话头部移除下分割线。预览页签左侧无图标、右侧可单独关闭，支持方向键切换和 Delete 关闭；最后一页关闭时收起预览。新建图标复用 `newchat.svg`，网页 favicon 使用 `MindStudio.svg`，MSAgent 默认位于 VS Code 前景。上述状态与交互已通过 jsdom 检查；jsdom 不验证实屏布局。
+后续界面调整：侧栏“对话历史”使用二级文字色；收起侧栏时按钮切为空心图标，对话面板保留左侧 8px 间距。标题使用 InsightChat 的 `wzh-chat-session-btn` 原位改名，Enter/失焦保存、Esc 取消，空标题保留原值，最多 40 字。移除历史说明块；只有最新一轮问题置顶，长问题遵循原组件的三行折叠与点击展开规则。对话头部移除下分割线。预览页签左侧无图标、右侧可单独关闭，支持方向键切换和 Delete 关闭；最后一页关闭时收起预览。新建图标复用 `newchat.svg`，网页 favicon 使用 `XAgent.svg`，X Agent 默认位于 VS Code 前景。上述状态与交互已通过 jsdom 检查；jsdom 不验证实屏布局。
 
 上下文标签仅保留项目目录，复用 InsightChat 的目录添加/已绑定、悬浮关闭、文字渐隐和目录气泡结构，不显示性能任务锚点。所用 `folder.svg`、`localfile.svg`、`close.svg`、`addfile.svg` 原样复制到 `src/pic/icon/`。六段历史和新建对话默认绑定目录。输入区与问题气泡共用同一锚点组件，图标、目录名称、虚线边框及悬浮控件一致；每条问题保存提问时的绑定快照，后续输入区解绑不改写历史。问题锚点可独立操作，点击时不触发问题卡片折叠。目录绑定按主题保存，移除目录后恢复添加入口。目录绑定为当前演示工作区引用，“打开目录”在预览中展示该工作区 README。预览正文透明，页头无下分割线，页签选中使用品牌淡色；侧栏开关无持续蓝底，新对话操作区下间距为 12px。Chromium 下使用显式 8px 轨道和圆角滑块并隐藏全部原生箭头按钮，保留原已隐藏滚动条；Firefox 保留细滚动条回退。完整的[滚动条规范](https://github.com/LoveBearandDonkey/MS-Tools-DesignSystem/blob/HEAD/components/scrollbars/spec.md)在设计系统维护。
 

@@ -65,7 +65,13 @@
 }
 .dc-card .dc-group-title {justify-content:space-between;gap:4px 8px}
 .dc-card .dc-key {gap:4px 16px;color:var(--foreground-secondary);font-weight:400;font-size:12px}
+.dc-card .dc-key .dc-dot {width:8px;height:8px;flex:none;border-radius:50%;background:currentColor}
 .dc-card .dc-symbol {width:16px;height:16px;flex:none;display:block}
+.dc-card .dc-processes .dc-symbol {stroke:var(--surface-1)}
+.dc-card .dc-processes .msds-choice-card:has(>input:enabled:checked) .dc-symbol {
+  stroke:color-mix(in srgb,var(--brand-blue) var(--brand-tint,8%),var(--surface-1));
+}
+.dc-card .dc-processes .msds-choice-card:has(>input:disabled) .dc-symbol {stroke:var(--surface-2)}
 .dc-card .dc-anomaly {color:var(--dc-alert)}
 .dc-card .dc-peer {color:var(--dc-blue)}
 .dc-card .dc-extra {color:var(--dc-green)}

@@ -57,12 +57,14 @@
   const trainingCheck = {
     action:'start',glyph:'checklist',label:'检查当前训练配置',
     art:1,tag:'配置校验',description:'联合检查训练脚本和模型配置',
+    prompt:mindspeedDemo.question,
     history:{id:'training-config-check',question:mindspeedDemo.question,answer:()=>mindspeedDemo.history(DEMO.files)},
   };
   const otherSuggestions = [
     {
       action:'fsdp-optimize',glyph:'code',label:'训练加速和访存寻优',
       art:2,tag:'显存试算',description:'估算单卡峰值，比较重计算和 Swap',
+      prompt:fsdp.openingQuestion,
       history:{id:'fsdp-training-optimization',title:'训练加速与显存寻优',rounds:[
         {question:fsdp.openingQuestion,answer:fsdp.openingAnswer},
         {question:fsdp.question,answer:()=>fsdp.answer(esc)},
@@ -71,24 +73,29 @@
     {
       action:'msprof-plan',glyph:'pulse',label:'性能采集方案拟定',
       art:3,tag:'msProf',description:'预估采集开销和数据量，生成采集脚本',
+      prompt:msprof.openingQuestion,
       history:msprof.history,
     },
     ...(captureRun?[{
       action:'dynamic-capture',glyph:'dashboard',label:'动态采集',
       art:2,tag:'msProf',description:'在监控大盘追踪慢步，按需补采',
+      prompt:captureRun.openingQuestion,
     }]:[]),
     {
       action:'inference-start',glyph:'graph',label:'推理性能仿真',
       art:3,tag:'msModeling',description:'对比候选部署方案的推理表现',
+      prompt:inference.question,
       history:{id:'inference-assessment',question:inference.question,answer:()=>inference.history(esc)},
     },
     ...(capacityRound?[{
       action:'constraint-capacity',glyph:'dashboard',label:'训练配置容量预估',
       art:1,tag:'容量预估',description:'查看各流水线阶段的显存余量',
+      prompt:capacityRound.question,
       history:{question:capacityRound.question,answer:()=>constraintReply(capacityRound)},
     }]:[]),
   ];
   const welcomeSuggestions = [...otherSuggestions,trainingCheck];
+  const welcomePrompt = action => welcomeSuggestions.find(item=>item.action===action)?.prompt;
   const chatSuggestions = [trainingCheck,...otherSuggestions];
   let pendingReply, fsdpView, nextFsdpPage, nextInferencePage;
   let strategyHash = '#strategy-simulation';
@@ -407,6 +414,50 @@
     input.setSelectionRange(start, start);
     if (!start) input.scrollTop = 0;
   }
+  let welcomeTypingTimer;
+  function typeWelcomePrompt(input,card,prompt) {
+    clearTimeout(welcomeTypingTimer);
+    input.focus({preventScroll:true});
+    function write(text) {
+      input.value=text;
+      input.setSelectionRange(text.length,text.length);
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+      input.scrollTop=input.scrollHeight;
+    }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return write(prompt);
+
+    // Match the recording shortcut in app/assistant.js, leaving submission to the presenter.
+    const chars=Array.from(prompt);
+    let typed='', index=0;
+    write(typed);
+    function tick() {
+      if (!card.isConnected || document.activeElement!==input || input.value!==typed || input.selectionStart!==typed.length) return;
+      const ch=chars[index++];
+      typed+=ch;
+      write(typed);
+      if (index<chars.length) welcomeTypingTimer=setTimeout(tick,ch==='\n'?75:21);
+    }
+    welcomeTypingTimer=setTimeout(tick,500);
+  }
+  document.addEventListener('keydown',event=>{
+    if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey || event.isComposing || event.defaultPrevented) return;
+    // Shift changes event.key to punctuation on many layouts, including macOS.
+    const digit=event.code?.match(/^(?:Digit|Numpad)(\d)$/)?.[1] ?? event.key;
+    if (!/^\d$/.test(digit) || busy || document.querySelector('dialog[open]') || !$('nativeMenu').hidden) return;
+    const input=$(agentHost?'agentChatInput':'chatInput');
+    if (input.disabled || input.readOnly || input.closest('[inert]') || !input.getClientRects().length) return;
+    // Both hosts' lists share the transcript. Follow the visible rows, left to right.
+    const cards=[...chatMessages.querySelectorAll('.chat-suggestions [data-action], .wzh-chat-guide-list [data-action]')]
+      .filter(card=>!card.hidden && card.getClientRects().length && getComputedStyle(card).visibility==='visible')
+      .sort((a,b)=>a.offsetTop-b.offsetTop || a.offsetLeft-b.offsetLeft);
+    const card=cards[(Number(digit)||10)-1];
+    if (!card || card.disabled) return;
+    const prompt=welcomePrompt(card.dataset.action);
+    if (!prompt) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat) typeWelcomePrompt(input,card,prompt);
+  },true);
   function fillRepairDraft(text) {
     repairDraft={text:text.trim(),thread:messages};
     frame.classList.remove('chat-hidden');
@@ -1054,9 +1105,11 @@
     if(link && openChatWebview(link))return e.preventDefault();
     const action=link?.dataset.action;
     if(action==='dynamic-capture' && captureRun)return captureRun.openDashboard();
-    if(action==='msprof-plan')return fillChat(messages.at(-1)?.captureAction==='msprof-config'?msprof.question:msprof.openingQuestion);
-    if(action==='fsdp-optimize')return fillChat(messages.length?fsdp.question:fsdp.openingQuestion);
-    if(action)({'inference-start':()=>fillChat(inference.question),'constraint-capacity':()=>fillChat(capacityRound.question),start:()=>startCheck(),test:shortTest,export:exportPackage,explain:explainFile,files:()=>openCommands()})[action]?.();
+    if(action==='msprof-plan' && messages.at(-1)?.captureAction==='msprof-config')return fillChat(msprof.question);
+    if(action==='fsdp-optimize' && messages.length)return fillChat(fsdp.question);
+    const prompt=welcomePrompt(action);
+    if(prompt)return fillChat(prompt);
+    if(action)({test:shortTest,export:exportPackage,explain:explainFile,files:()=>openCommands()})[action]?.();
     const source=e.target.closest('[data-source]');if(source)revealSource(source.dataset.source,Number(source.dataset.line)||0);
     const copy=e.target.closest('[data-copy]');
     if(copy){

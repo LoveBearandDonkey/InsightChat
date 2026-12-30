@@ -1,5 +1,9 @@
 # InsightChat 项目规则
 
+## 应用名称
+
+- 在本项目中，用户说的 `msAgent`、`MS Agent` 或 `MindStudio Agent` 都指 **X Agent**。界面显示 `X Agent`，原有 `?app=msagent` 深链和内部标识保持兼容。
+
 ## MS Tools 设计系统
 
 - 新建或修改页面、主题或 UI 组件时，先读取 `.agents/skills/ms-tools-design-system/SKILL.md`，按其中的流程实现和验收。

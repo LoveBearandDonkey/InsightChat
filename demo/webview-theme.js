@@ -1,5 +1,5 @@
 /* Use each embedded page's native theme controls without altering its saved preference. */
-(() => {
+(function webviewTheme() {
   'use strict';
   const updateMessage = 'insightchat:webview-theme';
   const readyMessage = 'insightchat:webview-theme-ready';
@@ -127,7 +127,11 @@
       syncRegisteredFrames();
     },
     script(kind) {
-      return `<script src="${embeddedScript}" data-webview-theme="${kind}"></script>`;
+      // A data: monitor cannot fetch a file: script when index.html is opened directly.
+      const src = kind === 'monitoring' && embeddedScript.startsWith('file:')
+        ? 'data:text/javascript;charset=utf-8,' + encodeURIComponent('(' + webviewTheme.toString() + ')()')
+        : embeddedScript;
+      return `<script src="${src}" data-webview-theme="${kind}"></script>`;
     },
   });
 })();

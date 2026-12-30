@@ -5,7 +5,7 @@
   const img=(name,cls='')=>`<img src="assets/insight-chat/${name}"${cls?` class="${cls}"`:''} alt="">`;
   const chevron='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>';
   const template=`
-    <main id="agentConversation" class="agent-conversation wzh-chat-panel is-open" aria-label="msAgent 对话">
+    <main id="agentConversation" class="agent-conversation wzh-chat-panel is-open" aria-label="${window.MS_AGENT_NAME} 对话">
       <header class="wzh-chat-head">
         <div class="wzh-chat-head-brand agent-chat-heading">
           <div class="agent-topic-title-editor"><button id="agentTopicTitleButton" class="wzh-chat-session-btn" type="button" title="重命名会话主题"><span id="agentTopicTitle" class="wzh-chat-session-text">聊天</span>${img('edit.svg','wzh-chat-session-pen')}</button><input id="agentTopicTitleInput" class="wzh-chat-session-input" type="text" maxlength="40" aria-label="会话主题" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" hidden></div>
@@ -63,7 +63,7 @@
       <div class="wzh-chat-welcome-hero">
         <canvas class="wzh-chat-welcome-dots" aria-hidden="true"></canvas>
         ${img('msinsightbotAvatar.png','wzh-chat-welcome-logo')}
-        <div class="wzh-chat-welcome-text">MS Agent 与你一起开发和调优</div>
+        <div class="wzh-chat-welcome-text">${window.MS_AGENT_NAME} 与你一起开发和调优</div>
       </div>
       <div class="wzh-chat-guide-list">${suggestions.map(({action,label,art,tag,description})=>{
         return `<button class="wzh-chat-guide-card" type="button" data-action="${esc(action)}">${img('guidecard'+art+'.png','wzh-chat-guide-icon')}

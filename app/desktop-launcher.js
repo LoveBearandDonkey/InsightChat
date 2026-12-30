@@ -4,7 +4,7 @@
   const taskbar = desktop?.querySelector('.msi-taskbar');
   if (!taskbar) return;
 
-  // VS Code, MS Agent and Insight share these defaults and keep independent resize state.
+  // VS Code, X Agent and Insight share these defaults and keep independent resize state.
   const HORIZONTAL_GAP = 24;
   const VERTICAL_GAP = 16;
   // The desktop excludes the presenter. Reserve the taskbar even while it is hidden by maximize.
@@ -29,9 +29,11 @@
   const activateMessage = 'msi:activate-desktop-app';
   const localFile = root.protocol === 'file:';
   if (window === window.top) window.name = desktopName(desktop.dataset.desktopHost);
+  const agentName = 'X Agent';
+  window.MS_AGENT_NAME = agentName;
   const apps = [
     { id: 'code', label: 'Visual Studio Code', title: 'Visual Studio\nCode', route: 'demo/index.html?app=vscode', host: 'demo', local: isDemo },
-    { id: 'agent', label: 'MindStudio Agent', title: 'MindStudio\nAgent', route: 'demo/index.html?app=msagent', host: 'demo', local: isDemo },
+    { id: 'agent', label: agentName, title: agentName, route: 'demo/index.html?app=msagent', host: 'demo', local: isDemo },
     { id: 'insight', label: 'MindStudio Insight', title: 'MindStudio\nInsight', route: 'app/pages/chat.html', host: 'insight', local: !isDemo },
     { id: 'notepad', label: '记事本', title: '记事本', local: true },
     { id: 'browser', label: 'Chrome 模拟浏览器', title: 'Chrome', local: true },
@@ -144,10 +146,10 @@
     </header>
     <ul>
       <li>在 Insight 的 level2 时间线里示意「智能诊断」，帮助用户分析、诊断、标注高亮timeline中隐含的问题，从问题证据一键定位原始泳道审查，极致降低门槛提高效率。</li>
-      <li>MS Agent 的终端界面（TUI）样式与布局优化，与GUI切换更丝滑。</li>
+      <li>${agentName} 的终端界面（TUI）样式与布局优化，与GUI切换更丝滑。</li>
       <li>记事本可以直接选标题级别，在编辑和预览间切换，还会记住你选择的浅色或深色主题。</li>
       <li>同一会话达到两轮时，侧边锚点能直接跳回对应的提问和回复，查阅长对话时少来回滚动。</li>
-      <li>MindStudio Insight 和 MS Agent 共用一套桌面，可从快捷方式或任务栏直接切换体验。</li>
+      <li>MindStudio Insight 和 ${agentName} 共用一套桌面，可从快捷方式或任务栏直接切换体验。</li>
       <li>优化了产品 Logo 和下拉菜单的样式，让应用标识和当前选项更容易辨认。</li>
     </ul>`;
 

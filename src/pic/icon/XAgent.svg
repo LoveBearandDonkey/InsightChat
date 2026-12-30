@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>X Agent</title>
+  <defs>
+    <linearGradient id="tile" x1="4" y1="2" x2="52" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#08afff"/>
+      <stop offset=".35" stop-color="#176aff"/>
+      <stop offset=".66" stop-color="#3842e9"/>
+      <stop offset="1" stop-color="#8f43f1"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="11" y1="19" x2="52" y2="44" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a6ffff"/>
+      <stop offset=".27" stop-color="#57e0ff"/>
+      <stop offset=".54" stop-color="#469afe"/>
+      <stop offset=".8" stop-color="#d8c1ff"/>
+      <stop offset="1" stop-color="#ffdfff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tile)" d="M32 0C57.6 0 64 6.4 64 32S57.6 64 32 64 0 57.6 0 32 6.4 0 32 0Z"/>
+  <path fill="url(#ribbon)" d="M12.8 15.2Q12 14 13.6 14H21.5C25 14 26.8 15 28.8 17.8L51.2 48.8Q52 50 50.4 50H42.5C39 50 37.2 49 35.2 46.2Z"/>
+  <path fill="#fff" d="M12.8 48.8Q12 50 13.6 50H21.5C25 50 26.8 49 28.8 46.2L43 26.5Q41.6 20.8 34.8 19.6Z"/>
+  <path fill="#fff" d="M46 7C47.8 13.5 49.5 15.2 56 17 49.5 18.8 47.8 20.5 46 27 44.2 20.5 42.5 18.8 36 17 42.5 15.2 44.2 13.5 46 7Z"/>
+</svg>
