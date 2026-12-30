@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {root, hash} = require('./demo-assets-common.cjs');
-const adapt = require('../demo/fsdp-webview-source.js');
+const adapterPath = require.resolve('../demo/fsdp-webview-source.js');
 
 const strategyFile = 'FSDP Turbo/01-策略地图.html';
 const toolchain = process.env.AI_DEVELOPMENT_TOOLCHAIN_ROOT || path.join(root, '../AI-Development-Toolchain');
@@ -11,6 +11,9 @@ const output = path.join(root, 'demo/vendor/fsdp-strategy-map/index.html');
 const normalize = text => text.replace(/\r\n/g, '\n');
 
 function build(source) {
+  // A long-running preview must not rebuild a new snapshot with an old adapter.
+  delete require.cache[adapterPath];
+  const adapt = require(adapterPath);
   const upstream = normalize(fs.readFileSync(source, 'utf8'));
   const fingerprint = hash(upstream);
   const html = adapt(upstream, '../../webview-scrollbar.js')

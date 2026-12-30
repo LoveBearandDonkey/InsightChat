@@ -83,7 +83,20 @@ function capacityAction(showApply) {
  return '<footer class="live-capacity-actions"><button type="button" class="msds-button live-capacity-apply"'+action+'>'+(showApply?'应用方案':'一键寻优')+'</button></footer>';
 }
 class StrategyLab {
+ evaluateModel({capacity,safety,loadScale,exact,devices,pp,tp,cp,structureFallback}){
+  const {rules,checkpoint}=fineCompiledDraft();
+ }
  get canCompare(){return true;}
+}
+function readEditorStructure(reset=false, inspection=inspectModelStructure()) {
+  const structure=inspection;
+  lab.setModelStructure(structure,reset,modelStrategy.value);
+  return structure;
+}
+function launchAssessment(recordHistory=true){
+  const structure=readEditorStructure(false,inspection);
+  jobValidation.hidden=true;
+  return switchWorkspace('evaluate',()=>lab.evaluateModel({capacity,safety,loadScale,exact,devices,pp,tp,cp,structureFallback}),recordHistory);
 }
 function onClick(t){
  if(t.dataset.step!==void 0){this.goToStep(Number(t.dataset.step));return;}
@@ -181,9 +194,13 @@ test('FSDP source changes invalidate the package and sync refreshes the adapted 
   assert.match(generated,/#model-form-panel\s*\{\s*position:\s*relative\b/);
   assert.match(generated,/insightchat:fsdp-plan/);
   assert.match(generated,/\.live-capacity-apply:not\(\[data-optimize-first\]\)/);
-  // The first turn opens the configuration canvas. The second runs the assessment in that frame.
+  // Only the completed reply requests a switch in the visible configuration frame.
   assert.match(generated,/location\.hash !== '#memory-modeling'/);
-  assert.match(generated,/await initialAssessment;[\s\S]*'insightchat:fsdp-assess'[\s\S]*await launchAssessment\(\);[\s\S]*report\('insightchat:fsdp-assessed'\)/);
+  assert.match(generated,/readEditorStructure\(false,inspection,!prepareOnly\)/);
+  assert.match(generated,/if\(prepareOnly\)return [^;]+;\s*jobValidation.hidden=true;\s*return switchWorkspace\('evaluate'/);
+  assert.match(generated,/'insightchat:fsdp-prepared',launchAssessment\(false,true\)/);
+  assert.match(generated,/'insightchat:fsdp-compute'[\s\S]*await lab\.evaluateModel\(config\.inputs,config\.draft\)/);
+  assert.match(generated,/'insightchat:fsdp-show'\)\s*\{\s*await launchAssessment\(\)/);
   assert.doesNotMatch(generated,/lab\.selectInitialRecommendation\(\)/);
   assert.equal(f.run('package-demo.cjs').status,0);
 });
@@ -251,6 +268,9 @@ test('watcher updates a changed source page and repairs modified target HTML',as
   const strategyTarget=path.join(f.project,'demo/vendor/fsdp-strategy-map/index.html');
   fs.appendFileSync(f.strategyPage,'\n<!-- New strategy layout -->');
   await until(()=>fs.readFileSync(strategyTarget,'utf8').includes('New strategy layout'));
+  const adapter=path.join(f.project,'demo/fsdp-webview-source.js');
+  fs.writeFileSync(adapter,fs.readFileSync(adapter,'utf8').replace('insightchat:fsdp-show','insightchat:fsdp-show-updated'));
+  await until(()=>fs.readFileSync(strategyTarget,'utf8').includes('insightchat:fsdp-show-updated'));
   child.stdin.end();child.kill();
   await new Promise(resolve=>child.once('exit',resolve));
 });

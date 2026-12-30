@@ -180,7 +180,7 @@ window.MS_CAPTURE_MONITOR=(()=>{
     doc.head.insertAdjacentHTML('beforeend',`<style>
       #captureAdvice {
         position:fixed;inset:auto;margin:0;box-sizing:border-box;overflow:visible;
-        width:min(648px,100vw - 24px);padding:16px;box-shadow:0 6px 24px rgb(0 0 0 / 16%);
+        width:min(672px,100vw - 24px);padding:16px;box-shadow:0 6px 24px rgb(0 0 0 / 16%);
       }
       #captureAdvice:popover-open {display:flex;flex-direction:column}
       #captureAdvice:not([data-positioned]) {visibility:hidden}
@@ -201,7 +201,7 @@ window.MS_CAPTURE_MONITOR=(()=>{
         #captureAdvice[data-reveal="actions"] .advice-actions {animation:advice-actions-in 160ms ease-out}
         @keyframes advice-actions-in {from {opacity:0;transform:translateY(-4px)}}
       }
-      #captureAdviceReply p {margin:0;color:var(--foreground);font:14px/22px var(--font-sans);text-wrap:balance}
+      #captureAdviceReply p {margin:0;color:var(--foreground);font:14px/22px var(--font-sans);text-wrap:wrap}
       #captureAdviceReply p:first-child {padding-right:20px}
       #captureAdviceReply p+p {margin-top:8px}
       #captureAdviceReply [data-rest]::after {content:attr(data-rest);visibility:hidden}
@@ -223,15 +223,14 @@ window.MS_CAPTURE_MONITOR=(()=>{
         position:sticky;bottom:0;display:flex;gap:8px;align-items:center;justify-content:space-between;
         padding:8px 0 12px;background:var(--surface-1);
       }
-      #captureAdvice .advice-actions button {white-space:nowrap;box-shadow:var(--button-secondary-shadow)}
+      #captureAdvice .advice-actions button {white-space:nowrap}
       #captureAdviceOpen.msds-button {
-        background:var(--button-secondary-bg);border-color:var(--button-secondary-border);color:var(--button-secondary-fg);
+        gap:4px;padding:0;border:0;background:transparent;color:var(--brand-blue);box-shadow:none;
       }
-      #captureAdviceOpen.msds-button:is(:hover,:focus-visible) {color:var(--brand-blue);border-color:var(--brand-blue)}
-      #captureAdviceOpen.msds-button:active {background:var(--button-secondary-bg-press)}
+      #captureAdviceOpen.msds-button:is(:hover,:focus-visible,:active) {color:var(--brand-blue-hover)}
       @media (max-width:400px) {
         #captureAdvice {padding:12px}
-        #captureAdvice .advice-actions button {padding-inline:8px}
+        #captureAdvice .advice-actions .msds-button--primary {padding-inline:8px}
       }
       @container dc-plan (min-width:548px) {
         #captureAdvice .dc-processes .dc-choice-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -247,14 +246,14 @@ window.MS_CAPTURE_MONITOR=(()=>{
           ${card}
         </div>
         <div class="advice-actions">
-          <button type="button" id="captureAdviceOpen" class="msds-button">在对话中打开</button>
+          <button type="button" id="captureAdviceOpen" class="msds-button">在对话中打开<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h12m-5-5 5 5-5 5"/></svg></button>
         </div>
       </div>`);
     const footer=doc.querySelector('#captureAdvice .advice-actions');
     const collect=doc.querySelector('#captureAdvice [data-capture-run="collect"]');
     collect.classList.remove('msds-button--large');
     collect.replaceWith(footer);
-    footer.append(collect);
+    footer.prepend(collect);
     const script=doc.createElement('script');
     script.textContent='('+bindAdvice.toString()+')('+bindPlan.toString()+');';
     doc.body.append(script);

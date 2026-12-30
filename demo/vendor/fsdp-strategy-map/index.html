@@ -3357,8 +3357,8 @@ var he=class extends HTMLElement{constructor(){
   if(fineWorkspaceStructure)fineOpenCustom();
   this.draw();
  }
- evaluateModel({capacity,safety,loadScale,exact,devices,pp,tp,cp,structureFallback}){
-  const {rules,checkpoint}=fineCompiledDraft();
+ assessmentDraft(structure){if(structure.key===fineWorkspaceStructure?.key)return fineCompiledDraft();}
+ evaluateModel({capacity,safety,loadScale,exact,devices,pp,tp,cp,structureFallback},{rules,checkpoint}=fineCompiledDraft()){
   const structure=fineWorkspaceStructure;
   const parameterSize=Number(structure.name.match(/(?:^|[-_\s])(\d+(?:\.\d+)?)B(?:$|[-_\s])/i)?.[1]);
   const reference=strategyModelPreset.config;
@@ -3584,7 +3584,7 @@ draw(){
      stepMs:candidate.predicted_step_ms,feasible:candidate.memory.feasible,
      rank:topRank.rank,peakGiB:topRank.peak_bytes/P
     };
-    window.parent.postMessage(payload,location.origin==='null'?'*':location.origin);
+    window.parent.postMessage(payload,window.origin==='null'?'*':window.origin);
     return;
    }
    if(t.dataset.step!==void 0){this.goToStep(Number(t.dataset.step));return;}
@@ -4225,7 +4225,7 @@ function inspectModelStructure(raw=configEditor.value) {
   return {config,layers,mlpOnlyLayers,denseLayers,sparseStep,story};
 }
 
-function readEditorStructure(reset=false, inspection=inspectModelStructure()) {
+function readEditorStructure(reset=false, inspection=inspectModelStructure(), apply=true) {
   const {config,layers,mlpOnlyLayers,denseLayers,sparseStep,story,error}=inspection;
   if(error){if(config)lab.setModelStructure(null);return false;}
   const experts=Number(config.num_experts??config.n_routed_experts??config.num_local_experts??0);
@@ -4233,7 +4233,7 @@ function readEditorStructure(reset=false, inspection=inspectModelStructure()) {
   const hiddenSize=Math.max(1,Number(config.hidden_size??config.n_embd)||2048);
   const structure={layers,visibleLayers:Math.min(layers,strategyModelPreset.config.num_hidden_layers),hiddenSize,experts,mlpOnlyLayers,denseLayers,sparseStep,story,name};
   structure.key=JSON.stringify(structure);
-  lab.setModelStructure(structure,reset,modelStrategy.value);
+  if(apply)lab.setModelStructure(structure,reset,modelStrategy.value);
   return structure;
 }
 
@@ -4525,7 +4525,7 @@ loadModelPreset(8);
 defaultModelInputs=modelInputs();
 syncModelReset();
 
-function launchAssessment(recordHistory=true){
+function launchAssessment(recordHistory=true,prepareOnly=false){
   if(isSwitching||workspace.dataset.mode==='evaluate')return;
   const part=modelingForm.elements;
   const pendingAxis=parallelAxes.find(axis=>part[axis].valueAsNumber!==parallelSelection[axis]);
@@ -4543,13 +4543,15 @@ function launchAssessment(recordHistory=true){
   const entered=inspectModelStructure();
   const structureFallback=Boolean(entered.error);
   const inspection=structureFallback?inspectModelStructure(JSON.stringify(strategyModelPreset.config)):entered;
-  const structure=readEditorStructure(false,inspection);
+  const structure=readEditorStructure(false,inspection,!prepareOnly);
   const loadScale=(part.mbs.valueAsNumber/4)*(part.seq_len.valueAsNumber/16384);
   const exact=!structureFallback&&structure.story&&loadScale>=.125&&loadScale<=8&&part.use_distributed_optimizer.checked
     &&Object.entries(replayBaselineFields).every(([field,expected])=>part[field].value===expected);
   const {ranks:devices,pp,tp,cp}=parallelSelection;
+  const inputs={capacity,safety,loadScale,exact,devices,pp,tp,cp,structureFallback};
+  if(prepareOnly)return {inputs,structure,strategy:modelStrategy.value,draft:lab.assessmentDraft(structure)};
   jobValidation.hidden=true;
-  return switchWorkspace('evaluate',()=>lab.evaluateModel({capacity,safety,loadScale,exact,devices,pp,tp,cp,structureFallback}),recordHistory);
+  return switchWorkspace('evaluate',()=>lab.evaluateModel(inputs),recordHistory);
 }
 
 modelingForm.addEventListener('submit',event=>{event.preventDefault();launchAssessment();});
@@ -4598,15 +4600,22 @@ document.addEventListener('keydown', event => {
     if (!lab || window.parent === window) return;
     document.querySelector('.strategy-toolbar-band')?.remove();
     document.documentElement.style.setProperty('--strategy-toolbar-height', '0px');
-    const target = location.origin === 'null' ? '*' : location.origin;
-    const report = type => window.parent.postMessage({type,summary:lab.recommendationSummary()},target);
+    const target = location.protocol === 'file:' || location.origin === 'null' ? '*' : location.origin;
+    const report = (type,config) => window.parent.postMessage({type,config,summary:lab.recommendationSummary()},target);
     await initialAssessment;
     window.addEventListener('message', async event => {
-      if (event.source !== window.parent || event.data?.type !== 'insightchat:fsdp-assess') return;
+      if (event.source !== window.parent) return;
       if (target !== '*' && event.origin !== target) return;
-      // Keep edits in the visible form and let the presenter choose a recommendation.
-      await launchAssessment();
-      report('insightchat:fsdp-assessed');
+      const {type,config} = event.data || {};
+      if (type === 'insightchat:fsdp-prepare') {
+        report('insightchat:fsdp-prepared',launchAssessment(false,true));
+      } else if (type === 'insightchat:fsdp-compute' && config) {
+        lab.setModelStructure(config.structure,false,config.strategy);
+        await lab.evaluateModel(config.inputs,config.draft);
+        report('insightchat:fsdp-computed');
+      } else if (type === 'insightchat:fsdp-show') {
+        await launchAssessment();
+      }
     });
     report('insightchat:fsdp-ready');
   })();

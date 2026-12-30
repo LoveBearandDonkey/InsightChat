@@ -25,6 +25,26 @@
   replaceOnce("if(location.hash==='#strategy-simulation')launchAssessment(false);\nconst strategyToolbar",
     "const initialAssessment = location.hash === '#strategy-simulation' || (window.parent !== window && location.hash !== '#memory-modeling') ? launchAssessment(false) : null;\nconst strategyToolbar");
 
+  // Read the same inputs as the submit button without entering the simulation.
+  // The hidden evaluator uses the editor's compiled module rules, not its own defaults.
+  replaceOnce('function readEditorStructure(reset=false, inspection=inspectModelStructure()) {',
+    'function readEditorStructure(reset=false, inspection=inspectModelStructure(), apply=true) {');
+  replaceOnce('lab.setModelStructure(structure,reset,modelStrategy.value);',
+    'if(apply)lab.setModelStructure(structure,reset,modelStrategy.value);');
+  replaceOnce('function launchAssessment(recordHistory=true){',
+    'function launchAssessment(recordHistory=true,prepareOnly=false){');
+  replaceOnce('const structure=readEditorStructure(false,inspection);',
+    'const structure=readEditorStructure(false,inspection,!prepareOnly);');
+  const options = '{capacity,safety,loadScale,exact,devices,pp,tp,cp,structureFallback}';
+  replaceOnce("jobValidation.hidden=true;\n  return switchWorkspace('evaluate',()=>lab.evaluateModel("+options+"),recordHistory);",
+    `const inputs=${options};
+  if(prepareOnly)return {inputs,structure,strategy:modelStrategy.value,draft:lab.assessmentDraft(structure)};
+  jobValidation.hidden=true;
+  return switchWorkspace('evaluate',()=>lab.evaluateModel(inputs),recordHistory);`);
+  replaceOnce(' evaluateModel('+options+'){\n  const {rules,checkpoint}=fineCompiledDraft();',
+    ` assessmentDraft(structure){if(structure.key===fineWorkspaceStructure?.key)return fineCompiledDraft();}
+ evaluateModel(${options},{rules,checkpoint}=fineCompiledDraft()){`);
+
   const clickHandler = ' if(t.dataset.step!==void 0){this.goToStep(Number(t.dataset.step));return;}';
   replaceOnce(clickHandler, ` if(t.matches('.live-capacity-apply:not([data-optimize-first])')&&!this.busy){
     const d=fineState(),context=fineCapacityPreview(),preview=finePreviewRecommendation();
@@ -47,7 +67,7 @@
      stepMs:candidate.predicted_step_ms,feasible:candidate.memory.feasible,
      rank:topRank.rank,peakGiB:topRank.peak_bytes/P
     };
-    window.parent.postMessage(payload,location.origin==='null'?'*':location.origin);
+    window.parent.postMessage(payload,window.origin==='null'?'*':window.origin);
     return;
    }
   ${clickHandler}`);
@@ -72,15 +92,22 @@
     if (!lab || window.parent === window) return;
     document.querySelector('.strategy-toolbar-band')?.remove();
     document.documentElement.style.setProperty('--strategy-toolbar-height', '0px');
-    const target = location.origin === 'null' ? '*' : location.origin;
-    const report = type => window.parent.postMessage({type,summary:lab.recommendationSummary()},target);
+    const target = location.protocol === 'file:' || location.origin === 'null' ? '*' : location.origin;
+    const report = (type,config) => window.parent.postMessage({type,config,summary:lab.recommendationSummary()},target);
     await initialAssessment;
     window.addEventListener('message', async event => {
-      if (event.source !== window.parent || event.data?.type !== 'insightchat:fsdp-assess') return;
+      if (event.source !== window.parent) return;
       if (target !== '*' && event.origin !== target) return;
-      // Keep edits in the visible form and let the presenter choose a recommendation.
-      await launchAssessment();
-      report('insightchat:fsdp-assessed');
+      const {type,config} = event.data || {};
+      if (type === 'insightchat:fsdp-prepare') {
+        report('insightchat:fsdp-prepared',launchAssessment(false,true));
+      } else if (type === 'insightchat:fsdp-compute' && config) {
+        lab.setModelStructure(config.structure,false,config.strategy);
+        await lab.evaluateModel(config.inputs,config.draft);
+        report('insightchat:fsdp-computed');
+      } else if (type === 'insightchat:fsdp-show') {
+        await launchAssessment();
+      }
     });
     report('insightchat:fsdp-ready');
   })();

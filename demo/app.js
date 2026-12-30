@@ -480,17 +480,17 @@
     }
     openDemoWebview(repairReviewTab);
   }
-  function captureOrigin(embedded) {
+  function webviewOrigin(embedded) {
     // MessageEvent uses the document origin, which can be opaque for file: and data:.
     return embedded.dataset.source==='online' ? 'null' : window.origin;
   }
-  function postCaptureMessage(embedded,message) {
-    const origin=captureOrigin(embedded);
+  function postWebviewMessage(embedded,message) {
+    const origin=webviewOrigin(embedded);
     embedded.contentWindow?.postMessage(message,origin==='null'?'*':origin);
   }
   function syncCaptureBusy() {
     const embedded=$('msprofFrame');
-    if (embedded) postCaptureMessage(embedded,{type:'insightchat:msprof-busy',busy});
+    if (embedded) postWebviewMessage(embedded,{type:'insightchat:msprof-busy',busy});
   }
   function expandEditorArea() {
     frame.classList.add('sidebar-hidden', 'terminal-hidden');
@@ -503,7 +503,7 @@
     setInteractiveWebviewAddress(view,captureUrl);
     // The configuration and the generated code are two panes of one running lab.
     if (embedded.dataset.scenario===route.search) {
-      postCaptureMessage(embedded,{type:'insightchat:msprof-pane',hash:route.hash,instant:!embedded.offsetWidth});
+      postWebviewMessage(embedded,{type:'insightchat:msprof-pane',hash:route.hash,instant:!embedded.offsetWidth});
       return;
     }
     embedded.dataset.scenario=route.search;
@@ -610,6 +610,7 @@
     if (reveal) await reveal.finished.catch(()=>{});
     if (!view.frame.isConnected) return;
     function mount(source) {
+      view.page=source;
       online.mount(view.frame,source && {...source,hash},localStrategyMap+hash,localWebviewSandbox);
       setInteractiveWebviewAddress(content,source?fsdp.url:localStrategyMap);
       if (!source && visibleWebview()==='@fsdp') notify('线上策略地图不可用，已打开随附快照');
@@ -622,25 +623,40 @@
     }
     mount(page);
   }
-  function assessStrategy(view,signal) {
+  function prepareStrategy(view,signal) {
     return new Promise((resolve,reject)=>{
       const timeout=setTimeout(()=>finish(null),8000);
       const abort=()=>finish(null);
-      function finish(summary) {
+      function finish(result) {
         clearTimeout(timeout);
         signal.removeEventListener('abort',abort);
         view.onReady=null;
-        view.assessed=null;
-        if (summary) resolve(summary);
+        view.prepared=null;
+        if (result?.config || result?.summary) resolve(result);
         else reject(new Error('请检查右侧模型配置和显存预算后重试。'));
       }
-      view.assessed=finish;
+      view.prepared=finish;
       signal.addEventListener('abort',abort,{once:true});
-      const request=()=>view.frame.contentWindow?.postMessage({type:'insightchat:fsdp-assess'},
-        view.frame.dataset.source==='online'||location.origin==='null'?'*':location.origin);
+      const request=()=>postWebviewMessage(view.frame,{type:'insightchat:fsdp-prepare'});
       if (view.ready) request();
       else view.onReady=request;
     });
+  }
+  async function assessStrategy(view,signal) {
+    const {summary,config}=await prepareStrategy(view,signal);
+    if (summary) return summary;
+    // Run the same map in an isolated frame. The visible editor stays interactive
+    // and stopping playback never changes its route or its canvas.
+    const hash='#memory-modeling';
+    const page=view.page && {...view.page,hash};
+    const {data}=await readWebviewData('fsdp',fsdp.url+hash,localStrategyMap+hash,(result,evaluator)=>{
+      if (result?.type==='insightchat:fsdp-ready') {
+        evaluator.postMessage({type:'insightchat:fsdp-compute',config},'*');
+      }
+      if (result?.type==='insightchat:fsdp-computed') return result.summary;
+    },signal,page);
+    if (!data) throw new Error('未能读取内存仿真结果，请检查模型配置。');
+    return data;
   }
   const inferenceLoads = new WeakMap();
   async function mountInference(iframe, route, prepared) {
@@ -725,8 +741,8 @@
     }
     type();
   }
-  async function readWebviewData(kind, url, fallback, extract, signal) {
-    const published=await online.read(kind,url,signal);
+  async function readWebviewData(kind, url, fallback, extract, signal, prepared) {
+    const published=prepared===undefined ? await online.read(kind,url,signal) : prepared;
     if (signal.aborted) return {data:null,page:null};
     return new Promise(resolve=>{
       const evaluator=document.createElement('iframe');
@@ -750,7 +766,7 @@
       }
       function receive(event) {
         if (event.source!==evaluator.contentWindow || event.origin!=='null') return;
-        const data=extract(event.data);
+        const data=extract(event.data,event.source);
         if (data) finish(data);
       }
       window.addEventListener('message',receive);
@@ -776,16 +792,18 @@
     if (url) mindspeedViews.set(id,url);
     openDemoWebview('@mindspeed/'+id);
   }
-  function openChatWebview(link,{page,assessedFrame}={}) {
+  function openChatWebview(link,{page,strategyView}={}) {
     const {action,mindspeedResult}=link.dataset;
     if (mindspeedResult) openMindspeed(mindspeedResult,link.href);
     else if (action==='repair-review') openRepairReview(link.closest('[data-message-index]').dataset.messageIndex);
     else if (Object.hasOwn(msprof.views,action)) openDemoWebview('@msprof',action);
     else if (action==='fsdp-config') openStrategy('#memory-modeling');
     else if (action==='fsdp-map') {
-      // Keep the edits and results in the frame that performed this assessment.
-      if (assessedFrame?.isConnected) openDemoWebview('@fsdp');
-      else openStrategy('#strategy-simulation',page);
+      if (strategyView?.frame.isConnected) {
+        strategyHash='#strategy-simulation';
+        openDemoWebview('@fsdp');
+        postWebviewMessage(strategyView.frame,{type:'insightchat:fsdp-show'});
+      } else openStrategy('#strategy-simulation',page);
     } else if (action==='inference-view') {
       if (page===undefined) openDemoWebview('@inference');
       else {
@@ -868,10 +886,9 @@
     }
     typeDemoReply(value,async signal=>{
       if (fsdpView?.frame.isConnected) {
-        const assessedFrame=fsdpView.frame;
-        const data=await assessStrategy(fsdpView,signal);
-        strategyHash='#strategy-simulation';
-        return {...fsdp.answer(esc,data),preview:{assessedFrame}};
+        const strategyView=fsdpView;
+        const data=await assessStrategy(strategyView,signal);
+        return {...fsdp.answer(esc,data),preview:{strategyView}};
       }
       const {data,page}=await readWebviewData('fsdp',fsdp.url,localStrategyMap,
         result=>result?.type==='insightchat:fsdp-ready' ? result.summary : null,signal);
@@ -882,7 +899,7 @@
   window.addEventListener('message', event => {
     if (event.data?.type!=='insightchat:msprof-apply' || visibleWebview()!=='@msprof' || busy) return;
     const embedded=$('msprofFrame');
-    if (!embedded || event.source!==embedded.contentWindow || event.origin!==captureOrigin(embedded)) return;
+    if (!embedded || event.source!==embedded.contentWindow || event.origin!==webviewOrigin(embedded)) return;
     const review=msprof.codeReview(event.data.files);
     if (!review) return;
     frame.classList.remove('chat-hidden');
@@ -898,9 +915,9 @@
   window.addEventListener('message', event => {
     const embedded = $('fsdpStrategyFrame');
     const plan = event.data;
-    if (!embedded || event.source !== embedded.contentWindow || event.origin !== (embedded.dataset.source==='online'?'null':location.origin)) return;
-    if (plan?.type === 'insightchat:fsdp-assessed') {
-      fsdpView.assessed?.(plan.summary);
+    if (!embedded || event.source !== embedded.contentWindow || event.origin !== webviewOrigin(embedded)) return;
+    if (plan?.type === 'insightchat:fsdp-prepared') {
+      fsdpView.prepared?.(plan);
       return;
     }
     if (plan?.type === 'insightchat:fsdp-ready') {
